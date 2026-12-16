@@ -1,0 +1,23 @@
+# Tóm tắt đêm qua — đọc 2 phút
+
+## Đã có gì
+| Công cụ | Làm gì | Kết quả đo (dữ liệu giả lập) |
+|---|---|---|
+| `analyst` | FACT tính bằng Python → prompt Copilot → máy kiểm chứng số AI trả lời | 15/15 câu chuẩn PASS; bịa số/sai hướng bị bắt |
+| `analyst lienbc` | Chi nhánh nóng: BC01 + BC01A cùng chi nhánh, so kỳ trước | Có prompt + kiểm chứng |
+| `colfinder` | Trường BRD → cột Oracle thật (từ điển + giá trị mẫu + SQL cũ) | top-1 ≈81–91%, top-3 ≈94–97%; 100k cột ~5s/BRD |
+| OCR | Ảnh form BRD / ảnh bảng Simple → CSV | form 8/8; bảng 99–100% ô đúng |
+| Web UI | `run.bat` → http://127.0.0.1:8765 | Đã chạy thử E2E bằng trình duyệt |
+
+## Cần team xác nhận trước khi dùng thật
+1. `config/reports.yaml`: tên cột, công thức, ngưỡng cảnh báo BC01/01A/02/02A là **giả định** — đối chiếu SQL gốc.
+2. Ngưỡng biến động (30%, 5 điểm %) và cách xếp "chi nhánh nóng" (tổng thứ hạng).
+3. Quyền đọc `ALL_TAB_COLUMNS`, `ALL_COL_COMMENTS`, `V$SQL` (colfinder harvest) — hỏi DBA.
+4. Cài Tesseract + gói `vie` trên máy cá nhân (Windows chưa thử thật).
+
+## Bước tiếp theo đề xuất
+1. Máy cá nhân: `setup.bat` → `python -m pytest` (phải 100% pass) → `run.bat`.
+2. Thay dữ liệu giả lập bằng dữ liệu giả lập *giống cấu trúc thật* do team tự tạo.
+3. Chỉ dùng thật khi bộ test + `python -m analyst eval` đều 100%.
+
+Chi tiết từng thử nghiệm: `docs_NGHIEN_CUU.md`.
