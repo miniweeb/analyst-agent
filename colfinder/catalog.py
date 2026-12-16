@@ -1,0 +1,110 @@
+"""Catalog cục bộ (SQLite) chứa metadata + profile của Oracle. Thu thập 1 lần, tra cứu offline, không đụng DB khi tìm."""
+import json
+import re
+import sqlite3
+from pathlib import Path
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS cols(owner TEXT, tbl TEXT, col TEXT, dtype TEXT, dlen INT, nullable TEXT,
+  num_distinct INT, num_rows INT, last_analyzed TEXT, col_comment TEXT, tbl_comment TEXT, is_pk INT, fk_to TEXT,
+  samples TEXT, PRIMARY KEY(owner, tbl, col));
+CREATE TABLE IF NOT EXISTS confirmed(field TEXT, owner TEXT, tbl TEXT, col TEXT, note TEXT, ts TEXT DEFAULT CURRENT_TIMESTAMP);
+"""
+
+# Metadata Oracle: chỉ đọc từ dictionary view, không quét dữ liệu
+HARVEST_SQL = """
+SELECT c.owner, c.table_name, c.column_name, c.data_type, c.data_length, c.nullable,
+       c.num_distinct, t.num_rows, TO_CHAR(t.last_analyzed,'YYYY-MM-DD'),
+       cc.comments, tc.comments,
+       (SELECT COUNT(*) FROM all_constraints k JOIN all_cons_columns kc
+          ON kc.owner=k.owner AND kc.constraint_name=k.constraint_name
+        WHERE k.constraint_type='P' AND k.owner=c.owner AND k.table_name=c.table_name AND kc.column_name=c.column_name),
+       (SELECT MAX(r.table_name||'.'||rc.column_name) FROM all_constraints k
+          JOIN all_cons_columns kc ON kc.owner=k.owner AND kc.constraint_name=k.constraint_name
+          JOIN all_constraints r ON r.owner=k.r_owner AND r.constraint_name=k.r_constraint_name
+          JOIN all_cons_columns rc ON rc.owner=r.owner AND rc.constraint_name=r.constraint_name AND rc.position=kc.position
+        WHERE k.constraint_type='R' AND k.owner=c.owner AND k.table_name=c.table_name AND kc.column_name=c.column_name)
+FROM all_tab_columns c
+JOIN all_tables t ON t.owner=c.owner AND t.table_name=c.table_name
+LEFT JOIN all_col_comments cc ON cc.owner=c.owner AND cc.table_name=c.table_name AND cc.column_name=c.column_name
+LEFT JOIN all_tab_comments tc ON tc.owner=c.owner AND tc.table_name=c.table_name
+WHERE c.owner IN ({owners})
+"""
+
+
+def connect(path):
+    db = sqlite3.connect(path)
+    db.executescript(SCHEMA)
+    return db
+
+
+def harvest_oracle(db, dsn, user, password, owners, sample_tables=0):
+    """Chạy trên máy công ty (khi được phép). Cần: pip install oracledb (thin mode, không cần Oracle client)."""
+    import oracledb
+    con = oracledb.connect(user=user, password=password, dsn=dsn)
+    cur = con.cursor()
+    binds = {f"o{i}": o.upper() for i, o in enumerate(owners)}
+    cur.execute(HARVEST_SQL.format(owners=",".join(":" + k for k in binds)), binds)
+    rows = cur.fetchall()
+    db.executemany("INSERT OR REPLACE INTO cols VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,NULL)", rows)
+    db.commit()
+    if sample_tables:
+        profile_oracle(db, cur, sample_tables)
+    return len(rows)
+
+
+def profile_oracle(db, cur, max_tables):
+    """Lấy tối đa 20 giá trị mẫu/cột (SAMPLE + ROWNUM: nhẹ). Chỉ bảng có dữ liệu, lớn nhất trước."""
+    tables = db.execute("SELECT DISTINCT owner, tbl FROM cols WHERE COALESCE(num_rows,1)>0 "
+                        "ORDER BY num_rows DESC LIMIT ?", (max_tables,)).fetchall()
+    for owner, tbl in tables:
+        cols = [r[0] for r in db.execute("SELECT col FROM cols WHERE owner=? AND tbl=? AND dtype IN "
+                                         "('VARCHAR2','CHAR','NUMBER','NVARCHAR2','DATE')", (owner, tbl))]
+        if not cols:
+            continue
+        try:
+            cur.execute(f'SELECT {",".join(chr(34)+c+chr(34) for c in cols)} FROM "{owner}"."{tbl}" '
+                        f'SAMPLE(1) WHERE ROWNUM <= 20')
+            data = cur.fetchall()
+        except Exception:  # bảng quá nhỏ cho SAMPLE, view, không quyền...
+            continue
+        for i, c in enumerate(cols):
+            vals = [str(r[i]) for r in data if r[i] is not None][:20]
+            db.execute("UPDATE cols SET samples=? WHERE owner=? AND tbl=? AND col=?", (json.dumps(vals), owner, tbl, c))
+        db.commit()
+
+
+def import_csv(db, path):
+    """Không kết nối trực tiếp được? Chạy HARVEST_SQL trong Toad, export CSV rồi import."""
+    import csv
+    with open(path, encoding="utf-8-sig") as f:
+        rows = [tuple((r + [None] * 14)[:14]) for r in csv.reader(f)][1:]
+    db.executemany("INSERT OR REPLACE INTO cols VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)", rows)
+    db.commit()
+    return len(rows)
+
+
+def load_all(db):
+    keys = ["owner", "tbl", "col", "dtype", "dlen", "nullable", "num_distinct", "num_rows", "last_analyzed",
+            "col_comment", "tbl_comment", "is_pk", "fk_to", "samples"]
+    out = []
+    for r in db.execute("SELECT * FROM cols"):
+        d = dict(zip(keys, r))
+        d["samples"] = json.loads(d["samples"]) if d["samples"] else []
+        out.append(d)
+    return out
+
+
+def confirmed(db):
+    return db.execute("SELECT field, owner, tbl, col FROM confirmed").fetchall()
+
+
+def confirm(db, field, ref, note=""):
+    owner, tbl, col = ref.split(".")
+    db.execute("INSERT INTO confirmed(field, owner, tbl, col, note) VALUES(?,?,?,?,?)",
+               (field, owner.upper(), tbl.upper(), col.upper(), note))
+    db.commit()
+
+
+def valid_ident(s):
+    return re.fullmatch(r"[A-Za-z0-9_$#]+", s) is not None

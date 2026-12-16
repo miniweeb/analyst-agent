@@ -1,0 +1,7 @@
+# Danh sách trường đọc từ ảnh chụp form trong BRD. vi_du = giá trị nhìn thấy trên ảnh (nếu có).
+- {ten: "Mã khách hàng", vi_du: "6433012"}
+- {ten: "Số điện thoại", vi_du: "0901234567"}
+- {ten: "Số thẻ", vi_du: "412345******1234"}
+- {ten: "Số tiền đề nghị", vi_du: "10000000"}
+- {ten: "Người tạo"}
+- {ten: "Chi nhánh", vi_du: "VN001"}

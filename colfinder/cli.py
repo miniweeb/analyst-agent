@@ -1,0 +1,87 @@
+"""python -m colfinder <lệnh> --help"""
+import argparse
+import getpass
+import sys
+from pathlib import Path
+
+import yaml
+
+from . import catalog, demo, sqlgen
+from .matcher import Matcher, strip_accents
+
+DEFAULT_DB = Path(__file__).parent / "catalog.sqlite"
+
+
+def _learned(db):
+    return frozenset((strip_accents(f), o, t, c) for f, o, t, c in catalog.confirmed(db))
+
+
+def _show(cands, indent="  "):
+    for i, x in enumerate(cands, 1):
+        c = x["c"]
+        print(f"{indent}{i}. {x['ref']:<40} điểm {x['score']:<5} {c['dtype']}({c['dlen']}) rows={c['num_rows']}")
+        for w in x["why"]:
+            print(f"{indent}     - {w}")
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="colfinder", description="Tìm cột DB ứng với trường BRD")
+    ap.add_argument("--db", default=str(DEFAULT_DB), help="file catalog SQLite")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("demo", help="Tạo catalog giả lập để thử")
+    p = sub.add_parser("harvest", help="Thu metadata từ Oracle (chỉ đọc dictionary)")
+    p.add_argument("--dsn", required=True), p.add_argument("--user", required=True)
+    p.add_argument("--owner", action="append", required=True), p.add_argument("--sample-tables", type=int, default=0)
+    p = sub.add_parser("import-csv", help="Nạp metadata export từ Toad (chạy catalog.HARVEST_SQL)")
+    p.add_argument("file")
+    p = sub.add_parser("find", help="Tìm cột cho 1 trường")
+    p.add_argument("ten"), p.add_argument("--vi-du"), p.add_argument("--top", type=int, default=8)
+    p = sub.add_parser("map", help="Map cả BRD (file YAML danh sách trường)")
+    p.add_argument("brd"), p.add_argument("--top", type=int, default=3)
+    p = sub.add_parser("confirm", help="Lưu mapping đã xác nhận đúng (tool tự học)")
+    p.add_argument("ten"), p.add_argument("ref", help="OWNER.TABLE.COLUMN"), p.add_argument("--note", default="")
+    p = sub.add_parser("probe", help="Sinh SQL tìm 1 giá trị biết trước trong các cột ứng viên")
+    p.add_argument("ten"), p.add_argument("vi_du"), p.add_argument("--top", type=int, default=10)
+    p = sub.add_parser("lineage", help="Sinh SQL truy vết qua V$SQL / ALL_SOURCE")
+    p.add_argument("tu_khoa"), p.add_argument("--owner", action="append", required=True)
+    p = sub.add_parser("changed", help="Sinh SQL xem bảng nào vừa thay đổi sau khi BU nhập thử 1 bản ghi")
+    p.add_argument("--owner", action="append", required=True), p.add_argument("--phut", type=int, default=30)
+    a = ap.parse_args(argv)
+
+    if a.cmd == "lineage":
+        return print(sqlgen.lineage(a.tu_khoa, a.owner))
+    if a.cmd == "changed":
+        return print(sqlgen.changed_tables(a.owner, a.phut))
+    db = catalog.connect(a.db)
+    if a.cmd == "demo":
+        cif = demo.build(a.db)
+        return print(f"Đã tạo catalog giả: {a.db}. Thử: python -m colfinder find 'Mã khách hàng' --vi-du {cif[0]}")
+    if a.cmd == "harvest":
+        n = catalog.harvest_oracle(db, a.dsn, a.user, getpass.getpass("Mật khẩu: "), a.owner, a.sample_tables)
+        return print(f"Đã thu {n} cột.")
+    if a.cmd == "import-csv":
+        return print(f"Đã nạp {catalog.import_csv(db, a.file)} cột.")
+    if a.cmd == "confirm":
+        catalog.confirm(db, a.ten, a.ref, a.note)
+        return print(f"Đã lưu: '{a.ten}' -> {a.ref}")
+
+    cols = catalog.load_all(db)
+    if not cols:
+        sys.exit("Catalog trống. Chạy 'demo', 'harvest' hoặc 'import-csv' trước.")
+    m = Matcher()
+    if a.cmd == "find":
+        res = m.rank(a.ten, cols, a.vi_du, _learned(db), a.top)
+        print(f"Ứng viên cho '{a.ten}'" + (f" (ví dụ {a.vi_du})" if a.vi_du else "") + ":")
+        _show(res) if res else print("  Không có ứng viên. Thử thêm --vi-du, hoặc dùng 'lineage'.")
+    elif a.cmd == "probe":
+        refs = [x["ref"] for x in m.rank(a.ten, cols, a.vi_du, _learned(db), a.top)]
+        print(sqlgen.probe(a.vi_du, refs) if refs else "Không có ứng viên.")
+    elif a.cmd == "map":
+        fields = yaml.safe_load(open(a.brd, encoding="utf-8"))
+        out, tables = m.map_brd(fields, cols, _learned(db), a.top)
+        print("Bảng có khả năng là nơi form lưu dữ liệu:")
+        for (o, t), n in tables:
+            print(f"  {o}.{t}: có ứng viên cho {n}/{len(fields)} trường")
+        for f in fields:
+            print(f"\n■ {f['ten']}" + (f"  (ví dụ: {f['vi_du']})" if f.get("vi_du") else ""))
+            _show(out[f["ten"]]) if out[f["ten"]] else print("  Không có ứng viên -> dùng 'lineage' / 'changed'.")

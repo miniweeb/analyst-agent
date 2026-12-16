@@ -1,0 +1,27 @@
+# Viết tắt hay gặp trong tên cột -> từ đầy đủ (dùng để "dịch" tên cột trước khi so khớp)
+"CUST": customer
+"CUS": customer
+"CLI": client
+"CIF": customer
+"NO": number
+"NUM": number
+"NBR": number
+"ID": id
+"CD": code
+"DT": date
+"TXN": transaction
+"TRAN": transaction
+"TRN": transaction
+"AMT": amount
+"BAL": balance
+"BR": branch
+"BRN": branch
+"ACCT": account
+"ACC": account
+"MER": merchant
+"MID": merchant
+"LMT": limit
+"OS": outstanding
+"STS": status
+"NM": name
+"REF": reference
