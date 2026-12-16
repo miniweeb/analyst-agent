@@ -161,3 +161,4 @@ Kỹ thuật thêm:
 - Lượt 32: LỖ HỔNG verify: nêu sai mã đối tượng (M0007 thay M0099) vẫn PASS → thêm kiểm mã KH/ĐVCNT/chi nhánh phải có trong FACT trích dẫn. 52 test, eval 17/17.
 - Lượt 33: verify mã: tránh báo nhầm T11/Q4/TOP10 (mã <3 chữ số không có trong FACTS thì bỏ qua); chữ thường không xét. 53 test, eval 17/17.
 - Lượt 34: verify bắt phép tính bằng chữ ("gấp đôi", "một nửa"...) không có trong FACT. 54 test, eval 17/17.
+- Lượt 35: bộ bẫy tests/golden/bay.yaml (12 câu: 4 đúng, 8 kiểu bịa: số, hướng, trích sai, mã sai, tự tính, FACT không tồn tại, làm tròn sai) → 12/12. Tổng 66 test.

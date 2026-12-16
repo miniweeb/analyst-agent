@@ -1,0 +1,585 @@
+{
+ "bc": "BC01A",
+ "ten_bc": "ĐVCNT cảnh báo",
+ "ky": "2026-11",
+ "ky_truoc": "2026-10",
+ "bo_loc": {},
+ "facts": [
+  {
+   "id": "F001",
+   "nhom": "PHAM_VI",
+   "noi_dung": "Báo cáo BC01A (ĐVCNT cảnh báo); kỳ phân tích 2026-11; kỳ so sánh 2026-10; bộ lọc: toàn bộ; số dòng dữ liệu kỳ phân tích: 61; các kỳ có trong dữ liệu: 2026-06, 2026-07, 2026-08, 2026-09, 2026-10, 2026-11.",
+   "so": [
+    [
+     61.0,
+     false
+    ]
+   ],
+   "huong": null
+  },
+  {
+   "id": "F002",
+   "nhom": "CHAT_LUONG",
+   "noi_dung": "CẢNH BÁO DỮ LIỆU: 1 dòng cột TY_LE_TU_CHOI lệch công thức SO_GD_TU_CHOI/SO_GD*100 (MA_DVCNT=M0007: cột TY_LE_TU_CHOI=1,00 nhưng tính lại SO_GD_TU_CHOI/SO_GD=14,98) – kiểm tra lại SQL.",
+   "so": [
+    [
+     1.0,
+     false
+    ],
+    [
+     1.0,
+     false
+    ],
+    [
+     100.0,
+     false
+    ],
+    [
+     1.0,
+     false
+    ],
+    [
+     14.98,
+     false
+    ]
+   ],
+   "huong": null
+  },
+  {
+   "id": "F003",
+   "nhom": "TONG_QUAN",
+   "noi_dung": "SO_DVCNT (Số ĐVCNT) kỳ 2026-11 = 61 ĐVCNT; kỳ 2026-10 = 61 ĐVCNT; thay đổi +0 ĐVCNT (+0,00%).",
+   "so": [
+    [
+     61.0,
+     false
+    ],
+    [
+     61.0,
+     false
+    ],
+    [
+     0.0,
+     false
+    ],
+    [
+     0.0,
+     true
+    ]
+   ],
+   "huong": null
+  },
+  {
+   "id": "F004",
+   "nhom": "TONG_QUAN",
+   "noi_dung": "SO_GD (Số GD) kỳ 2026-11 = 72.352 GD; kỳ 2026-10 = 85.909 GD; thay đổi -13.557 GD (-15,78%).",
+   "so": [
+    [
+     72352.0,
+     false
+    ],
+    [
+     85909.0,
+     false
+    ],
+    [
+     -13557.0,
+     false
+    ],
+    [
+     -15.780651619737164,
+     true
+    ]
+   ],
+   "huong": "giam"
+  },
+  {
+   "id": "F005",
+   "nhom": "TONG_QUAN",
+   "noi_dung": "DOANH_SO (Doanh số) kỳ 2026-11 = 102.908.524.000 VND (≈ 102,91 tỷ); kỳ 2026-10 = 124.133.428.000 VND (≈ 124,13 tỷ); thay đổi -21.224.904.000 VND (≈ -21,22 tỷ) (-17,10%).",
+   "so": [
+    [
+     102908524000.0,
+     false
+    ],
+    [
+     124133428000.0,
+     false
+    ],
+    [
+     -21224904000.0,
+     false
+    ],
+    [
+     -17.09845957045511,
+     true
+    ]
+   ],
+   "huong": "giam"
+  },
+  {
+   "id": "F006",
+   "nhom": "TONG_QUAN",
+   "noi_dung": "TY_LE_TU_CHOI (Tỷ lệ GD từ chối) kỳ 2026-11 = 5,20%; kỳ 2026-10 = 5,11%; thay đổi +0,08 điểm %.",
+   "so": [
+    [
+     5.196815568332596,
+     true
+    ],
+    [
+     5.113550384709402,
+     true
+    ],
+    [
+     0.0832651836231939,
+     true
+    ]
+   ],
+   "huong": "tang"
+  },
+  {
+   "id": "F007",
+   "nhom": "XU_HUONG",
+   "noi_dung": "DOANH_SO theo kỳ: 2026-06: 105.407.643.000 VND (≈ 105,41 tỷ); 2026-07: 105.665.613.000 VND (≈ 105,67 tỷ); 2026-08: 123.615.551.000 VND (≈ 123,62 tỷ); 2026-09: 113.481.714.000 VND (≈ 113,48 tỷ); 2026-10: 124.133.428.000 VND (≈ 124,13 tỷ); 2026-11: 102.908.524.000 VND (≈ 102,91 tỷ). Nhận định tất định: giảm liên tiếp 1 kỳ tính đến 2026-11.",
+   "so": [
+    [
+     105407643000.0,
+     false
+    ],
+    [
+     105665613000.0,
+     false
+    ],
+    [
+     123615551000.0,
+     false
+    ],
+    [
+     113481714000.0,
+     false
+    ],
+    [
+     124133428000.0,
+     false
+    ],
+    [
+     102908524000.0,
+     false
+    ],
+    [
+     1.0,
+     false
+    ]
+   ],
+   "huong": "giam"
+  },
+  {
+   "id": "F008",
+   "nhom": "CO_CAU",
+   "noi_dung": "Top 5/5 CHI_NHANH theo DOANH_SO kỳ 2026-11: 1) HCM01: 22.939.207.000 VND (≈ 22,94 tỷ) (22,29% tổng); 2) HCM02: 22.162.827.000 VND (≈ 22,16 tỷ) (21,54% tổng); 3) DN01: 20.419.977.000 VND (≈ 20,42 tỷ) (19,84% tổng); 4) HN02: 20.412.699.000 VND (≈ 20,41 tỷ) (19,84% tổng); 5) HN01: 16.973.814.000 VND (≈ 16,97 tỷ) (16,49% tổng).",
+   "so": [
+    [
+     5.0,
+     false
+    ],
+    [
+     5.0,
+     false
+    ],
+    [
+     22939207000.0,
+     false
+    ],
+    [
+     22.290871648299998,
+     true
+    ],
+    [
+     22162827000.0,
+     false
+    ],
+    [
+     21.536434630040947,
+     true
+    ],
+    [
+     20419977000.0,
+     false
+    ],
+    [
+     19.84284314484969,
+     true
+    ],
+    [
+     20412699000.0,
+     false
+    ],
+    [
+     19.835770844405467,
+     true
+    ],
+    [
+     16973814000.0,
+     false
+    ],
+    [
+     16.494079732403897,
+     true
+    ]
+   ],
+   "huong": null
+  },
+  {
+   "id": "F009",
+   "nhom": "CO_CAU",
+   "noi_dung": "Biến động DOANH_SO theo CHI_NHANH kỳ 2026-11 so với 2026-10: tăng nhiều nhất: HN02 +4.554.206.000 VND (≈ 4,55 tỷ) (+28,72%), từ 15.858.493.000 VND (≈ 15,86 tỷ) thành 20.412.699.000 VND (≈ 20,41 tỷ); giảm nhiều nhất: HN01 -11.286.366.000 VND (≈ -11,29 tỷ) (-39,94%), từ 28.260.180.000 VND (≈ 28,26 tỷ) thành 16.973.814.000 VND (≈ 16,97 tỷ).",
+   "so": [
+    [
+     4554206000.0,
+     false
+    ],
+    [
+     28.71777286782546,
+     true
+    ],
+    [
+     15858493000.0,
+     false
+    ],
+    [
+     20412699000.0,
+     false
+    ],
+    [
+     -11286366000.0,
+     false
+    ],
+    [
+     -39.937346471253896,
+     true
+    ],
+    [
+     28260180000.0,
+     false
+    ],
+    [
+     16973814000.0,
+     false
+    ]
+   ],
+   "huong": null
+  },
+  {
+   "id": "F010",
+   "nhom": "CO_CAU",
+   "noi_dung": "Top 5/5 MCC theo DOANH_SO kỳ 2026-11: 1) 4829: 22.962.827.000 VND (≈ 22,96 tỷ) (22,31% tổng); 2) 5999: 22.139.207.000 VND (≈ 22,14 tỷ) (21,51% tổng); 3) 7011: 20.419.977.000 VND (≈ 20,42 tỷ) (19,84% tổng); 4) 5812: 20.412.699.000 VND (≈ 20,41 tỷ) (19,84% tổng); 5) 5411: 16.973.814.000 VND (≈ 16,97 tỷ) (16,49% tổng).",
+   "so": [
+    [
+     5.0,
+     false
+    ],
+    [
+     5.0,
+     false
+    ],
+    [
+     22962827000.0,
+     false
+    ],
+    [
+     22.313824071560877,
+     true
+    ],
+    [
+     22139207000.0,
+     false
+    ],
+    [
+     21.513482206780072,
+     true
+    ],
+    [
+     20419977000.0,
+     false
+    ],
+    [
+     19.84284314484969,
+     true
+    ],
+    [
+     20412699000.0,
+     false
+    ],
+    [
+     19.835770844405467,
+     true
+    ],
+    [
+     16973814000.0,
+     false
+    ],
+    [
+     16.494079732403897,
+     true
+    ]
+   ],
+   "huong": null
+  },
+  {
+   "id": "F011",
+   "nhom": "CO_CAU",
+   "noi_dung": "Biến động DOANH_SO theo MCC kỳ 2026-11 so với 2026-10: tăng nhiều nhất: 5812 +4.554.206.000 VND (≈ 4,55 tỷ) (+28,72%), từ 15.858.493.000 VND (≈ 15,86 tỷ) thành 20.412.699.000 VND (≈ 20,41 tỷ); giảm nhiều nhất: 5411 -11.286.366.000 VND (≈ -11,29 tỷ) (-39,94%), từ 28.260.180.000 VND (≈ 28,26 tỷ) thành 16.973.814.000 VND (≈ 16,97 tỷ).",
+   "so": [
+    [
+     4554206000.0,
+     false
+    ],
+    [
+     28.71777286782546,
+     true
+    ],
+    [
+     15858493000.0,
+     false
+    ],
+    [
+     20412699000.0,
+     false
+    ],
+    [
+     -11286366000.0,
+     false
+    ],
+    [
+     -39.937346471253896,
+     true
+    ],
+    [
+     28260180000.0,
+     false
+    ],
+    [
+     16973814000.0,
+     false
+    ]
+   ],
+   "huong": null
+  },
+  {
+   "id": "F012",
+   "nhom": "CO_CAU",
+   "noi_dung": "SO SÁNH SO_DVCNT (Số ĐVCNT) theo CHI_NHANH kỳ 2026-11: HN01: 12 ĐVCNT (kỳ 2026-10: 12 ĐVCNT); HCM01: 13 ĐVCNT (kỳ 2026-10: 13 ĐVCNT).",
+   "so": [
+    [
+     12.0,
+     false
+    ],
+    [
+     12.0,
+     false
+    ],
+    [
+     13.0,
+     false
+    ],
+    [
+     13.0,
+     false
+    ]
+   ],
+   "huong": null
+  },
+  {
+   "id": "F013",
+   "nhom": "CO_CAU",
+   "noi_dung": "SO SÁNH SO_GD (Số GD) theo CHI_NHANH kỳ 2026-11: HN01: 12.653 GD (kỳ 2026-10: 20.992 GD); HCM01: 16.713 GD (kỳ 2026-10: 20.778 GD).",
+   "so": [
+    [
+     12653.0,
+     false
+    ],
+    [
+     20992.0,
+     false
+    ],
+    [
+     16713.0,
+     false
+    ],
+    [
+     20778.0,
+     false
+    ]
+   ],
+   "huong": null
+  },
+  {
+   "id": "F014",
+   "nhom": "CO_CAU",
+   "noi_dung": "SO SÁNH DOANH_SO (Doanh số) theo CHI_NHANH kỳ 2026-11: HN01: 16.973.814.000 VND (≈ 16,97 tỷ) (kỳ 2026-10: 28.260.180.000 VND (≈ 28,26 tỷ)); HCM01: 22.939.207.000 VND (≈ 22,94 tỷ) (kỳ 2026-10: 33.867.224.000 VND (≈ 33,87 tỷ)).",
+   "so": [
+    [
+     16973814000.0,
+     false
+    ],
+    [
+     28260180000.0,
+     false
+    ],
+    [
+     22939207000.0,
+     false
+    ],
+    [
+     33867224000.0,
+     false
+    ]
+   ],
+   "huong": null
+  },
+  {
+   "id": "F015",
+   "nhom": "CO_CAU",
+   "noi_dung": "SO SÁNH TY_LE_TU_CHOI (Tỷ lệ GD từ chối) theo CHI_NHANH kỳ 2026-11: HN01: 4,72% (kỳ 2026-10: 5,12%); HCM01: 6,13% (kỳ 2026-10: 4,94%).",
+   "so": [
+    [
+     4.718248636686952,
+     true
+    ],
+    [
+     5.120998475609756,
+     true
+    ],
+    [
+     6.132950397893855,
+     true
+    ],
+    [
+     4.94272788526326,
+     true
+    ]
+   ],
+   "huong": null
+  },
+  {
+   "id": "F016",
+   "nhom": "CO_CAU",
+   "noi_dung": "CHÊNH LỆCH DOANH_SO kỳ 2026-11: HN01 - HCM01 = -5.965.393.000 VND (≈ -5,97 tỷ) (HN01 thấp hơn HCM01 26,01%).",
+   "so": [
+    [
+     -5965393000.0,
+     false
+    ],
+    [
+     26.0052276436583,
+     true
+    ]
+   ],
+   "huong": "giam"
+  },
+  {
+   "id": "F017",
+   "nhom": "RUI_RO",
+   "noi_dung": "Quy tắc C01 [CAO] Tỷ lệ từ chối từ 20% (TY_LE_TU_CHOI >= 20,00%): 1/61 ĐVCNT vi phạm trong kỳ 2026-11 (1,64%).",
+   "so": [
+    [
+     20.0,
+     true
+    ],
+    [
+     1.0,
+     false
+    ],
+    [
+     61.0,
+     false
+    ],
+    [
+     1.639344262295082,
+     true
+    ]
+   ],
+   "huong": null
+  },
+  {
+   "id": "F018",
+   "nhom": "RUI_RO",
+   "noi_dung": "C01 – ĐVCNT MA_DVCNT=M0099 (TEN_DVCNT=CTY TNHH ABC, CHI_NHANH=HCM01, MCC=4829): TY_LE_TU_CHOI kỳ 2026-11 = 45,00% (ngưỡng >= 20,00%); kỳ 2026-10 = 10,00%; vi phạm 1/6 kỳ gần nhất.",
+   "so": [
+    [
+     45.0,
+     true
+    ],
+    [
+     20.0,
+     true
+    ],
+    [
+     10.0,
+     true
+    ],
+    [
+     1.0,
+     false
+    ],
+    [
+     6.0,
+     false
+    ]
+   ],
+   "huong": null
+  },
+  {
+   "id": "F019",
+   "nhom": "RUI_RO",
+   "noi_dung": "Quy tắc C02 [TRUNG_BINH] Doanh số từ 5 tỷ/kỳ (DOANH_SO >= 5.000.000.000 VND (≈ 5,00 tỷ)): 1/61 ĐVCNT vi phạm trong kỳ 2026-11 (1,64%).",
+   "so": [
+    [
+     5000000000.0,
+     false
+    ],
+    [
+     1.0,
+     false
+    ],
+    [
+     61.0,
+     false
+    ],
+    [
+     1.639344262295082,
+     true
+    ]
+   ],
+   "huong": null
+  },
+  {
+   "id": "F020",
+   "nhom": "RUI_RO",
+   "noi_dung": "C02 – ĐVCNT MA_DVCNT=M0023 (TEN_DVCNT=Cua hang M0023, CHI_NHANH=HCM02, MCC=4829): DOANH_SO kỳ 2026-11 = 5.063.982.000 VND (≈ 5,06 tỷ) (ngưỡng >= 5.000.000.000 VND (≈ 5,00 tỷ)); kỳ 2026-10 = 935.424.000 VND (≈ 935,42 triệu); vi phạm 1/6 kỳ gần nhất.",
+   "so": [
+    [
+     5063982000.0,
+     false
+    ],
+    [
+     5000000000.0,
+     false
+    ],
+    [
+     935424000.0,
+     false
+    ],
+    [
+     1.0,
+     false
+    ],
+    [
+     6.0,
+     false
+    ]
+   ],
+   "huong": null
+  }
+ ]
+}

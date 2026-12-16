@@ -1,0 +1,13 @@
+# Bộ câu trả lời bẫy trên tests/golden/bay_facts_BC01A.json. dung: true = phải PASS, false = phải FAIL
+- {dung: true,  tl: "Doanh số kỳ 2026-11 đạt 102,91 tỷ, giảm so với kỳ trước [F005]"}
+- {dung: true,  tl: "Tỷ lệ từ chối HCM01 là 6,13%, HN01 là 4,72% [F015]"}
+- {dung: true,  tl: "Số GD giảm 15,78% [F004]"}
+- {dung: false, tl: "Doanh số kỳ 2026-11 đạt 103,5 tỷ [F005]", kieu: "bịa số"}
+- {dung: false, tl: "Doanh số kỳ 2026-11 tăng so với kỳ trước [F005]", kieu: "sai hướng"}
+- {dung: false, tl: "Tỷ lệ từ chối HCM01 là 6,13% [F004]", kieu: "trích sai FACT"}
+- {dung: false, tl: "Tỷ lệ từ chối HCM02 là 6,13% [F015]", kieu: "sai mã đối tượng"}
+- {dung: false, tl: "Số GD HCM01 gấp đôi kỳ trước [F013]", kieu: "tự tính bằng chữ"}
+- {dung: false, tl: "Doanh số HCM01 hơn HN01 1,35 lần [F014]", kieu: "tự tính tỷ lệ"}
+- {dung: false, tl: "Số GD giảm 15,78% [F099]", kieu: "FACT không tồn tại"}
+- {dung: true,  tl: "Doanh số giảm 21,2 tỷ [F005]"}
+- {dung: false, tl: "Doanh số giảm 21,3 tỷ [F005]", kieu: "làm tròn sai"}
