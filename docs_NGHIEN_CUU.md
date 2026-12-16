@@ -146,3 +146,4 @@ Kỹ thuật thêm:
 - Lượt 17: CLI `python -m analyst lienbc [--dir --ky --top]`. 44 test pass.
 - Lượt 18: web UI nút "Chi nhánh nóng (BC01+BC01A)" + /api/lienbc. 44 test pass (gồm node --check JS).
 - Lượt 19: ruff rà repo; lỗi thật: khóa "dn" lặp trong VN_ABBR (mất "du no") → "du no de nghi". Bench không giảm, 44 test pass.
+- Lượt 20: B023 sqldraft không phải lỗi (closure gọi ngay); dọn import/biến thừa. ruff F sạch, 44 test pass.

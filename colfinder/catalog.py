@@ -2,7 +2,7 @@
 import json
 import re
 import sqlite3
-from pathlib import Path
+
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS cols(owner TEXT, tbl TEXT, col TEXT, dtype TEXT, dlen INT, nullable TEXT,

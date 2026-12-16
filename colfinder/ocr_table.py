@@ -73,11 +73,9 @@ def _runs(blank):
 
 def virtual_grid(g, ncols=None):
     """Bảng không kẻ ô: dòng = dải ngang không có mực; cột = dải dọc trắng xuyên suốt mọi dòng."""
-    import cv2
     import numpy as np
     ink = g < 150  # chỉ chữ tối; nền xen kẽ nhạt không tính là mực
     rows_blank = ink.sum(axis=1) == 0
-    rr = _runs(rows_blank)
     bands = _runs(~rows_blank)  # dải có mực = dòng chữ; dải quá mỏng (vạch kẻ, viền) bỏ qua
     hgt0 = np.median([b - a for a, b in bands]) if bands else 10
     bands = [(a, b) for a, b in bands if b - a >= hgt0 * 0.5]
