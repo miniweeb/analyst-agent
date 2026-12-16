@@ -16,4 +16,4 @@ for y in sorted(G.glob("bay_*.yaml")):
 
 @pytest.mark.parametrize("bc,fb,c", CASES, ids=[f"{b}-{c.get('kieu', 'dung')}" for b, _, c in CASES])
 def test_bay(bc, fb, c):
-    assert verify(c["tl"], fb)["ok"] == c["dung"], c["tl"]
+    assert verify(c["tl"], fb, c.get("cau_hoi", ""))["ok"] == c["dung"], c["tl"]

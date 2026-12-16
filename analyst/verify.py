@@ -19,6 +19,7 @@ def _allowed(fact):
 CALC_RE = re.compile(r"gấp (đôi|ba|bốn|năm|rưỡi|mười)|(một|1) nửa|bằng (một|1) phần (hai|ba|tư)", re.I)
 CAUSE_RE = re.compile(r"(?<!\w)(do|bởi|vì|nguyên nhân (là|do|chính)|dẫn đến|xuất phát từ|là vì)(?!\w)", re.I)
 HEDGE_RE = re.compile(r"có thể|nghi|giả thuyết|cần (kiểm tra|xác minh|làm rõ)|không (đủ|có) (dữ liệu|thông tin|căn cứ)|chưa (đủ|rõ)", re.I)
+FUTURE_RE = re.compile(r"(?<!\w)(sẽ|dự kiến|dự báo là|kỳ tới|tháng sau|quý sau|năm sau|sắp tới)(?!\w)", re.I)
 CODE_RE = re.compile(r"\b[A-Z]{1,5}\d{2,}[A-Z0-9]*\b")
 
 
@@ -120,8 +121,8 @@ def verify(answer: str, fb: FactBook, question: str = "") -> dict:
     if lim:  # câu hỏi nguyên nhân: không được khẳng định nguyên nhân (chỉ được nêu giả thuyết cần kiểm tra)
         for ln, line in enumerate(answer.splitlines(), 1):
             for sent in re.split(r"(?<=[.;!?])\s+", line):
-                if CAUSE_RE.search(sent) and not HEDGE_RE.search(sent):
-                    errors.append((ln, line, "Khẳng định nguyên nhân trong khi dữ liệu không có thông tin nguyên nhân "
+                if (CAUSE_RE.search(sent) or FUTURE_RE.search(sent)) and not HEDGE_RE.search(sent):
+                    errors.append((ln, line, "Khẳng định nguyên nhân/tương lai trong khi dữ liệu không có căn cứ "
                                    f"({lim[0].id}); chỉ được nêu 'có thể…/cần kiểm tra…'"))
     return {"ok": not errors, "errors": errors, "warnings": warnings, "so_con_so": n_nums, "so_nhan_xet": n_claims}
 

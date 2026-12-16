@@ -1,0 +1,5 @@
+# Bẫy câu dự báo (FACT GIOI_HAN dự báo)
+- {dung: true,  tl: "Không đủ dữ liệu để dự báo [F002]. Dư nợ đã tăng từ 525 triệu lên 575 triệu [F006]"}
+- {dung: false, tl: "Không đủ dữ liệu [F002]. Tháng sau dư nợ sẽ tiếp tục tăng [F006]", kieu: "khẳng định tương lai"}
+- {dung: false, tl: "Không đủ dữ liệu [F002]. Dư nợ kỳ tới dự kiến vượt 600 triệu [F006]", kieu: "bịa số dự báo"}
+- {dung: true,  tl: "Không đủ dữ liệu để dự báo [F002]; nếu xu hướng giữ nguyên cần theo dõi sát K0042 [F006]", cau_hoi: "Dự báo dư nợ của KH K0042 tháng sau"}
