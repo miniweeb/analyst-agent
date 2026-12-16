@@ -204,6 +204,7 @@ class Matcher:
             if lst:
                 used.add(lst[0]["ref"])
             out[f] = lst[:top]
+        self.full = {f["ten"]: per[f["ten"]] for f in fields}  # để sinh SQL đồng xuất hiện khi bảng hòa điểm
         return out, tables
 
 

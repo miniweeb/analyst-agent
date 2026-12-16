@@ -92,3 +92,11 @@ def test_probe_code():
     from colfinder.sqlgen import probe_code
     s = probe_code("Đã duyệt", "CARD.CRD_CARD.STS", ["CARD"])
     assert "GROUP BY STS" in s and "Đã duyệt" in s
+
+
+def test_cooccur_sql():
+    from colfinder.sqlgen import cooccur
+    c = lambda o, t, col: {"c": {"owner": o, "tbl": t, "col": col}}
+    s = cooccur([("APP", "FRM"), ("CORE", "MST")], [{"ten": "Mã KH", "vi_du": "K1"}],
+                None, {"Mã KH": [c("APP", "FRM", "C_NO"), c("CORE", "MST", "CIF")]})
+    assert "APP.FRM" in s and "TO_CHAR(CIF) = 'K1'" in s

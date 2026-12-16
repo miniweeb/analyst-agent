@@ -71,3 +71,23 @@ WHERE c.owner IN ({ow}) AND NVL(t.num_rows, 0) < 5000
 -- SELECT * FROM <BANG> WHERE UPPER(<COT>) LIKE UPPER({_q('%' + label + '%')});
 -- 4) Không thấy bảng tham chiếu → nhãn có thể nằm trong code: dùng lệnh 'lineage' với từ khóa {_q(label)}
 """
+
+
+def cooccur(tables, fields, cols_by_tbl, cands_by_field) -> str:
+    """2 bảng điểm sát nhau (vd bảng form và bảng master chứa cùng giá trị): bảng nào có MỌI giá trị ví dụ
+    nằm trên CÙNG 1 dòng mới là bảng form."""
+    parts = []
+    for o, t in tables:
+        conds = []
+        for f in fields:
+            if not f.get("vi_du"):
+                continue
+            col = next((x["c"]["col"] for x in cands_by_field.get(f["ten"], [])
+                        if (x["c"]["owner"], x["c"]["tbl"]) == (o, t)), None)
+            if col and valid_ident(col):
+                conds.append(f"TO_CHAR({col}) = {_q(f['vi_du'])}")
+        if conds and valid_ident(o) and valid_ident(t):
+            parts.append(f"SELECT '{o}.{t}' AS bang, {len(conds)} AS so_dieu_kien, COUNT(*) AS so_dong FROM {o}.{t}\n"
+                         f" WHERE " + "\n   AND ".join(conds))
+    return ("-- Bảng nào trả so_dong > 0 với NHIỀU điều kiện nhất = bảng form\n"
+            + "\nUNION ALL\n".join(parts) + ";") if parts else ""

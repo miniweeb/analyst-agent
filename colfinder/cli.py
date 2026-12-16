@@ -108,6 +108,9 @@ def main(argv=None):
         print("Bảng có khả năng là nơi form lưu dữ liệu:")
         for (o, t), n in tables:
             print(f"  {o}.{t}: điểm bằng chứng {n:.1f}")
+        if len(tables) > 1 and tables[1][1] >= 0.85 * tables[0][1]:
+            print(f"  ⚠ 2 bảng đầu điểm sát nhau (có thể 1 bảng là master chứa cùng giá trị). Chạy SQL sau để phân xử:")
+            print(sqlgen.cooccur([t for t, _ in tables[:2]], fields, None, m.full))
         for f in fields:
             print(f"\n■ {f['ten']}" + (f"  (ví dụ: {f['vi_du']})" if f.get("vi_du") else ""))
             _show(out[f["ten"]]) if out[f["ten"]] else print("  Không có ứng viên -> dùng 'lineage' / 'changed'.")
