@@ -20,7 +20,7 @@ FIELDS = {  # tên BRD -> (sinh giá trị, kiểu, tên cột "đẹp" làm dec
 NOISE_COLS = ["ID", "STATUS", "REMARK", "DESC1", "FLAG", "SEQ", "VERSION", "UPD_DT", "TYPE_CD", "NOTE", "X1", "X2"]
 
 
-def build(path, n_tables=2000, seed=1):
+def build(path, n_tables=2000, seed=1, kho=False):
     r = random.Random(seed)
     db = connect(path)
     db.execute("DELETE FROM cols")
@@ -55,6 +55,17 @@ def build(path, n_tables=2000, seed=1):
                 master_cols.append((r.choice(nice), ty, 30, None, vals[:3]))
             fields.append({"ten": f, "vi_du": vals[0]} if r.random() < 0.8 else {"ten": f})
             truth.append({"brd": b, "ten": f, "dung": f"APP.FRM_{b:02d}.{col}"})
+        if kho:  # tên tiếng Việt viết tắt + bảng lịch sử cùng cấu trúc, cùng giá trị
+            vn = {"Mã khách hàng": "MA_KH", "Số điện thoại": "SDT", "Số tiền đề nghị": "SO_TIEN", "Chi nhánh": "MA_CN",
+                  "Số giấy tờ": "SO_GTTT", "Mã giao dịch": "MA_GD", "Người tạo": "NGUOI_TAO", "Số thẻ": "SO_THE"}
+            for i, f in enumerate(chosen):
+                if r.random() < 0.5:
+                    old = form_cols[i + 1][0]
+                    form_cols[i + 1] = (vn[f],) + form_cols[i + 1][1:]
+                    for t in truth:
+                        if t["brd"] == b and t["ten"] == f:
+                            t["dung"] = f"APP.FRM_{b:02d}.{vn[f]}"
+            add("APP", f"FRM_{b:02d}_HIS", form_cols, 3_000_000)
         add("APP", f"FRM_{b:02d}", form_cols, 50_000)
         add("CORE", f"MASTER_{b:02d}", list({c[0]: c for c in master_cols}.values()), 2_000_000)
         brds.append(fields)

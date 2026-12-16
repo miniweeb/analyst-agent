@@ -16,7 +16,8 @@ def strip_accents(s: str) -> str:
 
 VN_ABBR = {"kh": "khach hang", "cn": "chi nhanh", "gd": "giao dich", "dvcnt": "don vi chap nhan the",
            "tk": "tai khoan", "sdt": "so dien thoai", "hm": "han muc", "dn": "du no", "ma": "ma", "so": "so",
-           "ngay": "ngay", "ten": "ten", "dt": "dien thoai", "gttt": "giay to tuy than", "nv": "nhan vien"}
+           "ngay": "ngay", "ten": "ten", "dt": "dien thoai", "gttt": "giay to tuy than", "nv": "nhan vien", "dn": "de nghi", "tien": "tien", "the": "the",
+           "nguoi": "nguoi", "tao": "tao", "gt": "giay to"}
 
 
 def vn_expand(alias: str) -> str:
@@ -96,9 +97,13 @@ class Matcher:
             if u:
                 s += min(0.4, 0.1 * u)
                 reasons.append(f"đã dùng trong {u} chỗ ở SQL cũ")
-        if strip_accents(c["col"]).replace("_", " ") == f:
+        ve = vn_expand(c["col"])
+        if ve == f or strip_accents(c["col"]).replace("_", " ") == f:
+            s += 1.5
+            reasons.append(f"tên cột tiếng Việt viết tắt = tên trường ({ve})")
+        elif len(ve.split()) >= 2 and (f.startswith(ve + " ") or set(ve.split()) <= set(f.split())):
             s += 1.0
-            reasons.append("tên cột trùng tên trường (không dấu)")
+            reasons.append(f"tên cột tiếng Việt viết tắt gần tên trường ({ve})")
         if example:
             vs, why = value_fit(example, c)
             s += vs

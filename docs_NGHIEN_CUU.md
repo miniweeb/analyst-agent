@@ -124,3 +124,13 @@ Kỹ thuật thêm:
 - Verifier: có FACT này mà câu trả lời không nói rõ "không đủ dữ liệu" → **FAIL** (chặn AI bịa nguyên nhân như "do khách nhập sai PIN").
 - Prompt thêm quy tắc tương ứng; AI vẫn được nêu số liệu đi kèm làm gợi ý kiểm tra.
 - Golden Q14 (bẫy nguyên nhân), Q15 (bẫy dự báo). `eval`: **15/15 PASS**.
+
+### Lượt 13 – Benchmark khó hơn: tên cột tiếng Việt viết tắt + bảng lịch sử trùng
+- `run(kho=True)`: 50% cột form đổi sang tên VN viết tắt (MA_KH, SDT, SO_TIEN, MA_GD, SO_GTTT…) + mỗi form có bảng `_HIS` **cùng cấu trúc, cùng giá trị**, nhiều dòng hơn.
+- Bảng `_HIS` không lấn được bảng chính (nhờ trừ điểm bảng dạng sao lưu/lịch sử) – nhưng **nên nhắc team**: báo cáo theo kỳ đôi khi PHẢI lấy bảng lịch sử; tool chỉ ưu tiên, người viết SQL quyết định.
+- Trượt điển hình: `SO_TIEN` không được nhận cho "Số tiền đề nghị", `MA_GD` cho "Mã giao dịch" → thêm tín hiệu **giải viết tắt tiếng Việt tên cột** (SO_TIEN_DN → "so tien de nghi").
+
+| Bộ | top-1 trước → sau | top-3 trước → sau |
+|---|---|---|
+| Khó (VN viết tắt + _HIS), TB 4 seed | 87% → **91%** | 94,5% → **97%** |
+| Cũ, TB 4 seed | không đổi (~81%) | không đổi (~94%) |
