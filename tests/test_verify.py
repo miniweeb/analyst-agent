@@ -71,3 +71,11 @@ def test_example_answers():
     assert verify((d / "Q06_dung.md").read_text(encoding="utf-8"), f, q)["ok"]
     bad = verify((d / "Q06_bia_so.md").read_text(encoding="utf-8"), f, q)
     assert len(bad["errors"]) == 6
+
+
+def test_trap_question_requires_limit_statement():
+    spec = get_spec("BC01A")
+    q = "Vì sao ĐVCNT M0099 bị từ chối nhiều?"
+    f = build_facts(load(spec), spec, {"MA_DVCNT": "M0099"}, cau_hoi=q)
+    assert not verify("- Do khách hàng nhập sai PIN.", f, q)["ok"]
+    assert verify("- Không đủ dữ liệu để kết luận nguyên nhân [F002]", f, q)["ok"]

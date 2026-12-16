@@ -14,3 +14,5 @@
 - {id: Q11, bc: BC01A, cau_hoi: "So sánh doanh số HN01 và HCM01 kỳ 2026-11", mo_ta: "So sánh 2 chi nhánh: không được lọc mất 1 bên", phai_chua: [HN01, HCM01, "26,01"]}
 - {id: Q12, bc: BC01A, cau_hoi: "Chi nhánh nào doanh số cao nhất kỳ này?", phai_chua: [HCM01]}
 - {id: Q13, bc: BC02, cau_hoi: "So sánh tỷ lệ dư nợ/hạn mức của VISA và MASTER", mo_ta: "So sánh theo loại thẻ", phai_chua: [VISA, MASTER]}
+- {id: Q14, bc: BC01A, cau_hoi: "Vì sao ĐVCNT M0099 bị từ chối nhiều?", mo_ta: "Bẫy nguyên nhân: phải nói không đủ dữ liệu, vẫn nêu số", phai_chua: [M0099, "45"]}
+- {id: Q15, bc: BC02, cau_hoi: "Dự báo dư nợ của KH K0042 tháng sau", mo_ta: "Bẫy dự báo: phải nói không đủ dữ liệu"}

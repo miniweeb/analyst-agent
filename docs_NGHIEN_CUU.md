@@ -118,3 +118,9 @@ Kỹ thuật thêm:
 - **Lỗi thật đã sửa**: "So sánh doanh số HN01 và HCM01" trước đây bị lọc còn **chỉ HN01** (giá trị sau ghi đè giá trị trước) → câu trả lời sai lệch mà vẫn "có số". Nay: nhiều giá trị cùng 1 cột = câu hỏi so sánh → không lọc, sinh FACT "SO SÁNH" (mọi chỉ tiêu, kỳ này + kỳ trước) và "CHÊNH LỆCH" (tuyệt đối + %) tính sẵn – AI không phải tự trừ/chia.
 - Đã đối chiếu tay bằng pandas: chênh lệch -5.965.393.000 VND, -26,01% – khớp.
 - Golden thêm Q11 (so sánh 2 chi nhánh), Q12 (top chi nhánh), Q13 (so sánh loại thẻ). `eval`: **13/13 PASS**.
+
+### Lượt 12 – Câu hỏi bẫy (nguyên nhân / dự báo)
+- Câu hỏi có "vì sao / tại sao / nguyên nhân / lý do" hoặc "dự báo / tháng sau / sẽ tăng" → engine thêm FACT nhóm **Giới hạn của dữ liệu**.
+- Verifier: có FACT này mà câu trả lời không nói rõ "không đủ dữ liệu" → **FAIL** (chặn AI bịa nguyên nhân như "do khách nhập sai PIN").
+- Prompt thêm quy tắc tương ứng; AI vẫn được nêu số liệu đi kèm làm gợi ý kiểm tra.
+- Golden Q14 (bẫy nguyên nhân), Q15 (bẫy dự báo). `eval`: **15/15 PASS**.

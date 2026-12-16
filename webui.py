@@ -172,7 +172,7 @@ class H(BaseHTTPRequestHandler):
         df = load(spec, d.get("csv"))
         q = (d.get("q") or "").strip() or None
         loc, ky, miss = detect_filters(q, df, spec) if q else ({}, None, [])
-        fb = build_facts(df, spec, loc, ky, khong_tim_thay=miss)
+        fb = build_facts(df, spec, loc, ky, khong_tim_thay=miss, cau_hoi=q)
         return {"facts_json": fb.to_json(), "facts_md": fb.to_markdown(), "pack": build_pack(spec, fb, q),
                 "auto": deterministic_brief(fb), "info": f"bộ lọc {fb.bo_loc or 'không'}, kỳ {fb.ky}"}
 

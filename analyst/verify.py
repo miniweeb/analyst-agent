@@ -58,6 +58,9 @@ def verify(answer: str, fb: FactBook, question: str = "") -> dict:
     if no_data and not re.search(r"không có (trong )?dữ liệu|không có dữ liệu", answer, re.I):
         errors.append((0, "", f"Dữ liệu không có ({no_data[0].id}) nhưng câu trả lời không nói rõ 'không có dữ liệu'"))
 
+    lim = [f for f in fb.facts if f.nhom == "GIOI_HAN"]
+    if lim and not re.search(r"không đủ (dữ liệu|thông tin|căn cứ)|không có (thông tin|dữ liệu)", answer, re.I):
+        errors.append((0, "", f"Câu hỏi vượt khả năng của dữ liệu ({lim[0].id}) nhưng câu trả lời không nói rõ 'không đủ dữ liệu'"))
     return {"ok": not errors, "errors": errors, "warnings": warnings, "so_con_so": n_nums, "so_nhan_xet": n_claims}
 
 

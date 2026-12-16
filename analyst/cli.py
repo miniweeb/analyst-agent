@@ -30,7 +30,7 @@ def _prepare(a, question=None):
     if question:
         loc, ky, missing = detect_filters(question, df, spec)
     loc.update(_kv(a.loc))
-    fb = build_facts(df, spec, loc, a.ky or ky, a.top, _kv(a.doi_chieu, True), missing)
+    fb = build_facts(df, spec, loc, a.ky or ky, a.top, _kv(a.doi_chieu, True), missing, question)
     return spec, fb
 
 

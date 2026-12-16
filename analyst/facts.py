@@ -12,7 +12,7 @@ from .numfmt import fmt_num, fmt_pct_change, fmt_value
 OPS = {">": operator.gt, ">=": operator.ge, "<": operator.lt, "<=": operator.le, "==": operator.eq}
 NHOM_TEN = {
     "PHAM_VI": "Phạm vi dữ liệu", "KHONG_CO_DU_LIEU": "Không có dữ liệu", "CHAT_LUONG": "Chất lượng dữ liệu",
-    "TONG_QUAN": "Tổng quan", "XU_HUONG": "Xu hướng", "CO_CAU": "Cơ cấu & biến động", "RUI_RO": "Rủi ro / cảnh báo",
+    "GIOI_HAN": "Giới hạn của dữ liệu", "TONG_QUAN": "Tổng quan", "XU_HUONG": "Xu hướng", "CO_CAU": "Cơ cấu & biến động", "RUI_RO": "Rủi ro / cảnh báo",
 }
 
 
@@ -106,7 +106,8 @@ def _label(key, cols):
 
 # ---------------------------------------------------------------- engine
 def build_facts(df: pd.DataFrame, spec: dict, bo_loc: dict | None = None, ky: str | None = None,
-                top_n: int = 5, doi_chieu: dict | None = None, khong_tim_thay: list | None = None) -> FactBook:
+                top_n: int = 5, doi_chieu: dict | None = None, khong_tim_thay: list | None = None,
+                cau_hoi: str | None = None) -> FactBook:
     bo_loc = dict(bo_loc or {})
     so_sanh = bo_loc.pop("__so_sanh__", {})
     P = spec["ky"]
@@ -131,6 +132,12 @@ def build_facts(df: pd.DataFrame, spec: dict, bo_loc: dict | None = None, ky: st
                       f"bộ lọc: {loc_txt}; số dòng dữ liệu kỳ phân tích: {fmt_num(len(cur))}; "
                       f"các kỳ có trong dữ liệu: {', '.join(all_periods)}.", [(len(cur), False)])
 
+    q = (cau_hoi or "").lower()
+    if re.search(r"vì sao|tại sao|nguyên nhân|lý do|do đâu", q):
+        fb.add("GIOI_HAN", "Dữ liệu báo cáo chỉ có số liệu, KHÔNG có thông tin nguyên nhân: không đủ dữ liệu để kết luận "
+                           "nguyên nhân; chỉ được nêu các biến động/đối tượng đi kèm làm gợi ý kiểm tra.")
+    if re.search(r"dự báo|dự đoán|tháng (sau|tới)|kỳ (sau|tới)|sẽ (tăng|giảm)|năm sau", q):
+        fb.add("GIOI_HAN", "Báo cáo không có mô hình dự báo: không đủ dữ liệu để dự báo; chỉ được mô tả xu hướng đã xảy ra.")
     for ma in khong_tim_thay or []:
         fb.add("KHONG_CO_DU_LIEU", f"Mã '{ma}' trong câu hỏi KHÔNG có trong dữ liệu {spec['ma']}.")
     if ky not in all_periods:

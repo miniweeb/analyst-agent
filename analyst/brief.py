@@ -2,7 +2,7 @@
 khi AI trả lời không qua được kiểm chứng, hoặc khi chưa được phép dùng AI."""
 from .facts import FactBook
 
-SECTIONS = [("Chất lượng dữ liệu", ["CHAT_LUONG"]), ("Không có dữ liệu", ["KHONG_CO_DU_LIEU"]),
+SECTIONS = [("Chất lượng dữ liệu", ["CHAT_LUONG"]), ("Không có dữ liệu", ["KHONG_CO_DU_LIEU"]), ("Giới hạn", ["GIOI_HAN"]),
             ("Tổng quan", ["TONG_QUAN"]), ("Xu hướng", ["XU_HUONG"]),
             ("Cơ cấu & biến động", ["CO_CAU"]), ("Rủi ro / cảnh báo", ["RUI_RO"])]
 
