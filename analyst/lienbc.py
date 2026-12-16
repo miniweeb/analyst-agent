@@ -36,6 +36,24 @@ def factbook(bc01, bc01a, ky=None, top=5):
         fb.add("RUI_RO", f"Kỳ {ky}, chi nhánh {cn}: {int(r.SO_KH_HIT)} KH hit rule (BC01), "
                f"{int(r.SO_DVCNT)} ĐVCNT cảnh báo (BC01A), tỷ lệ GD từ chối {tl}%",
                [(r.SO_KH_HIT, False), (r.SO_DVCNT, False), (tl, True)])
+    kys = sorted(set(bc01["KY"]) | set(bc01a["KY"]))
+    if ky in kys and kys.index(ky) > 0:
+        kt = kys[kys.index(ky) - 1]
+        fb.ky_truoc = kt
+        a0 = bc01[bc01["KY"] == kt].groupby("CHI_NHANH")["MA_KH"].nunique()
+        b0 = bc01a[bc01a["KY"] == kt].groupby("CHI_NHANH")["MA_DVCNT"].nunique()
+        for cn, r in df.iterrows():
+            for ten, now, old in (("KH hit rule", r.SO_KH_HIT, a0.get(cn, 0)), ("ĐVCNT cảnh báo", r.SO_DVCNT, b0.get(cn, 0))):
+                if old == now:
+                    continue
+                huong = "tang" if now > old else "giam"
+                pct = round((now - old) / old * 100, 1) if old else None
+                txt = f"Chi nhánh {cn}: số {ten} {'tăng' if huong == 'tang' else 'giảm'} từ {int(old)} ({kt}) lên {int(now)} ({ky})"
+                if huong == "giam":
+                    txt = txt.replace(" lên ", " xuống ")
+                if pct is not None:
+                    txt += f", {pct:+}%" + (" – BIẾN ĐỘNG MẠNH" if abs(pct) >= SPEC["bien_dong_nguong"] else "")
+                fb.add("XU_HUONG", txt, [(old, False), (now, False), (abs(pct) if pct is not None else None, True)], huong)
     return fb
 
 SPEC = {"ma": "BC01+BC01A", "ten": "Chi nhánh nóng", "bien_dong_nguong": 30, "canh_bao": [], "chi_tieu": {

@@ -30,3 +30,14 @@ def test_cli_pack(capsys):
     main(["lienbc", "--top", "1", "--pack", "Chi nhánh nào?"])
     out = capsys.readouterr().out
     assert "[F001]" in out and "Chi nhánh nào?" in out
+
+
+def test_lienbc_xu_huong():
+    import pandas as pd
+    from analyst.lienbc import factbook
+    from analyst.verify import verify
+    rd = lambda n: pd.read_csv(f"data/sample/{n}.csv", encoding="utf-8-sig", dtype={"KY": str})
+    fb = factbook(rd("BC01"), rd("BC01A"), top=2)
+    f = [x for x in fb.facts if x.nhom == "XU_HUONG" and "HCM01" in x.noi_dung][0]
+    assert f.huong == "tang" and verify(f"HCM01: KH hit rule tăng 38,5% [{f.id}]", fb)["ok"]
+    assert not verify(f"HCM01: KH hit rule giảm 38,5% [{f.id}]", fb)["ok"]
