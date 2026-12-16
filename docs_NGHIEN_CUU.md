@@ -107,3 +107,9 @@ Kỹ thuật thêm:
 - Ngưỡng cảnh báo để `TODO: team chốt`.
 - Test trọn vòng: BRD (4 trường) → map → config → analyst tạo FACTS trên dữ liệu có đúng cột alias của SQL nháp.
 - Quy trình mới cho BRD: **ảnh form → cột → SQL nháp + config → chạy SQL trong Toad → CSV → brief/ask có kiểm chứng**.
+
+### Lượt 10 – Đóng gói Windows
+- `setup.bat` (venv + cài + sinh dữ liệu giả + chạy test), `run.bat` (mở giao diện), `tai_wheels.bat` (tải gói trên máy có mạng để mang sang máy không mạng).
+- Tự dò `tesseract.exe` (Program Files, AppData, `tools\Tesseract-OCR\`, biến `TESSERACT_CMD`).
+- `HUONG_DAN_CAI_DAT.md`; README chính viết lại thành quy trình 1 trang + bảng độ tin cậy đã đo; README chi tiết analyst chuyển sang `analyst/README.md`.
+- Chưa thử thực tế trên Windows (môi trường thử là Linux) – cần chạy `setup.bat` 1 lần trên máy cá nhân.
