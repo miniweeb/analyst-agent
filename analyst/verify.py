@@ -20,6 +20,39 @@ CALC_RE = re.compile(r"gấp (đôi|ba|bốn|năm|rưỡi|mười)|(một|1) n�
 CODE_RE = re.compile(r"\b[A-Z]{1,5}\d{2,}[A-Z0-9]*\b")
 
 
+KY_RE = re.compile(r"\d{4}-\d{2}")
+
+
+def _anchor(text, pos, rx, win=None):
+    """Kỳ / mã đối tượng gần nhất đứng trước vị trí pos."""
+    best = None
+    for m in rx.finditer(text, 0, pos):
+        best = m
+    if best is None or (win and pos - best.end() > win):
+        return None
+    return best.group(0)
+
+
+def _bind_error(t, line, cited):
+    """Số đúng nhưng gắn với kỳ/đối tượng khác trong FACT (vd số kỳ trước nói thành kỳ này)."""
+    for rx in (KY_RE, CODE_RE):
+        a = _anchor(line, t["pos"], rx, 40)
+        if not a:
+            continue
+        seen, free = set(), False
+        for f in cited:
+            for ft in extract_numbers(f.noi_dung):
+                if any(matches(t, v * ft["scale"], ft["pct"]) for v, _ in ft["cands"]):
+                    seg = f.noi_dung.rfind(";", 0, ft["pos"]) + 1  # cùng đoạn (FACT ngăn kỳ/đối tượng bằng ';')
+                    near = set(rx.findall(f.noi_dung, seg, ft["pos"]))
+                    if not near:
+                        free = True  # số trong FACT không gắn chặt với kỳ/mã nào
+                    seen |= near
+        if seen and not free and a not in seen:
+            return f"Số '{t['raw']}' trong FACT thuộc {', '.join(sorted(seen))}, không phải {a}"
+    return None
+
+
 def verify(answer: str, fb: FactBook, question: str = "") -> dict:
     facts = fb.by_id()
     q_nums = extract_numbers(question)
@@ -42,6 +75,9 @@ def verify(answer: str, fb: FactBook, question: str = "") -> dict:
                    for qt in q_nums for qv, _ in qt["cands"] for v, _ in t["cands"]):
                 continue
             if any(matches(t, v, p) for f in cited for v, p in _allowed(f)):
+                e = _bind_error(t, line, cited)
+                if e:
+                    errors.append((ln, line, e))
                 continue
             src = [f.id for f in fb.facts if any(matches(t, v, p) for v, p in _allowed(f))]
             if src:

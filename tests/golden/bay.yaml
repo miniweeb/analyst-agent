@@ -11,3 +11,6 @@
 - {dung: false, tl: "Số GD giảm 15,78% [F099]", kieu: "FACT không tồn tại"}
 - {dung: true,  tl: "Doanh số giảm 21,2 tỷ [F005]"}
 - {dung: false, tl: "Doanh số giảm 21,3 tỷ [F005]", kieu: "làm tròn sai"}
+- {dung: false, tl: "Doanh số kỳ 2026-11 đạt 124,13 tỷ [F005]", kieu: "số của kỳ khác"}
+- {dung: false, tl: "Tỷ lệ từ chối HN01 là 6,13% [F015]", kieu: "số của đối tượng khác"}
+- {dung: true,  tl: "Doanh số kỳ 2026-10 là 124,13 tỷ, kỳ 2026-11 còn 102,91 tỷ [F005]"}

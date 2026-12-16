@@ -69,7 +69,7 @@ def _candidates(tok: str):
 
 def strip_noise(text: str) -> str:
     for r in NOISE_RE:
-        text = r.sub(" ", text)
+        text = r.sub(lambda m: " " * len(m.group(0)), text)  # giữ nguyên vị trí
     return text
 
 
@@ -82,7 +82,7 @@ def extract_numbers(text: str):
             continue
         unit = (m.group(3) or "").strip().lower()
         out.append({"raw": m.group(0).strip(), "cands": cands, "pct": bool(m.group(2)),
-                    "scale": SCALES.get(unit, 1.0)})
+                    "scale": SCALES.get(unit, 1.0), "pos": m.start()})
     return out
 
 
