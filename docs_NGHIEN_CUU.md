@@ -168,3 +168,4 @@ Kỹ thuật thêm:
 - Lượt 39: bộ bẫy BC02A (thẻ che, ĐVCNT, đổi hạng, tái diễn) → 9/9 ngay. Tổng bẫy 39/39, 93 test.
 - Lượt 40: LỖ HỔNG: câu "vì sao" — AI nói "không đủ dữ liệu" nhưng vẫn khẳng định nguyên nhân ("do gian lận") → PASS. Sửa: khi có GIOI_HAN, câu có "do/vì/nguyên nhân là" mà không rào "có thể/cần kiểm tra" → lỗi. Bẫy 44/44, 98 test, eval 17/17.
 - Lượt 41: LỖ HỔNG: câu dự báo — "tháng sau sẽ tiếp tục tăng" lọt → khi có GIOI_HAN, câu có "sẽ/dự kiến/kỳ tới/tháng sau" mà không rào → lỗi. Bẫy 48/48, 102 test, eval 17/17.
+- Lượt 42: RULES prompt khớp verify mới (cấm khẳng định "do…/sẽ…", số phải đúng kỳ/đối tượng); SANG_MAI.md cập nhật. 102 test, eval 17/17.

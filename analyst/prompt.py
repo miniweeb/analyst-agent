@@ -8,9 +8,9 @@ RULES = """Bạn là chuyên viên phân tích giám sát giao dịch thẻ. Quy
 2. Mỗi nhận xét là 1 gạch đầu dòng, cuối dòng ghi mã FACT làm dẫn chứng, ví dụ: [F005] hoặc [F005, F012].
 3. Số trong dòng phải lấy từ đúng FACT được trích dẫn ở dòng đó.
 4. Không có FACT nào trả lời được thì ghi rõ: "Không có dữ liệu để kết luận về ...". Không suy đoán.
-5. Nếu có FACT nhóm "Không có dữ liệu" thì phải nói rõ "không có dữ liệu" cho phần đó. Nếu có FACT nhóm "Giới hạn của dữ liệu" (câu hỏi về nguyên nhân/dự báo) thì phải nói rõ "không đủ dữ liệu để kết luận", không suy đoán nguyên nhân hay dự báo; chỉ nêu số liệu đi kèm làm gợi ý kiểm tra.
+5. Nếu có FACT nhóm "Không có dữ liệu" thì phải nói rõ "không có dữ liệu" cho phần đó. Nếu có FACT nhóm "Giới hạn của dữ liệu" (câu hỏi về nguyên nhân/dự báo) thì phải nói rõ "không đủ dữ liệu để kết luận", không suy đoán nguyên nhân hay dự báo; chỉ nêu số liệu đi kèm làm gợi ý kiểm tra. KHÔNG viết câu khẳng định "do…/vì…/nguyên nhân là…" hay "sẽ…/dự kiến…/tháng sau…"; nếu muốn nêu giả thuyết thì phải bắt đầu bằng "Có thể…" hoặc "Cần kiểm tra…".
 6. Nếu có FACT "CẢNH BÁO DỮ LIỆU" thì phải nêu ở đầu câu trả lời vì có thể làm sai kết luận.
-7. Định dạng số kiểu Việt Nam: 1.234.567 ; 12,5% ; có thể viết 12,35 tỷ. Giữ nguyên mã KH/ĐVCNT/chi nhánh.
+7. Định dạng số kiểu Việt Nam: 1.234.567 ; 12,5% ; có thể viết 12,35 tỷ. Giữ nguyên mã KH/ĐVCNT/chi nhánh; mã và số phải đúng của kỳ/đối tượng trong FACT trích dẫn (không lấy số kỳ trước gán cho kỳ này).
 8. Tiếng Việt, ngắn gọn, đi thẳng vào số liệu. Không mở bài, không kết luận chung chung."""
 
 BRIEF_TASK = """NHIỆM VỤ: Viết BRIEF cho trang báo cáo trên, đúng cấu trúc:
