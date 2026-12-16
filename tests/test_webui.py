@@ -27,3 +27,12 @@ def test_page_js_is_valid(tmp_path):
     f = tmp_path / "p.js"
     f.write_text(s[s.index("<script>") + 8:s.index("</script>")], encoding="utf-8")
     assert subprocess.run(["node", "--check", str(f)], capture_output=True).returncode == 0
+
+
+def test_api_lienbc_verify():
+    import webui
+    H = [v for v in vars(webui).values() if hasattr(v, "api_lienbc")][0]
+    r = H.api_lienbc(None, {"q": "Chi nhánh nào?"})
+    assert "Chi nhánh nào?" in r["pack"]
+    assert H.api_verify(None, {"facts_json": r["facts_json"], "answer": "DN01 có 25 KH hit rule [F001]"})["ok"]
+    assert not H.api_verify(None, {"facts_json": r["facts_json"], "answer": "DN01 có 27 KH hit rule [F001]"})["ok"]

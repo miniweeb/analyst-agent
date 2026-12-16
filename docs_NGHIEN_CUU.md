@@ -152,3 +152,4 @@ Kỹ thuật thêm:
 - Lượt 23: `lienbc --pack "câu hỏi"` in prompt Copilot cho liên báo cáo. 47 test pass.
 - Lượt 24: lienbc thêm FACT xu hướng so với kỳ trước theo chi nhánh (đánh dấu biến động ≥30- Lượt 24: lienbc thêm FACT xu hướng so với kỳ trước theo chi nhánh (đánh dấu biến động >=30%); verify bắt sai hướng. 48 test pass.
 - Lượt 25: web UI nút Chi nhánh nóng giờ có FACTS + prompt Copilot + dùng chung ô Kiểm chứng. 48 test pass.
+- Lượt 26: Playwright E2E: Chi nhánh nóng → dán trả lời → Kiểm chứng: số đúng PASS, bịa FAIL. Thêm test API. 49 test pass.
