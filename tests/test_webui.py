@@ -43,3 +43,10 @@ def test_api_probe_code():
     H = [v for v in vars(webui).values() if hasattr(v, "api_probe")][0]
     h = H.__new__(H)
     assert "GROUP BY STS" in h.api_probe({"ten": "Trạng thái", "vi_du": "Đã duyệt"})["sql"]
+
+
+def test_api_map_warn_key():
+    import webui
+    H = [v for v in vars(webui).values() if hasattr(v, "api_map")][0]
+    r = H.__new__(H).api_map({"fields": [{"ten": "Mã khách hàng", "vi_du": "CIF0012345"}]})
+    assert "warn" in r

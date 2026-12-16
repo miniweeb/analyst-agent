@@ -176,3 +176,4 @@ Kỹ thuật thêm:
 - Lượt 47: ảnh docs_ui_kiem_chung.png (tô đỏ + gợi ý số đúng) vào README.
 - Lượt 48: bench 4 seed sau đêm: không đổi (81,5/90,5%). Lỗi còn lại: tên cột mờ (C_NO, USR, UNIT_CD) không ví dụ — cần ví dụ giá trị. Sửa: trường dài ("Số tiền đề nghị") dùng từ điển cụm đầu ("Số tiền", độ tin 0.7) → top-1 thường 83%, khó 92%. 108 test.
 - Lượt 49: phân tích bảng sai (seed1): bảng MASTER chứa cùng giá trị hòa điểm với bảng form. Không đoán: khi 2 bảng đầu sát nhau (≥85%) in cảnh báo + SQL đồng xuất hiện (mọi giá trị ví dụ trên CÙNG 1 dòng) để phân xử. 109 test.
+- Lượt 50: web UI tab Tìm cột hiện cảnh báo bảng hòa điểm + SQL đồng xuất hiện. 110 test (gồm node --check JS).

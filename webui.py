@@ -69,6 +69,7 @@ async function doMap(){
   return b&&b.trim()?{ten:a.trim(),vi_du:b.trim()}:{ten:a.trim()}});
  const r=await api('/api/map',{fields});
  let h='<div class="card"><b>Bảng nghi là nơi form lưu:</b> '+r.tables.map(t=>esc(t[0])+' ('+t[1]+')').join(' · ')+'</div>';
+ if(r.warn)h+='<div class="card" style="border-left:4px solid #e90"><b>⚠ 2 bảng đầu điểm sát nhau</b> (1 bảng có thể là master chứa cùng giá trị). Chạy SQL để phân xử:<pre>'+esc(r.warn)+'</pre></div>';
  for(const f of fields){h+='<div class="card"><b>'+esc(f.ten)+'</b> '+(f.vi_du?'<small>ví dụ '+esc(f.vi_du)+'</small>':'');
   for(const x of r.out[f.ten]||[]){h+='<div class="c"><span class="sc">'+x.score+'</span><span class="ref">'+esc(x.ref)+
    '</span><span class="why">'+x.why.map(esc).join(' · ')+'</span> <button onclick="conf(\\''+esc(f.ten)+'\\',\\''+x.ref+'\\')">Đúng</button>'+
@@ -145,8 +146,11 @@ class H(BaseHTTPRequestHandler):
         db, m, cols = self._m()
         out, tables = m.map_brd(d["fields"], cols, _learned(db), 3)
         clean = {f: [{"ref": x["ref"], "score": x["score"], "why": x["why"]} for x in v] for f, v in out.items()}
+        warn = ""
+        if len(tables) > 1 and tables[1][1] >= 0.85 * tables[0][1]:
+            warn = sqlgen.cooccur([t for t, _ in tables[:2]], d["fields"], None, m.full)
         return {"out": clean, "tables": [[".".join(t), round(s, 1)] for t, s in tables],
-                "sql": sqldraft.draft(out, tables, cols, m.know)}
+                "sql": sqldraft.draft(out, tables, cols, m.know), "warn": warn}
 
     def api_ocr(self, d):
         import base64
