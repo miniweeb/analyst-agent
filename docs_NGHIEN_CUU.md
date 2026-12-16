@@ -154,3 +154,4 @@ Kỹ thuật thêm:
 - Lượt 25: web UI nút Chi nhánh nóng giờ có FACTS + prompt Copilot + dùng chung ô Kiểm chứng. 48 test pass.
 - Lượt 26: Playwright E2E: Chi nhánh nóng → dán trả lời → Kiểm chứng: số đúng PASS, bịa FAIL. Thêm test API. 49 test pass.
 - Lượt 27: SANG_MAI.md — tóm tắt 2 phút + việc cần team xác nhận.
+- Lượt 28: trường mơ hồ: "Ngày" trước không có ứng viên → thêm từ điển; "Trạng thái=Đã duyệt" trước bị phạt vì cột mã CHAR(1) → không phạt, nhắc kiểm bằng SQL (form hiện nhãn, DB lưu mã). Bench không đổi, 49 test pass.

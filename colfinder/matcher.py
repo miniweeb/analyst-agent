@@ -231,6 +231,8 @@ def value_fit(example: str, c: dict):
     if dt == "NUMBER" and not re.fullmatch(r"[\d.,\-]+", ex):
         return -0.8, "ví dụ có chữ nhưng cột là NUMBER"
     if dt in ("VARCHAR2", "CHAR", "NVARCHAR2") and c.get("dlen") and len(ex) > int(c["dlen"]):
+        if int(c["dlen"]) <= 3 and not re.search(r"\d", ex):  # form hiện nhãn, DB lưu mã (A/P/...)
+            return 0.0, f"cột mã {c['dlen']} ký tự: form có thể hiện nhãn '{ex}' của mã → kiểm bằng SQL"
         return -0.8, f"ví dụ dài {len(ex)} > độ dài cột {c['dlen']}"
     samples = c.get("samples") or []
     from .semtype import column_type, semtype
