@@ -36,3 +36,10 @@ def test_api_lienbc_verify():
     assert "Chi nhánh nào?" in r["pack"]
     assert H.api_verify(None, {"facts_json": r["facts_json"], "answer": "DN01 có 25 KH hit rule [F001]"})["ok"]
     assert not H.api_verify(None, {"facts_json": r["facts_json"], "answer": "DN01 có 27 KH hit rule [F001]"})["ok"]
+
+
+def test_api_probe_code():
+    import webui
+    H = [v for v in vars(webui).values() if hasattr(v, "api_probe")][0]
+    h = H.__new__(H)
+    assert "GROUP BY STS" in h.api_probe({"ten": "Trạng thái", "vi_du": "Đã duyệt"})["sql"]

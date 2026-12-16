@@ -162,7 +162,13 @@ class H(BaseHTTPRequestHandler):
 
     def api_probe(self, d):
         db, m, cols = self._m()
-        return {"sql": sqlgen.probe(d["vi_du"], [x["ref"] for x in m.rank(d["ten"], cols, d["vi_du"], _learned(db), 10)])}
+        rk = m.rank(d["ten"], cols, d["vi_du"], _learned(db), 10)
+        sql = sqlgen.probe(d["vi_du"], [x["ref"] for x in rk]) if rk else "-- Không có ứng viên."
+        for x in rk[:3]:
+            if any("cột mã" in w for w in x["why"]):  # form hiện nhãn, DB lưu mã
+                sql += f"\n\n-- {x['ref']} là cột mã: SQL trên sẽ không thấy nhãn. Dùng thêm:\n"
+                sql += sqlgen.probe_code(d["vi_du"], x["ref"], [x["ref"].split(".")[0]])
+        return {"sql": sql}
 
     def api_ocrtable(self, d):
         import base64
