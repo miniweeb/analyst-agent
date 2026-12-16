@@ -170,3 +170,4 @@ Kỹ thuật thêm:
 - Lượt 41: LỖ HỔNG: câu dự báo — "tháng sau sẽ tiếp tục tăng" lọt → khi có GIOI_HAN, câu có "sẽ/dự kiến/kỳ tới/tháng sau" mà không rào → lỗi. Bẫy 48/48, 102 test, eval 17/17.
 - Lượt 42: RULES prompt khớp verify mới (cấm khẳng định "do…/sẽ…", số phải đúng kỳ/đối tượng); SANG_MAI.md cập nhật. 102 test, eval 17/17.
 - Lượt 43: báo nhầm: "vì vậy/do đó/do hệ thống ghi nhận" bị coi là khẳng định nguyên nhân → loại trừ; lỗi thật: mã trích dẫn [F002] bị coi là mã đối tượng khi ràng buộc số → sửa. Bẫy 52/52, 106 test, eval 17/17.
+- Lượt 44: brief 10 dòng đúng (tiêu đề, nhiều FACT, nhiều kỳ/chi nhánh) → PASS, không báo nhầm. Bẫy 53/53.
