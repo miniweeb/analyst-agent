@@ -16,6 +16,7 @@ def _allowed(fact):
     return vals
 
 
+CALC_RE = re.compile(r"gấp (đôi|ba|bốn|năm|rưỡi|mười)|(một|1) nửa|bằng (một|1) phần (hai|ba|tư)", re.I)
 CODE_RE = re.compile(r"\b[A-Z]{1,5}\d{2,}[A-Z0-9]*\b")
 
 
@@ -56,6 +57,9 @@ def verify(answer: str, fb: FactBook, question: str = "") -> dict:
                         continue  # T11, Q4, TOP10...: không phải mã đối tượng
                     errors.append((ln, line, f"Mã '{code}' không có trong FACT trích dẫn"
                                    + (f" (có ở {', '.join(src[:3])})" if src else " (không có trong FACTS của trang này)")))
+        m = CALC_RE.search(line)
+        if m and not any(m.group(0).lower() in f.noi_dung.lower() for f in cited):
+            errors.append((ln, line, f"'{m.group(0)}' là phép tính AI tự làm (FACT không có) — chỉ được dùng số trong FACT"))
         dirs = {f.huong for f in cited if f.huong}
         if len(dirs) == 1:
             d = dirs.pop()

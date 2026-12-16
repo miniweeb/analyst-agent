@@ -99,3 +99,12 @@ def test_ma_khong_bao_nham():
     fb.add("RUI_RO", "Chi nhánh HCM01, rule R01: 25 KH", [(25, False)])
     for a in ["T11: HCM01 có 25 KH hit R01 [F001]", "Q4 hcm01 có 25 KH [F001]", "TOP10: HCM01 25 KH [F001]"]:
         assert verify(a, fb)["ok"], a
+
+
+def test_phep_tinh_bang_chu():
+    from analyst.facts import FactBook
+    from analyst.verify import verify
+    fb = FactBook("X", "X", "K", None, {})
+    fb.add("TONG_QUAN", "HN01: 50 GD; HCM01: 25 GD", [(50, False), (25, False)])
+    assert verify("HN01 50 GD, HCM01 25 GD [F001]", fb)["ok"]
+    assert not verify("HN01 50 GD, gấp đôi HCM01 [F001]", fb)["ok"]
