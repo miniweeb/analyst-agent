@@ -52,6 +52,8 @@ def verify(answer: str, fb: FactBook, question: str = "") -> dict:
             for code in set(CODE_RE.findall(CITE_RE.sub("", line))):
                 if code not in txt:
                     src = [f.id for f in fb.facts if code in f.noi_dung]
+                    if not src and len(re.sub(r"\D", "", code)) < 3:
+                        continue  # T11, Q4, TOP10...: không phải mã đối tượng
                     errors.append((ln, line, f"Mã '{code}' không có trong FACT trích dẫn"
                                    + (f" (có ở {', '.join(src[:3])})" if src else " (không có trong FACTS của trang này)")))
         dirs = {f.huong for f in cited if f.huong}

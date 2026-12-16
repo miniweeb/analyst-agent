@@ -159,3 +159,4 @@ Kỹ thuật thêm:
 - Lượt 30: web UI nút SQL kiểm in thêm probe_code khi ứng viên là cột mã. 51 test pass.
 - Lượt 31: venv sạch từ requirements.txt → 51 test pass; golden thêm Q16, Q17 (BC02A) → eval 17/17.
 - Lượt 32: LỖ HỔNG verify: nêu sai mã đối tượng (M0007 thay M0099) vẫn PASS → thêm kiểm mã KH/ĐVCNT/chi nhánh phải có trong FACT trích dẫn. 52 test, eval 17/17.
+- Lượt 33: verify mã: tránh báo nhầm T11/Q4/TOP10 (mã <3 chữ số không có trong FACTS thì bỏ qua); chữ thường không xét. 53 test, eval 17/17.

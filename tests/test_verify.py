@@ -90,3 +90,12 @@ def test_sai_ma_doi_tuong():
     assert verify("Thẻ 7777 có 25 GD tại M0099 [F001]", fb)["ok"]
     r = verify("Thẻ 7777 có 25 GD tại M0007 [F001]", fb)
     assert not r["ok"] and "F002" in r["errors"][0][2]
+
+
+def test_ma_khong_bao_nham():
+    from analyst.facts import FactBook
+    from analyst.verify import verify
+    fb = FactBook("X", "X", "K", None, {})
+    fb.add("RUI_RO", "Chi nhánh HCM01, rule R01: 25 KH", [(25, False)])
+    for a in ["T11: HCM01 có 25 KH hit R01 [F001]", "Q4 hcm01 có 25 KH [F001]", "TOP10: HCM01 25 KH [F001]"]:
+        assert verify(a, fb)["ok"], a
