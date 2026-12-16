@@ -50,6 +50,7 @@ Chi nhánh | VN001</textarea>
 <div class="card">Báo cáo <select id="bc"></select>
 <input id="q" size="60" placeholder="Câu hỏi (để trống = brief)">
 <button class="pri" onclick="doRep()">Tạo FACTS + prompt</button>
+<button onclick="doLien()">Chi nhánh nóng (BC01+BC01A)</button>
 <br><small>Dữ liệu: mặc định file mẫu. Hoặc ảnh chụp bảng kết quả (chọn nhiều ảnh nếu phải cuộn):</small>
 <input type="file" id="timg" accept="image/*" multiple onchange="doOcrTable()"> <span id="tinfo"></span></div>
 <div id="repout"></div>
@@ -78,6 +79,7 @@ async function doOcr(){const f=$('img').files[0];if(!f)return;const b64=await ne
  fr.onload=()=>r(fr.result.split(',')[1]);fr.readAsDataURL(f)});const r=await api('/api/ocr',{b64});
  if(r.error)return alert(r.error);$('brd').value=r.fields.map(x=>x.ten+(x.vi_du?' | '+x.vi_du:'')).join('\\n');doMap()}
 function dl(t,n){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/plain'}));a.download=n;a.click()}
+async function doLien(){const r=await api('/api/lienbc',{});$('repout').innerHTML='<div class="card"><b>FACT liên báo cáo</b><pre>'+esc(r.facts.join('\\n'))+'</pre></div>'}
 async function conf(t,ref){const r=await api('/api/confirm',{ten:t,ref});alert(r.msg)}
 async function probe(t,v){const r=await api('/api/probe',{ten:t,vi_du:v});$('probe').textContent=r.sql;$('probe').scrollIntoView()}
 let CSV=null;
@@ -125,6 +127,12 @@ class H(BaseHTTPRequestHandler):
         m = Matcher()
         m.know = sqllearn.load_knowledge(db)
         return db, m, catalog.load_all(db)
+
+    def api_lienbc(self, d):
+        import pandas as pd
+        from analyst.lienbc import chi_nhanh_nong
+        rd = lambda n: pd.read_csv(ROOT / f"data/sample/{n}.csv", encoding="utf-8-sig", dtype={"KY": str})
+        return {"facts": chi_nhanh_nong(rd("BC01"), rd("BC01A"))[1]}
 
     def api_map(self, d):
         db, m, cols = self._m()

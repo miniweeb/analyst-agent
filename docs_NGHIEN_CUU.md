@@ -144,3 +144,4 @@ Kỹ thuật thêm:
 - Lượt 15: web UI thêm nút "Tải .sql" cho SQL nháp. 43 test pass.
 - Lượt 16: analyst/lienbc.py — FACT liên báo cáo BC01+BC01A theo chi nhánh (xếp hạng gộp). 44 test pass.
 - Lượt 17: CLI `python -m analyst lienbc [--dir --ky --top]`. 44 test pass.
+- Lượt 18: web UI nút "Chi nhánh nóng (BC01+BC01A)" + /api/lienbc. 44 test pass (gồm node --check JS).
