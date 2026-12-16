@@ -164,3 +164,4 @@ Kỹ thuật thêm:
 - Lượt 35: bộ bẫy tests/golden/bay.yaml (12 câu: 4 đúng, 8 kiểu bịa: số, hướng, trích sai, mã sai, tự tính, FACT không tồn tại, làm tròn sai) → 12/12. Tổng 66 test.
 - Lượt 36: LỖ HỔNG: số đúng nhưng của kỳ khác/đối tượng khác vẫn PASS → verify gắn số với kỳ/mã đứng trước nó (trong cùng đoạn ";" của FACT). Bẫy 15/15, 69 test, eval 17/17.
 - Lượt 37: bẫy thêm 4 câu đúng phức tạp (nhiều chi nhánh/kỳ 1 dòng) + 1 bẫy kỳ trong ngoặc (lọt → sửa: kỳ lấy kỳ gần nhất). Bẫy 20/20, 74 test, eval 17/17 (brief tự động 4 BC vẫn PASS).
+- Lượt 38: bộ bẫy BC02 (K0042: 4 đúng, 6 bịa) → 10/10 ngay, không cần sửa verify. Tổng bẫy 30/30, 84 test.

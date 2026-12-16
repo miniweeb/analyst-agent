@@ -1,0 +1,11 @@
+# Bẫy trên bay_facts_BC02.json (KH K0042)
+- {dung: true,  tl: "K0042 tỷ lệ dư nợ/hạn mức 115%, vượt ngưỡng 100% [F010]"}
+- {dung: true,  tl: "Dư nợ tăng từ 525 triệu lên 575 triệu (+9,52%) [F005]"}
+- {dung: true,  tl: "Tỷ lệ tăng 10 điểm % so với kỳ 2026-10 [F006]"}
+- {dung: true,  tl: "K0042 vi phạm 4/6 kỳ gần nhất theo C02 [F012]"}
+- {dung: false, tl: "K0042 tỷ lệ dư nợ/hạn mức 125% [F010]", kieu: "bịa số"}
+- {dung: false, tl: "Dư nợ kỳ 2026-11 là 525 triệu [F005]", kieu: "số kỳ trước"}
+- {dung: false, tl: "Dư nợ giảm 9,52% [F005]", kieu: "sai hướng"}
+- {dung: false, tl: "K0042 vi phạm 5/6 kỳ [F012]", kieu: "sai số kỳ tái diễn"}
+- {dung: false, tl: "Dư nợ vượt hạn mức 75 triệu [F005, F004]", kieu: "tự tính hiệu"}
+- {dung: false, tl: "K0024 tỷ lệ 115% [F010]", kieu: "sai mã KH"}

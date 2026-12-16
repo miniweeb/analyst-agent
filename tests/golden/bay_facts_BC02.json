@@ -1,0 +1,278 @@
+{
+ "bc": "BC02",
+ "ten_bc": "Tỷ lệ dư nợ / hạn mức",
+ "ky": "2026-11",
+ "ky_truoc": "2026-10",
+ "bo_loc": {
+  "MA_KH": "K0042"
+ },
+ "facts": [
+  {
+   "id": "F001",
+   "nhom": "PHAM_VI",
+   "noi_dung": "Báo cáo BC02 (Tỷ lệ dư nợ / hạn mức); kỳ phân tích 2026-11; kỳ so sánh 2026-10; bộ lọc: MA_KH=K0042; số dòng dữ liệu kỳ phân tích: 1; các kỳ có trong dữ liệu: 2026-06, 2026-07, 2026-08, 2026-09, 2026-10, 2026-11.",
+   "so": [
+    [
+     1.0,
+     false
+    ]
+   ],
+   "huong": null
+  },
+  {
+   "id": "F002",
+   "nhom": "CHAT_LUONG",
+   "noi_dung": "Không phát hiện lỗi dữ liệu (thiếu giá trị, trùng khóa, số âm, lệch công thức) trong kỳ phân tích.",
+   "so": [],
+   "huong": null
+  },
+  {
+   "id": "F003",
+   "nhom": "TONG_QUAN",
+   "noi_dung": "SO_KH (Số KH) kỳ 2026-11 = 1 KH; kỳ 2026-10 = 1 KH; thay đổi +0 KH (+0,00%).",
+   "so": [
+    [
+     1.0,
+     false
+    ],
+    [
+     1.0,
+     false
+    ],
+    [
+     0.0,
+     false
+    ],
+    [
+     0.0,
+     true
+    ]
+   ],
+   "huong": null
+  },
+  {
+   "id": "F004",
+   "nhom": "TONG_QUAN",
+   "noi_dung": "HAN_MUC (Tổng hạn mức) kỳ 2026-11 = 500.000.000 VND (≈ 500,00 triệu); kỳ 2026-10 = 500.000.000 VND (≈ 500,00 triệu); thay đổi +0 VND (+0,00%).",
+   "so": [
+    [
+     500000000.0,
+     false
+    ],
+    [
+     500000000.0,
+     false
+    ],
+    [
+     0.0,
+     false
+    ],
+    [
+     0.0,
+     true
+    ]
+   ],
+   "huong": null
+  },
+  {
+   "id": "F005",
+   "nhom": "TONG_QUAN",
+   "noi_dung": "DU_NO (Tổng dư nợ) kỳ 2026-11 = 575.000.000 VND (≈ 575,00 triệu); kỳ 2026-10 = 525.000.000 VND (≈ 525,00 triệu); thay đổi +50.000.000 VND (≈ 50,00 triệu) (+9,52%).",
+   "so": [
+    [
+     575000000.0,
+     false
+    ],
+    [
+     525000000.0,
+     false
+    ],
+    [
+     50000000.0,
+     false
+    ],
+    [
+     9.523809523809524,
+     true
+    ]
+   ],
+   "huong": "tang"
+  },
+  {
+   "id": "F006",
+   "nhom": "TONG_QUAN",
+   "noi_dung": "TY_LE_DN_HM (Tỷ lệ dư nợ/hạn mức) kỳ 2026-11 = 115,00%; kỳ 2026-10 = 105,00%; thay đổi +10,00 điểm %.",
+   "so": [
+    [
+     114.99999999999999,
+     true
+    ],
+    [
+     105.0,
+     true
+    ],
+    [
+     9.999999999999986,
+     true
+    ]
+   ],
+   "huong": "tang"
+  },
+  {
+   "id": "F007",
+   "nhom": "RUI_RO",
+   "noi_dung": "BIẾN ĐỘNG MẠNH: TY_LE_DN_HM tăng 10,00 điểm % so với kỳ 2026-10 (ngưỡng ±5 điểm %), xem F006.",
+   "so": [
+    [
+     9.999999999999986,
+     true
+    ],
+    [
+     5.0,
+     true
+    ]
+   ],
+   "huong": "tang"
+  },
+  {
+   "id": "F008",
+   "nhom": "XU_HUONG",
+   "noi_dung": "DU_NO theo kỳ: 2026-06: 400.000.000 VND (≈ 400,00 triệu); 2026-07: 430.000.000 VND (≈ 430,00 triệu); 2026-08: 460.000.000 VND (≈ 460,00 triệu); 2026-09: 490.000.000 VND (≈ 490,00 triệu); 2026-10: 525.000.000 VND (≈ 525,00 triệu); 2026-11: 575.000.000 VND (≈ 575,00 triệu). Nhận định tất định: tăng liên tiếp 5 kỳ tính đến 2026-11.",
+   "so": [
+    [
+     400000000.0,
+     false
+    ],
+    [
+     430000000.0,
+     false
+    ],
+    [
+     460000000.0,
+     false
+    ],
+    [
+     490000000.0,
+     false
+    ],
+    [
+     525000000.0,
+     false
+    ],
+    [
+     575000000.0,
+     false
+    ],
+    [
+     5.0,
+     false
+    ]
+   ],
+   "huong": "tang"
+  },
+  {
+   "id": "F009",
+   "nhom": "RUI_RO",
+   "noi_dung": "Quy tắc C01 [RAT_CAO] Dư nợ vượt hạn mức (TY_LE_DN_HM > 100,00%): 1/1 KH vi phạm trong kỳ 2026-11 (100,00%).",
+   "so": [
+    [
+     100.0,
+     true
+    ],
+    [
+     1.0,
+     false
+    ],
+    [
+     1.0,
+     false
+    ],
+    [
+     100.0,
+     true
+    ]
+   ],
+   "huong": null
+  },
+  {
+   "id": "F010",
+   "nhom": "RUI_RO",
+   "noi_dung": "C01 – KH MA_KH=K0042 (TEN_KH=Le Van K0042, CHI_NHANH=HCM01, LOAI_THE=MASTER): TY_LE_DN_HM kỳ 2026-11 = 115,00% (ngưỡng > 100,00%); kỳ 2026-10 = 105,00%; vi phạm 2/6 kỳ gần nhất.",
+   "so": [
+    [
+     114.99999999999999,
+     true
+    ],
+    [
+     100.0,
+     true
+    ],
+    [
+     105.0,
+     true
+    ],
+    [
+     2.0,
+     false
+    ],
+    [
+     6.0,
+     false
+    ]
+   ],
+   "huong": null
+  },
+  {
+   "id": "F011",
+   "nhom": "RUI_RO",
+   "noi_dung": "Quy tắc C02 [CAO] Dư nợ từ 90% hạn mức (TY_LE_DN_HM >= 90,00%): 1/1 KH vi phạm trong kỳ 2026-11 (100,00%).",
+   "so": [
+    [
+     90.0,
+     true
+    ],
+    [
+     1.0,
+     false
+    ],
+    [
+     1.0,
+     false
+    ],
+    [
+     100.0,
+     true
+    ]
+   ],
+   "huong": null
+  },
+  {
+   "id": "F012",
+   "nhom": "RUI_RO",
+   "noi_dung": "C02 – KH MA_KH=K0042 (TEN_KH=Le Van K0042, CHI_NHANH=HCM01, LOAI_THE=MASTER): TY_LE_DN_HM kỳ 2026-11 = 115,00% (ngưỡng >= 90,00%); kỳ 2026-10 = 105,00%; vi phạm 4/6 kỳ gần nhất.",
+   "so": [
+    [
+     114.99999999999999,
+     true
+    ],
+    [
+     90.0,
+     true
+    ],
+    [
+     105.0,
+     true
+    ],
+    [
+     4.0,
+     false
+    ],
+    [
+     6.0,
+     false
+    ]
+   ],
+   "huong": null
+  }
+ ]
+}
