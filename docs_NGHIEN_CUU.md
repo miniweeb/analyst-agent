@@ -149,3 +149,4 @@ Kỹ thuật thêm:
 - Lượt 20: B023 sqldraft không phải lỗi (closure gọi ngay); dọn import/biến thừa. ruff F sạch, 44 test pass.
 - Lượt 21: test CLI lienbc, README.
 - Lượt 22: lienbc.factbook → verify sẵn có kiểm chứng được câu trả lời AI về liên báo cáo (bịa 27 thay 25 bị bắt). 46 test pass.
+- Lượt 23: `lienbc --pack "câu hỏi"` in prompt Copilot cho liên báo cáo. 47 test pass.

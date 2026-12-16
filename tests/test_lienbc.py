@@ -23,3 +23,10 @@ def test_verify_lienbc():
     fb = factbook(rd("BC01"), rd("BC01A"), top=1)
     assert verify("DN01 có 25 KH hit rule [F001].", fb)["ok"]
     assert not verify("DN01 có 27 KH hit rule [F001].", fb)["ok"]
+
+
+def test_cli_pack(capsys):
+    from analyst.cli import main
+    main(["lienbc", "--top", "1", "--pack", "Chi nhánh nào?"])
+    out = capsys.readouterr().out
+    assert "[F001]" in out and "Chi nhánh nào?" in out

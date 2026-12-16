@@ -130,7 +130,11 @@ def cmd_lienbc(a):
     import pandas as pd
     from .lienbc import chi_nhanh_nong
     rd = lambda n: pd.read_csv(f"{a.dir}/{n}.csv", encoding="utf-8-sig", dtype={"KY": str})
-    print("\n".join(chi_nhanh_nong(rd("BC01"), rd("BC01A"), a.ky, a.top)[1]))
+    if a.pack:
+        from .lienbc import pack
+        print(pack(rd("BC01"), rd("BC01A"), a.ky, a.top, a.pack if a.pack is not True else None))
+    else:
+        print("\n".join(chi_nhanh_nong(rd("BC01"), rd("BC01A"), a.ky, a.top)[1]))
 
 
 def main(argv=None):
@@ -178,6 +182,7 @@ def main(argv=None):
     p.add_argument("--dir", default=str(ROOT / "data/sample"), help="Thư mục chứa BC01.csv, BC01A.csv")
     p.add_argument("--ky")
     p.add_argument("--top", type=int, default=5)
+    p.add_argument("--pack", nargs="?", const=True, help="In prompt cho Copilot (kèm câu hỏi nếu có)")
     p.set_defaults(fn=cmd_lienbc)
 
     a = ap.parse_args(argv)

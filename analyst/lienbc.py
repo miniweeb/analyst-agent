@@ -37,3 +37,14 @@ def factbook(bc01, bc01a, ky=None, top=5):
                f"{int(r.SO_DVCNT)} ĐVCNT cảnh báo (BC01A), tỷ lệ GD từ chối {tl}%",
                [(r.SO_KH_HIT, False), (r.SO_DVCNT, False), (tl, True)])
     return fb
+
+SPEC = {"ma": "BC01+BC01A", "ten": "Chi nhánh nóng", "bien_dong_nguong": 30, "canh_bao": [], "chi_tieu": {
+    "SO_KH_HIT": {"ten": "Số KH hit rule (BC01)", "agg": "nunique", "cong_thuc": "COUNT(DISTINCT MA_KH)", "don_vi": "KH"},
+    "SO_DVCNT": {"ten": "Số ĐVCNT cảnh báo (BC01A)", "agg": "nunique", "cong_thuc": "COUNT(DISTINCT MA_DVCNT)", "don_vi": "ĐVCNT"},
+    "TY_LE_TU_CHOI": {"ten": "Tỷ lệ GD từ chối (BC01A)", "agg": "ratio",
+                      "cong_thuc": "SUM(SO_GD_TU_CHOI)/SUM(SO_GD)*100", "don_vi": "%"}}}
+
+
+def pack(bc01, bc01a, ky=None, top=5, cau_hoi=None):
+    from .prompt import build_pack
+    return build_pack(SPEC, factbook(bc01, bc01a, ky, top), cau_hoi)
