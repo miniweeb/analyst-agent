@@ -47,3 +47,11 @@ Bài học:
   - Tab **Phân tích báo cáo**: chọn BC, hỏi → FACTS, prompt copy sang Copilot, brief tự động; dán câu trả lời AI → PASS/FAIL từng con số.
 - Ảnh: `docs_ui_colfinder.png`.
 - Chỉnh nhỏ: không còn gợi ý cột "lấp chỗ" không có bằng chứng (benchmark top-3 trung bình ≈ 94%).
+
+### Lượt 4 – Đọc ảnh chụp form BRD (OCR local)
+- Hugging Face bị chặn trong môi trường thử → **chưa thử được embedding** (để lại cho máy cá nhân: `bge-m3` / `multilingual-e5`).
+- OCR: **Tesseract 5 + gói tiếng Việt** (miễn phí, offline; Windows dùng bản UB Mannheim). Không gửi ảnh ra ngoài.
+- `python -m colfinder anh form.png --sql`: ảnh → (tên trường, giá trị) → cột → SQL nháp. Giao diện web có nút tải ảnh.
+- Thử trên ảnh form giả `colfinder/vi_du_anh/form_tang_hm.png`: đọc đúng **8/8 trường + giá trị**, map ra đúng bảng form.
+- Lỗi OCR hay gặp và cách xử lý tự động: số thẻ che `412345*⁄*+1234` → chuẩn hóa `412345******1234`; `10,000,000` → `10000000`; `uIser01` → `user01`; "Chỉ nhánh"/"Chi nhánh" gộp theo khóa không dấu; nhãn thiếu dấu ":" vẫn tách được. Đọc 2 độ phân giải rồi gộp (mỗi độ phân giải sai 1 chỗ khác nhau).
+- Giới hạn: form dạng lưới/bảng phức tạp, chữ nhỏ, ảnh chụp bằng điện thoại cần thử thêm trên ảnh thật.

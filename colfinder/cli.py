@@ -39,6 +39,8 @@ def main(argv=None):
     p = sub.add_parser("map", help="Map cả BRD (file YAML danh sách trường)")
     p.add_argument("brd"), p.add_argument("--top", type=int, default=3)
     p.add_argument("--sql", action="store_true", help="In thêm SQL báo cáo nháp")
+    p = sub.add_parser("anh", help="Đọc ảnh chụp form (OCR) rồi map luôn")
+    p.add_argument("file"), p.add_argument("--top", type=int, default=3), p.add_argument("--sql", action="store_true")
     p = sub.add_parser("confirm", help="Lưu mapping đã xác nhận đúng (tool tự học)")
     p.add_argument("ten"), p.add_argument("ref", help="OWNER.TABLE.COLUMN"), p.add_argument("--note", default="")
     p = sub.add_parser("probe", help="Sinh SQL tìm 1 giá trị biết trước trong các cột ứng viên")
@@ -89,12 +91,17 @@ def main(argv=None):
     elif a.cmd == "probe":
         refs = [x["ref"] for x in m.rank(a.ten, cols, a.vi_du, _learned(db), a.top)]
         print(sqlgen.probe(a.vi_du, refs) if refs else "Không có ứng viên.")
-    elif a.cmd == "map":
-        fields = yaml.safe_load(open(a.brd, encoding="utf-8"))
+    elif a.cmd in ("map", "anh"):
+        if a.cmd == "anh":
+            from .ocr import read_image
+            fields = read_image(a.file)
+            print("Đọc từ ảnh: " + "; ".join(f["ten"] + ("=" + f["vi_du"] if f.get("vi_du") else "") for f in fields) + "\n")
+        else:
+            fields = yaml.safe_load(open(a.brd, encoding="utf-8"))
         out, tables = m.map_brd(fields, cols, _learned(db), a.top)
         print("Bảng có khả năng là nơi form lưu dữ liệu:")
         for (o, t), n in tables:
-            print(f"  {o}.{t}: có ứng viên cho {n}/{len(fields)} trường")
+            print(f"  {o}.{t}: điểm bằng chứng {n:.1f}")
         for f in fields:
             print(f"\n■ {f['ten']}" + (f"  (ví dụ: {f['vi_du']})" if f.get("vi_du") else ""))
             _show(out[f["ten"]]) if out[f["ten"]] else print("  Không có ứng viên -> dùng 'lineage' / 'changed'.")

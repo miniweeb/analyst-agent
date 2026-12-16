@@ -43,7 +43,8 @@ Số thẻ | 412345******1234
 Số tiền đề nghị | 10000000
 Người tạo
 Chi nhánh | VN001</textarea>
-<button class="pri" onclick="doMap()">Tìm</button></div>
+<button class="pri" onclick="doMap()">Tìm</button>
+ &nbsp; hoặc ảnh chụp form: <input type="file" id="img" accept="image/*" onchange="doOcr()"></div>
 <div id="mapout"></div></section>
 <section id="rep" style="display:none">
 <div class="card">Báo cáo <select id="bc"></select>
@@ -71,6 +72,9 @@ async function doMap(){
    (f.vi_du?' <button onclick="probe(\\''+esc(f.ten)+'\\',\\''+esc(f.vi_du)+'\\')">SQL kiểm</button>':'')+'</div>'}
   h+='</div>'}
  h+='<div class="card"><b>SQL nháp</b><pre>'+esc(r.sql)+'</pre></div><pre id="probe"></pre>';$('mapout').innerHTML=h}
+async function doOcr(){const f=$('img').files[0];if(!f)return;const b64=await new Promise(r=>{const fr=new FileReader();
+ fr.onload=()=>r(fr.result.split(',')[1]);fr.readAsDataURL(f)});const r=await api('/api/ocr',{b64});
+ if(r.error)return alert(r.error);$('brd').value=r.fields.map(x=>x.ten+(x.vi_du?' | '+x.vi_du:'')).join('\n');doMap()}
 async function conf(t,ref){const r=await api('/api/confirm',{ten:t,ref});alert(r.msg)}
 async function probe(t,v){const r=await api('/api/probe',{ten:t,vi_du:v});$('probe').textContent=r.sql;$('probe').scrollIntoView()}
 async function doRep(){Q=$('q').value;const r=await api('/api/facts',{bc:$('bc').value,q:Q});FB=r.facts_json;
@@ -120,6 +124,14 @@ class H(BaseHTTPRequestHandler):
         clean = {f: [{"ref": x["ref"], "score": x["score"], "why": x["why"]} for x in v] for f, v in out.items()}
         return {"out": clean, "tables": [[".".join(t), round(s, 1)] for t, s in tables],
                 "sql": sqldraft.draft(out, tables, cols, m.know)}
+
+    def api_ocr(self, d):
+        import base64
+        import tempfile
+        from colfinder.ocr import read_image
+        with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as f:
+            f.write(base64.b64decode(d["b64"]))
+        return {"fields": read_image(f.name)}
 
     def api_confirm(self, d):
         db, _, _ = self._m()
