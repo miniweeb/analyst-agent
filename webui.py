@@ -1,0 +1,151 @@
+"""Giao diện web LOCAL cho cả 2 công cụ (chỉ thư viện chuẩn Python, chỉ nghe 127.0.0.1).
+Chạy: python webui.py  ->  mở http://127.0.0.1:8765"""
+import json
+import sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT))
+
+from analyst.brief import deterministic_brief  # noqa: E402
+from analyst.config import get_spec, load_config  # noqa: E402
+from analyst.facts import FactBook, build_facts, detect_filters  # noqa: E402
+from analyst.loader import load  # noqa: E402
+from analyst.prompt import build_pack  # noqa: E402
+from analyst.verify import report, verify  # noqa: E402
+from colfinder import catalog, sqldraft, sqlgen, sqllearn  # noqa: E402
+from colfinder.cli import DEFAULT_DB, _learned  # noqa: E402
+from colfinder.matcher import Matcher  # noqa: E402
+
+PAGE = """<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>Trợ lý báo cáo</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#f6f7f9;color:#1d2330}
+header{background:#1f3a5f;color:#fff;padding:10px 20px}nav button{margin-right:6px}
+main{padding:16px 20px;max-width:1200px}textarea{width:100%;font-family:monospace}
+button{padding:6px 12px;border:1px solid #1f3a5f;background:#fff;border-radius:4px;cursor:pointer}
+button.pri{background:#1f3a5f;color:#fff}nav button{background:transparent;color:#cfd8e3;border-color:#4a6585}nav button.on{background:#fff;color:#1f3a5f}
+.card{background:#fff;border:1px solid #dde1e7;border-radius:6px;padding:12px;margin:10px 0}
+.c{display:flex;gap:8px;align-items:baseline;border-top:1px solid #eee;padding:6px 0}
+.ref{font-family:monospace;font-weight:600;min-width:330px}.sc{color:#1f3a5f;font-weight:700;min-width:50px}
+.why{color:#555;font-size:13px}pre{background:#0f1720;color:#e6edf3;padding:10px;border-radius:4px;overflow:auto;white-space:pre-wrap}
+.pass{color:#0a7a2f;font-weight:700}.fail{color:#b42318;font-weight:700}small{color:#667}
+select,input{padding:5px}</style></head><body>
+<header><b>Trợ lý báo cáo – local</b> &nbsp; <nav style="display:inline">
+<button class="on" onclick="tab('map',this)">Tìm cột cho BRD</button>
+<button onclick="tab('rep',this)">Phân tích báo cáo</button></nav></header>
+<main>
+<section id="map">
+<div class="card"><b>Trường trong BRD</b> <small>mỗi dòng: Tên trường | giá trị thấy trên ảnh (nếu có)</small>
+<textarea id="brd" rows="7">Mã khách hàng |
+Số điện thoại | 0901234567
+Số thẻ | 412345******1234
+Số tiền đề nghị | 10000000
+Người tạo
+Chi nhánh | VN001</textarea>
+<button class="pri" onclick="doMap()">Tìm</button></div>
+<div id="mapout"></div></section>
+<section id="rep" style="display:none">
+<div class="card">Báo cáo <select id="bc"></select>
+<input id="q" size="60" placeholder="Câu hỏi (để trống = brief)">
+<button class="pri" onclick="doRep()">Tạo FACTS + prompt</button></div>
+<div id="repout"></div>
+<div class="card"><b>Dán câu trả lời của AI để kiểm chứng</b>
+<textarea id="ans" rows="8"></textarea><button class="pri" onclick="doVerify()">Kiểm chứng</button>
+<pre id="vout"></pre></div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);let FB=null,Q='';
+function tab(id,b){for(const s of['map','rep'])$(s).style.display=s==id?'':'none';
+ document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x==b))}
+async function api(p,d){const r=await fetch(p,{method:'POST',body:JSON.stringify(d)});return r.json()}
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+async function doMap(){
+ const fields=$('brd').value.split('\\n').filter(l=>l.trim()).map(l=>{const[a,b]=l.split('|');
+  return b&&b.trim()?{ten:a.trim(),vi_du:b.trim()}:{ten:a.trim()}});
+ const r=await api('/api/map',{fields});
+ let h='<div class="card"><b>Bảng nghi là nơi form lưu:</b> '+r.tables.map(t=>esc(t[0])+' ('+t[1]+')').join(' · ')+'</div>';
+ for(const f of fields){h+='<div class="card"><b>'+esc(f.ten)+'</b> '+(f.vi_du?'<small>ví dụ '+esc(f.vi_du)+'</small>':'');
+  for(const x of r.out[f.ten]||[]){h+='<div class="c"><span class="sc">'+x.score+'</span><span class="ref">'+esc(x.ref)+
+   '</span><span class="why">'+x.why.map(esc).join(' · ')+'</span> <button onclick="conf(\\''+esc(f.ten)+'\\',\\''+x.ref+'\\')">Đúng</button>'+
+   (f.vi_du?' <button onclick="probe(\\''+esc(f.ten)+'\\',\\''+esc(f.vi_du)+'\\')">SQL kiểm</button>':'')+'</div>'}
+  h+='</div>'}
+ h+='<div class="card"><b>SQL nháp</b><pre>'+esc(r.sql)+'</pre></div><pre id="probe"></pre>';$('mapout').innerHTML=h}
+async function conf(t,ref){const r=await api('/api/confirm',{ten:t,ref});alert(r.msg)}
+async function probe(t,v){const r=await api('/api/probe',{ten:t,vi_du:v});$('probe').textContent=r.sql;$('probe').scrollIntoView()}
+async function doRep(){Q=$('q').value;const r=await api('/api/facts',{bc:$('bc').value,q:Q});FB=r.facts_json;
+ $('repout').innerHTML='<div class="card"><b>FACTS</b> <small>'+esc(r.info)+'</small><pre>'+esc(r.facts_md)+'</pre></div>'+
+ '<div class="card"><b>Prompt cho Copilot</b> <button onclick="navigator.clipboard.writeText(P)">Copy</button><pre>'+esc(r.pack)+'</pre></div>'+
+ '<div class="card"><b>Brief tự động (không AI)</b><pre>'+esc(r.auto)+'</pre></div>';window.P=r.pack}
+async function doVerify(){if(!FB)return alert('Tạo FACTS trước');const r=await api('/api/verify',{facts_json:FB,answer:$('ans').value,q:Q});
+ $('vout').innerHTML='<span class="'+(r.ok?'pass':'fail')+'">'+(r.ok?'PASS':'FAIL')+'</span>\\n'+esc(r.report)}
+fetch('/api/reports').then(r=>r.json()).then(l=>$('bc').innerHTML=l.map(x=>'<option>'+x+'</option>').join(''));
+</script></body></html>"""
+
+
+class H(BaseHTTPRequestHandler):
+    db_path = str(DEFAULT_DB)
+
+    def _send(self, obj, ctype="application/json"):
+        body = obj.encode() if isinstance(obj, str) else json.dumps(obj, ensure_ascii=False).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", ctype + "; charset=utf-8")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *a):
+        pass
+
+    def do_GET(self):
+        if self.path == "/api/reports":
+            return self._send(list(load_config()))
+        self._send(PAGE, "text/html")
+
+    def do_POST(self):
+        d = json.loads(self.rfile.read(int(self.headers["Content-Length"])) or b"{}")
+        try:
+            self._send(getattr(self, "api_" + self.path.split("/")[-1])(d))
+        except Exception as e:  # trả lỗi rõ ràng cho giao diện
+            self._send({"error": str(e)})
+
+    def _m(self):
+        db = catalog.connect(self.db_path)
+        m = Matcher()
+        m.know = sqllearn.load_knowledge(db)
+        return db, m, catalog.load_all(db)
+
+    def api_map(self, d):
+        db, m, cols = self._m()
+        out, tables = m.map_brd(d["fields"], cols, _learned(db), 3)
+        clean = {f: [{"ref": x["ref"], "score": x["score"], "why": x["why"]} for x in v] for f, v in out.items()}
+        return {"out": clean, "tables": [[".".join(t), round(s, 1)] for t, s in tables],
+                "sql": sqldraft.draft(out, tables, cols, m.know)}
+
+    def api_confirm(self, d):
+        db, _, _ = self._m()
+        catalog.confirm(db, d["ten"], d["ref"])
+        return {"msg": f"Đã lưu '{d['ten']}' -> {d['ref']}"}
+
+    def api_probe(self, d):
+        db, m, cols = self._m()
+        return {"sql": sqlgen.probe(d["vi_du"], [x["ref"] for x in m.rank(d["ten"], cols, d["vi_du"], _learned(db), 10)])}
+
+    def api_facts(self, d):
+        spec = get_spec(d["bc"])
+        df = load(spec)
+        q = (d.get("q") or "").strip() or None
+        loc, ky, miss = detect_filters(q, df, spec) if q else ({}, None, [])
+        fb = build_facts(df, spec, loc, ky, khong_tim_thay=miss)
+        return {"facts_json": fb.to_json(), "facts_md": fb.to_markdown(), "pack": build_pack(spec, fb, q),
+                "auto": deterministic_brief(fb), "info": f"bộ lọc {fb.bo_loc or 'không'}, kỳ {fb.ky}"}
+
+    def api_verify(self, d):
+        fb = FactBook.from_json(d["facts_json"])
+        r = verify(d["answer"], fb, d.get("q") or "")
+        return {"ok": r["ok"], "report": report(r)}
+
+
+if __name__ == "__main__":
+    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
+    print(f"Mở http://127.0.0.1:{port}  (Ctrl+C để dừng)")
+    ThreadingHTTPServer(("127.0.0.1", port), H).serve_forever()

@@ -158,7 +158,7 @@ class Matcher:
                         vs, why = value_fit(f["vi_du"], c)
                     else:
                         vs, why = concept_fit(per[f["ten"]], c)
-                    if vs >= 0:
+                    if vs > 0:
                         cands[ref] = {"score": round(0.3 + vs, 2), "ref": ref, "c": c,
                                       "why": ([why] if why else []) + ["cột trong bảng nghi là bảng form"]}
             if not f.get("vi_du"):  # cột sẵn có trong bảng form cũng chấm theo hình dạng giá trị khái niệm

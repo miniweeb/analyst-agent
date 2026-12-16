@@ -39,3 +39,11 @@ Bài học:
 - Kết quả demo: "Số điện thoại" → `APP.FRM_REQ_HDR.ATTR1` lên hạng 1 (trước đó thua `CLIENT_MASTER.MOBILE`) chỉ nhờ 1 câu SQL cũ.
 - `joins <bảng>`: gợi ý khóa nối theo thứ tự tin cậy: đã JOIN trong SQL cũ > khóa ngoại khai báo > trùng giá trị mẫu cùng định dạng.
 - Ý nghĩa: **mỗi báo cáo team viết xong là thêm tri thức cho tool**. Nên gom toàn bộ SQL cũ (Toad, file báo cáo) vào 1 thư mục và chạy `learn-sql` định kỳ.
+
+### Lượt 3 – SQL nháp + giao diện web local
+- `map <brd.yaml> --sql`: sinh SQL báo cáo nháp (SELECT + LEFT JOIN theo khóa đoán được, alias tiếng Việt không dấu, điểm tin cậy và TODO ở chỗ chưa chắc). Đã kiểm SQL sinh ra parse được bằng sqlglot (Oracle).
+- `python webui.py` → http://127.0.0.1:8765 (chỉ nghe máy local, chỉ thư viện chuẩn Python):
+  - Tab **Tìm cột cho BRD**: dán danh sách trường | giá trị → bảng nghi ngờ, top-3 cột + lý do, nút **Đúng** (dạy tool), **SQL kiểm** (probe), SQL nháp.
+  - Tab **Phân tích báo cáo**: chọn BC, hỏi → FACTS, prompt copy sang Copilot, brief tự động; dán câu trả lời AI → PASS/FAIL từng con số.
+- Ảnh: `docs_ui_colfinder.png`.
+- Chỉnh nhỏ: không còn gợi ý cột "lấp chỗ" không có bằng chứng (benchmark top-3 trung bình ≈ 94%).

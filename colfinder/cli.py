@@ -6,7 +6,7 @@ from pathlib import Path
 
 import yaml
 
-from . import catalog, demo, joins, sqlgen, sqllearn
+from . import catalog, demo, joins, sqldraft, sqlgen, sqllearn
 from .matcher import Matcher, strip_accents
 
 DEFAULT_DB = Path(__file__).parent / "catalog.sqlite"
@@ -38,6 +38,7 @@ def main(argv=None):
     p.add_argument("ten"), p.add_argument("--vi-du"), p.add_argument("--top", type=int, default=8)
     p = sub.add_parser("map", help="Map cả BRD (file YAML danh sách trường)")
     p.add_argument("brd"), p.add_argument("--top", type=int, default=3)
+    p.add_argument("--sql", action="store_true", help="In thêm SQL báo cáo nháp")
     p = sub.add_parser("confirm", help="Lưu mapping đã xác nhận đúng (tool tự học)")
     p.add_argument("ten"), p.add_argument("ref", help="OWNER.TABLE.COLUMN"), p.add_argument("--note", default="")
     p = sub.add_parser("probe", help="Sinh SQL tìm 1 giá trị biết trước trong các cột ứng viên")
@@ -97,3 +98,5 @@ def main(argv=None):
         for f in fields:
             print(f"\n■ {f['ten']}" + (f"  (ví dụ: {f['vi_du']})" if f.get("vi_du") else ""))
             _show(out[f["ten"]]) if out[f["ten"]] else print("  Không có ứng viên -> dùng 'lineage' / 'changed'.")
+        if a.sql:
+            print("\n-- SQL NHÁP --\n" + sqldraft.draft(out, tables, cols, m.know))
