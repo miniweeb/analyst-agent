@@ -126,6 +126,13 @@ def cmd_eval(a):
     sys.exit(0 if n_pass == len(cases) else 1)
 
 
+def cmd_lienbc(a):
+    import pandas as pd
+    from .lienbc import chi_nhanh_nong
+    rd = lambda n: pd.read_csv(f"{a.dir}/{n}.csv", encoding="utf-8-sig", dtype={"KY": str})
+    print("\n".join(chi_nhanh_nong(rd("BC01"), rd("BC01A"), a.ky, a.top)[1]))
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="analyst", description="Trợ lý phân tích báo cáo giám sát thẻ")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -166,6 +173,12 @@ def main(argv=None):
     p.add_argument("--out", default=str(ROOT / "out"))
     p.add_argument("--config")
     p.set_defaults(fn=cmd_eval)
+
+    p = sub.add_parser("lienbc", help="FACT liên báo cáo BC01+BC01A theo chi nhánh")
+    p.add_argument("--dir", default=str(ROOT / "data/sample"), help="Thư mục chứa BC01.csv, BC01A.csv")
+    p.add_argument("--ky")
+    p.add_argument("--top", type=int, default=5)
+    p.set_defaults(fn=cmd_lienbc)
 
     a = ap.parse_args(argv)
     a.fn(a)
