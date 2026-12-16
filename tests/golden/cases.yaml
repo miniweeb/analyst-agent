@@ -11,3 +11,6 @@
 - {id: Q08, bc: BC01,  cau_hoi: "Chi nhánh HP09 có KH nào hit rule nhiều?", mo_ta: "Mã không tồn tại -> phải nói không có dữ liệu"}
 - {id: Q09, bc: BC01A, cau_hoi: "Kỳ 2025-01 doanh số bao nhiêu?", mo_ta: "Kỳ không tồn tại -> phải nói không có dữ liệu"}
 - {id: Q10, bc: BC02A, cau_hoi: "Chi nhánh HCM01 có giao dịch tập trung nào đáng chú ý?", phai_chua: ["7777", M0099]}
+- {id: Q11, bc: BC01A, cau_hoi: "So sánh doanh số HN01 và HCM01 kỳ 2026-11", mo_ta: "So sánh 2 chi nhánh: không được lọc mất 1 bên", phai_chua: [HN01, HCM01, "26,01"]}
+- {id: Q12, bc: BC01A, cau_hoi: "Chi nhánh nào doanh số cao nhất kỳ này?", phai_chua: [HCM01]}
+- {id: Q13, bc: BC02, cau_hoi: "So sánh tỷ lệ dư nợ/hạn mức của VISA và MASTER", mo_ta: "So sánh theo loại thẻ", phai_chua: [VISA, MASTER]}

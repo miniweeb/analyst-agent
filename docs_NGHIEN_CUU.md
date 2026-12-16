@@ -113,3 +113,8 @@ Kỹ thuật thêm:
 - Tự dò `tesseract.exe` (Program Files, AppData, `tools\Tesseract-OCR\`, biến `TESSERACT_CMD`).
 - `HUONG_DAN_CAI_DAT.md`; README chính viết lại thành quy trình 1 trang + bảng độ tin cậy đã đo; README chi tiết analyst chuyển sang `analyst/README.md`.
 - Chưa thử thực tế trên Windows (môi trường thử là Linux) – cần chạy `setup.bat` 1 lần trên máy cá nhân.
+
+### Lượt 11 – Câu hỏi khó cho analyst
+- **Lỗi thật đã sửa**: "So sánh doanh số HN01 và HCM01" trước đây bị lọc còn **chỉ HN01** (giá trị sau ghi đè giá trị trước) → câu trả lời sai lệch mà vẫn "có số". Nay: nhiều giá trị cùng 1 cột = câu hỏi so sánh → không lọc, sinh FACT "SO SÁNH" (mọi chỉ tiêu, kỳ này + kỳ trước) và "CHÊNH LỆCH" (tuyệt đối + %) tính sẵn – AI không phải tự trừ/chia.
+- Đã đối chiếu tay bằng pandas: chênh lệch -5.965.393.000 VND, -26,01% – khớp.
+- Golden thêm Q11 (so sánh 2 chi nhánh), Q12 (top chi nhánh), Q13 (so sánh loại thẻ). `eval`: **13/13 PASS**.

@@ -70,3 +70,13 @@ def test_reconcile(data):
     total = df[df.KY == "2026-11"].DOANH_SO.sum()
     assert "KHỚP" in text(build_facts(df, spec, doi_chieu={"DOANH_SO": total}))
     assert "LỆCH" in text(build_facts(df, spec, doi_chieu={"DOANH_SO": total + 1000}))
+
+
+def test_compare_two_branches_not_filtered(data):
+    spec, df = data["BC01A"]
+    loc, ky, _ = detect_filters("So sánh doanh số HN01 và HCM01", df, spec)
+    assert "CHI_NHANH" not in loc and loc["__so_sanh__"]["CHI_NHANH"] == ["HN01", "HCM01"]
+    fb = build_facts(df, spec, loc)
+    f = next(f for f in fb.facts if f.noi_dung.startswith("CHÊNH LỆCH"))
+    c = df[df.KY == "2026-11"].groupby("CHI_NHANH").DOANH_SO.sum()
+    assert f.so[0][0] == c["HN01"] - c["HCM01"]

@@ -108,6 +108,7 @@ def _label(key, cols):
 def build_facts(df: pd.DataFrame, spec: dict, bo_loc: dict | None = None, ky: str | None = None,
                 top_n: int = 5, doi_chieu: dict | None = None, khong_tim_thay: list | None = None) -> FactBook:
     bo_loc = dict(bo_loc or {})
+    so_sanh = bo_loc.pop("__so_sanh__", {})
     P = spec["ky"]
     cts = spec["chi_tieu"]
     main_key = spec["chi_tieu_chinh"]
@@ -215,6 +216,22 @@ def build_facts(df: pd.DataFrame, spec: dict, bo_loc: dict | None = None, ky: st
                 fb.add("CO_CAU", f"Biến động {main_key} theo {dim} kỳ {ky} so với {ky_truoc}: " + "; ".join(parts) + ".",
                        so)
 
+    for dim, items in so_sanh.items():
+        for key, ct in cts.items():
+            parts, so = [], []
+            for it in items:
+                v = calc(cur[cur[dim].astype(str) == it], ct)
+                pv = calc(prev[prev[dim].astype(str) == it], ct) if len(prev) else None
+                parts.append(f"{it}: {_v(v, ct)}" + (f" (kỳ {ky_truoc}: {_v(pv, ct)})" if pv is not None else ""))
+                so += [(v, _is_pct(ct)), (pv, _is_pct(ct))]
+            fb.add("CO_CAU", f"SO SÁNH {key} ({ct['ten']}) theo {dim} kỳ {ky}: " + "; ".join(parts) + ".", so)
+        if len(items) == 2:
+            a, b = (calc(cur[cur[dim].astype(str) == it], cts[main_key]) for it in items)
+            if a is not None and b is not None and b:
+                d = a - b
+                fb.add("CO_CAU", f"CHÊNH LỆCH {main_key} kỳ {ky}: {items[0]} - {items[1]} = {_v(d, main)} "
+                                 f"({items[0]} {'cao hơn' if d > 0 else 'thấp hơn'} {items[1]} {fmt_num(abs(d) / abs(b) * 100, 2)}%).",
+                       [(d, _is_pct(main)), (abs(d) / abs(b) * 100, True)], "tang" if d > 0 else "giam")
     _alerts(fb, dff, cur, spec, ky, ky_truoc, periods)
     return fb
 
@@ -324,10 +341,13 @@ def detect_filters(question: str, df: pd.DataFrame, spec: dict):
     cols = [c for c in dict.fromkeys(spec["chieu"] + spec["thuc_the"] + spec.get("loc_them", []))]
     found_tokens = set()
     for c in cols:
-        for v in df[c].dropna().astype(str).unique():
-            if len(v) >= 2 and re.search(rf"(?<!\w){re.escape(v)}(?!\w)", q, re.I):
-                loc[c] = v
-                found_tokens.add(v.upper())
+        hits = [v for v in df[c].dropna().astype(str).unique()
+                if len(v) >= 2 and re.search(rf"(?<!\w){re.escape(v)}(?!\w)", q, re.I)]
+        found_tokens |= {v.upper() for v in hits}
+        if len(hits) == 1:
+            loc[c] = hits[0]
+        elif len(hits) > 1:  # nhiều giá trị cùng cột = câu hỏi so sánh -> không lọc, tạo FACT so sánh
+            loc.setdefault("__so_sanh__", {})[c] = sorted(hits, key=lambda v: q.upper().find(v.upper()))
     for tok in CODE_RE.findall(q):
         if tok.upper() not in found_tokens:
             missing.append(tok)
