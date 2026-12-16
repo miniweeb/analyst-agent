@@ -155,3 +155,4 @@ Kỹ thuật thêm:
 - Lượt 26: Playwright E2E: Chi nhánh nóng → dán trả lời → Kiểm chứng: số đúng PASS, bịa FAIL. Thêm test API. 49 test pass.
 - Lượt 27: SANG_MAI.md — tóm tắt 2 phút + việc cần team xác nhận.
 - Lượt 28: trường mơ hồ: "Ngày" trước không có ứng viên → thêm từ điển; "Trạng thái=Đã duyệt" trước bị phạt vì cột mã CHAR(1) → không phạt, nhắc kiểm bằng SQL (form hiện nhãn, DB lưu mã). Bench không đổi, 49 test pass.
+- Lượt 29: probe_code — trường nhãn↔mã: SQL phân bố mã + tìm bảng tham chiếu + gợi ý lineage; `colfinder probe` tự in khi ứng viên là cột mã. 50 test pass.

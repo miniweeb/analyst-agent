@@ -90,8 +90,13 @@ def main(argv=None):
         print(f"Ứng viên cho '{a.ten}'" + (f" (ví dụ {a.vi_du})" if a.vi_du else "") + ":")
         _show(res) if res else print("  Không có ứng viên. Thử thêm --vi-du, hoặc dùng 'lineage'.")
     elif a.cmd == "probe":
-        refs = [x["ref"] for x in m.rank(a.ten, cols, a.vi_du, _learned(db), a.top)]
+        rk = m.rank(a.ten, cols, a.vi_du, _learned(db), a.top)
+        refs = [x["ref"] for x in rk]
         print(sqlgen.probe(a.vi_du, refs) if refs else "Không có ứng viên.")
+        for x in rk[:3]:
+            if any("cột mã" in w for w in x["why"]):  # form hiện nhãn, DB lưu mã
+                print(f"\n-- {x['ref']} là cột mã: probe trên sẽ không thấy nhãn. Dùng thêm:")
+                print(sqlgen.probe_code(a.vi_du, x["ref"], [x["ref"].split(".")[0]]))
     elif a.cmd in ("map", "anh"):
         if a.cmd == "anh":
             from .ocr import read_image

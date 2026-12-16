@@ -86,3 +86,9 @@ def test_brd_to_analyst_end_to_end(tmp_path):
         spec[k] = [c for c in spec[k] if c in df]
     fb = build_facts(df, spec)
     assert any("SO_TIEN_DE_NGHI" in f.noi_dung for f in fb.facts)
+
+
+def test_probe_code():
+    from colfinder.sqlgen import probe_code
+    s = probe_code("Đã duyệt", "CARD.CRD_CARD.STS", ["CARD"])
+    assert "GROUP BY STS" in s and "Đã duyệt" in s

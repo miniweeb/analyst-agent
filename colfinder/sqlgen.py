@@ -49,3 +49,25 @@ ORDER BY timestamp DESC;
 -- Nếu không có quyền flush: dùng cột ngày tạo/ORA_ROWSCN:
 -- SELECT * FROM <bang> WHERE ORA_ROWSCN >= TIMESTAMP_TO_SCN(SYSDATE - {since_minutes}/1440);
 """
+
+
+def probe_code(label: str, ref: str, owners: list) -> str:
+    """Form hiện nhãn ('Đã duyệt'), DB lưu mã ('A'): xem phân bố mã + tìm bảng tham chiếu mã→nhãn."""
+    o, t, c = ref.split(".")
+    assert all(map(valid_ident, (o, t, c)))
+    ow = ",".join(_q(x.upper()) for x in owners)
+    return f"""-- 1) Các mã đang có trong {ref} (mã nào nhiều nhất thường là trạng thái bình thường)
+SELECT {c}, COUNT(*) so_dong FROM {o}.{t} SAMPLE (1) GROUP BY {c} ORDER BY 2 DESC;
+
+-- 2) Bảng tham chiếu có thể chứa nhãn: cột kiểu mô tả/tên trong bảng nhỏ
+SELECT c.owner, c.table_name, c.column_name, t.num_rows
+FROM all_tab_columns c JOIN all_tables t ON t.owner = c.owner AND t.table_name = c.table_name
+WHERE c.owner IN ({ow}) AND NVL(t.num_rows, 0) < 5000
+  AND REGEXP_LIKE(c.column_name, '(DESC|NAME|TEN|MO_TA|LABEL|VALUE)')
+  AND (c.table_name LIKE '%{c}%' OR c.table_name LIKE '%STATUS%' OR c.table_name LIKE '%PARAM%'
+       OR c.table_name LIKE '%LOOKUP%' OR c.table_name LIKE '%CODE%' OR c.table_name LIKE '%DM%');
+
+-- 3) Với từng bảng ở bước 2, chạy (thay <BANG>, <COT>):
+-- SELECT * FROM <BANG> WHERE UPPER(<COT>) LIKE UPPER({_q('%' + label + '%')});
+-- 4) Không thấy bảng tham chiếu → nhãn có thể nằm trong code: dùng lệnh 'lineage' với từ khóa {_q(label)}
+"""
