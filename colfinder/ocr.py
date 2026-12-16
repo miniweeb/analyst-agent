@@ -34,7 +34,8 @@ def parse_text(text: str):
 
 
 def read_image(path, lang="vie"):
-    import pytesseract
+    from ._tess import setup
+    pytesseract = setup()
     from PIL import Image, ImageOps
     img = Image.open(path).convert("L")
     merged = {}

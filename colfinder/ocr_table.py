@@ -36,7 +36,8 @@ def _fix_num(t):
 
 def read_table(path, lang="vie", scale=3, ncols=None):
     import cv2
-    import pytesseract
+    from ._tess import setup
+    pytesseract = setup()
     g = cv2.imread(str(path), cv2.IMREAD_GRAYSCALE)
     ys, xs = grid(g)
     if len(xs) < 3 or len(ys) < 3:  # không có đường kẻ -> lưới ảo từ khoảng trắng
@@ -94,7 +95,8 @@ def virtual_grid(g, ncols=None):
 
 def read_table_nogrid(g, lang="vie", scale=3, ncols=None):
     import cv2
-    import pytesseract
+    from ._tess import setup
+    pytesseract = setup()
     big = cv2.resize(g, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
     d = pytesseract.image_to_data(big, lang=lang, config="--psm 6", output_type=pytesseract.Output.DICT)
     words = [(d["left"][i], d["top"][i], d["width"][i], d["height"][i], d["text"][i].strip())
