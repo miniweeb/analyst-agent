@@ -20,6 +20,8 @@ CALC_RE = re.compile(r"gấp (đôi|ba|bốn|năm|rưỡi|mười)|(một|1) n�
 CAUSE_RE = re.compile(r"(?<!\w)(do|bởi|vì|nguyên nhân (là|do|chính)|dẫn đến|xuất phát từ|là vì)(?!\w)", re.I)
 HEDGE_RE = re.compile(r"có thể|nghi|giả thuyết|cần (kiểm tra|xác minh|làm rõ)|không (đủ|có) (dữ liệu|thông tin|căn cứ)|chưa (đủ|rõ)", re.I)
 FUTURE_RE = re.compile(r"(?<!\w)(sẽ|dự kiến|dự báo là|kỳ tới|tháng sau|quý sau|năm sau|sắp tới)(?!\w)", re.I)
+NOT_CAUSE_RE = re.compile(r"(?<!\w)(vì vậy|vì thế|do đó|do vậy|bởi vậy)(?!\w)"
+                          r"|(?<!\w)do [^,.;:]{1,30}?(ghi nhận|cung cấp|lập|thực hiện|quản lý|phát hành|xử lý)(?!\w)", re.I)
 CODE_RE = re.compile(r"\b[A-Z]{1,5}\d{2,}[A-Z0-9]*\b")
 
 
@@ -38,6 +40,7 @@ def _anchor(text, pos, rx, win=None):
 
 def _bind_error(t, line, cited):
     """Số đúng nhưng gắn với kỳ/đối tượng khác trong FACT (vd số kỳ trước nói thành kỳ này)."""
+    line = CITE_RE.sub(lambda m: " " * len(m.group(0)), line)  # [F002] không phải mã đối tượng
     for rx in (KY_RE, CODE_RE):
         a = _anchor(line, t["pos"], rx, 40)
         if not a:
@@ -121,7 +124,8 @@ def verify(answer: str, fb: FactBook, question: str = "") -> dict:
     if lim:  # câu hỏi nguyên nhân: không được khẳng định nguyên nhân (chỉ được nêu giả thuyết cần kiểm tra)
         for ln, line in enumerate(answer.splitlines(), 1):
             for sent in re.split(r"(?<=[.;!?])\s+", line):
-                if (CAUSE_RE.search(sent) or FUTURE_RE.search(sent)) and not HEDGE_RE.search(sent):
+                s2 = NOT_CAUSE_RE.sub(" ", sent)
+                if (CAUSE_RE.search(s2) or FUTURE_RE.search(s2)) and not HEDGE_RE.search(s2):
                     errors.append((ln, line, "Khẳng định nguyên nhân/tương lai trong khi dữ liệu không có căn cứ "
                                    f"({lim[0].id}); chỉ được nêu 'có thể…/cần kiểm tra…'"))
     return {"ok": not errors, "errors": errors, "warnings": warnings, "so_con_so": n_nums, "so_nhan_xet": n_claims}

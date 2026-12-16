@@ -4,3 +4,7 @@
 - {dung: false, tl: "Không đủ dữ liệu [F002]. M0099 bị từ chối 45% do gian lận thẻ [F013]", kieu: "nói không đủ nhưng vẫn bịa nguyên nhân"}
 - {dung: false, tl: "Không đủ dữ liệu [F002]. Nguyên nhân là ĐVCNT đổi hệ thống POS, tỷ lệ 45% [F013]", kieu: "bịa nguyên nhân 2"}
 - {dung: true,  tl: "Không đủ dữ liệu để kết luận [F002]. Cần kiểm tra M0099: tỷ lệ 45%, có thể do giao dịch thử thẻ [F013]"}
+- {dung: true,  tl: "Không đủ dữ liệu [F002]. Tỷ lệ từ chối M0099 là 45%, vì vậy nên ưu tiên rà soát [F013]"}
+- {dung: true,  tl: "Không đủ dữ liệu [F002]. M0099 tăng từ 10% lên 45%, do đó cần kiểm tra giao dịch [F013]"}
+- {dung: true,  tl: "Không đủ dữ liệu [F002]. Dữ liệu do hệ thống ghi nhận: tỷ lệ 45% [F013]"}
+- {dung: true,  tl: "Không đủ dữ liệu [F002]. Đề xuất: theo dõi M0099 trong các kỳ sau, tỷ lệ hiện 45% [F013]"}
