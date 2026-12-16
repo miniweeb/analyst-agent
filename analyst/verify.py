@@ -61,6 +61,19 @@ def _bind_error(t, line, cited):
     return None
 
 
+def _goi_y(t, cited):
+    """Gợi ý số gần nhất (cùng loại %/không %) trong FACT đã trích để người dùng sửa nhanh."""
+    v0 = t["cands"][0][0] * t["scale"]
+    cand = []
+    for f in cited:
+        for ft in extract_numbers(f.noi_dung):
+            if ft["pct"] == t["pct"]:
+                v = ft["cands"][0][0] * ft["scale"]
+                cand.append((abs(v - v0) / (abs(v) + 1e-9), ft["raw"], f.id))
+    cand.sort()
+    return f" → gần nhất trong FACT: {cand[0][1]} [{cand[0][2]}]" if cand else ""
+
+
 def verify(answer: str, fb: FactBook, question: str = "") -> dict:
     facts = fb.by_id()
     q_nums = extract_numbers(question)
@@ -91,7 +104,7 @@ def verify(answer: str, fb: FactBook, question: str = "") -> dict:
             if src:
                 errors.append((ln, line, f"Số '{t['raw']}' đúng với {', '.join(src[:3])} nhưng dòng này không trích dẫn đúng FACT đó"))
             else:
-                errors.append((ln, line, f"Số '{t['raw']}' KHÔNG có trong dữ liệu (nghi bịa / tự tính)"))
+                errors.append((ln, line, f"Số '{t['raw']}' KHÔNG có trong dữ liệu (nghi bịa / tự tính)" + _goi_y(t, cited)))
         if cited:  # mã đối tượng (KH/ĐVCNT/chi nhánh/rule) phải có trong FACT trích dẫn hoặc câu hỏi
             txt = " ".join(f.noi_dung for f in cited) + " " + question
             for code in set(CODE_RE.findall(CITE_RE.sub("", line))):

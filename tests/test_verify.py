@@ -108,3 +108,11 @@ def test_phep_tinh_bang_chu():
     fb.add("TONG_QUAN", "HN01: 50 GD; HCM01: 25 GD", [(50, False), (25, False)])
     assert verify("HN01 50 GD, HCM01 25 GD [F001]", fb)["ok"]
     assert not verify("HN01 50 GD, gấp đôi HCM01 [F001]", fb)["ok"]
+
+
+def test_goi_y_so_dung():
+    from analyst.facts import FactBook
+    from analyst.verify import verify
+    fb = FactBook("X", "X", "K", None, {})
+    fb.add("RUI_RO", "K0042 tỷ lệ 115,00%; kỳ trước 105,00%", [(115, True)])
+    assert "115,00%" in verify("K0042 tỷ lệ 125% [F001]", fb)["errors"][0][2]
