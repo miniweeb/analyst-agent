@@ -172,3 +172,4 @@ Kỹ thuật thêm:
 - Lượt 43: báo nhầm: "vì vậy/do đó/do hệ thống ghi nhận" bị coi là khẳng định nguyên nhân → loại trừ; lỗi thật: mã trích dẫn [F002] bị coi là mã đối tượng khi ràng buộc số → sửa. Bẫy 52/52, 106 test, eval 17/17.
 - Lượt 44: brief 10 dòng đúng (tiêu đề, nhiều FACT, nhiều kỳ/chi nhánh) → PASS, không báo nhầm. Bẫy 53/53.
 - Lượt 45: verify gợi ý số đúng gần nhất trong FACT khi bắt số bịa ("125% → gần nhất 115,00% [F010]"). 108 test.
+- Lượt 46: web UI tô đỏ dòng lỗi trong câu trả lời khi kiểm chứng (Playwright: câu bịa có <mark>). 108 test.

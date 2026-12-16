@@ -94,7 +94,8 @@ async function doRep(){Q=$('q').value;const r=await api('/api/facts',{bc:$('bc')
  '<div class="card"><b>Prompt cho Copilot</b> <button onclick="navigator.clipboard.writeText(P)">Copy</button><pre>'+esc(r.pack)+'</pre></div>'+
  '<div class="card"><b>Brief tự động (không AI)</b><pre>'+esc(r.auto)+'</pre></div>';window.P=r.pack}
 async function doVerify(){if(!FB)return alert('Tạo FACTS trước');const r=await api('/api/verify',{facts_json:FB,answer:$('ans').value,q:Q});
- $('vout').innerHTML='<span class="'+(r.ok?'pass':'fail')+'">'+(r.ok?'PASS':'FAIL')+'</span>\\n'+esc(r.report)}
+ const L=$('ans').value.split('\\n').map((x,i)=>(r.bad_lines.includes(i+1)?'<mark style="background:#fcc">'+esc(x)+'</mark>':esc(x))).join('\\n');
+ $('vout').innerHTML='<span class="'+(r.ok?'pass':'fail')+'">'+(r.ok?'PASS':'FAIL')+'</span>\\n'+esc(r.report)+'\\n\\n<b>Câu trả lời (dòng lỗi tô đỏ):</b>\\n'+L}
 fetch('/api/reports').then(r=>r.json()).then(l=>$('bc').innerHTML=l.map(x=>'<option>'+x+'</option>').join(''));
 </script></body></html>"""
 
@@ -200,7 +201,8 @@ class H(BaseHTTPRequestHandler):
     def api_verify(self, d):
         fb = FactBook.from_json(d["facts_json"])
         r = verify(d["answer"], fb, d.get("q") or "")
-        return {"ok": r["ok"], "report": report(r)}
+        bad = {ln for ln, _, _ in r["errors"] if ln}
+        return {"ok": r["ok"], "report": report(r), "bad_lines": sorted(bad)}
 
 
 if __name__ == "__main__":
