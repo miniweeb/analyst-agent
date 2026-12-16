@@ -151,3 +151,4 @@ Kỹ thuật thêm:
 - Lượt 22: lienbc.factbook → verify sẵn có kiểm chứng được câu trả lời AI về liên báo cáo (bịa 27 thay 25 bị bắt). 46 test pass.
 - Lượt 23: `lienbc --pack "câu hỏi"` in prompt Copilot cho liên báo cáo. 47 test pass.
 - Lượt 24: lienbc thêm FACT xu hướng so với kỳ trước theo chi nhánh (đánh dấu biến động ≥30- Lượt 24: lienbc thêm FACT xu hướng so với kỳ trước theo chi nhánh (đánh dấu biến động >=30%); verify bắt sai hướng. 48 test pass.
+- Lượt 25: web UI nút Chi nhánh nóng giờ có FACTS + prompt Copilot + dùng chung ô Kiểm chứng. 48 test pass.
