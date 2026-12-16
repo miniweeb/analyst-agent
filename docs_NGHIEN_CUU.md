@@ -14,3 +14,21 @@
 - Không có repo nào giải đúng bài "BRD tiếng Việt → cột Oracle không tài liệu". Các repo trên giải text-to-SQL **khi schema đã có mô tả**.
 - Nút thắt của team là thiếu mô tả → **colfinder** tự tạo mô tả từ: từ điển nghiệp vụ, giá trị thật, cùng bảng, và dấu vết trong Oracle (V$SQL, ALL_SOURCE, ALL_TAB_MODIFICATIONS).
 - Bước tiếp theo khi được phép dùng AI: (1) thêm embedding đa ngữ (vd `bge-m3`) cho tên/comment cột; (2) LLM local xếp hạng lại top 10 (kiểu Magneto); (3) nạp kho SQL cũ của team kiểu Vanna – SQL cũ là "tài liệu" tốt nhất về cột nào nghĩa là gì.
+
+## Nhật ký thử nghiệm colfinder (benchmark `python -m bench.run_bench`)
+Catalog giả ~13.000 cột / 2.020 bảng; 10 BRD × 5 trường có đáp án; bên dev đặt tên cột tùy tiện (ATTR5, USR, C_NO); bảng nhiễu dùng tên cột "chuẩn" làm mồi nhử; 60% giá trị ví dụ cũng có ở bảng master; 20% trường không có giá trị ví dụ.
+
+| Phiên bản | top-1 | top-3 | Bảng form đúng | Ghi chú |
+|---|---|---|---|---|
+| v0 (luật tên + đếm bảng) | 16% | 32% | 20% | Bị mồi nhử tên chuẩn lừa |
+| + chấm bảng theo bằng chứng, xét mọi cột trong bảng top, gán 1-1 | 12% | 34% | 10% | Tổng điểm tên vẫn lấn át |
+| + bảng chấm theo số trường có giá trị khớp | 20% | 40% | 20% | Giá trị khớp bị đẩy khỏi top-40 bởi cột tên chuẩn + cùng định dạng |
+| + giá trị khớp nặng hơn (3,5), định dạng nhẹ hơn | 42% | 84% | 80% | **Bước nhảy lớn nhất: giá trị trên ảnh là bằng chứng mạnh nhất** |
+| + "hồ sơ khái niệm" cho trường không có ví dụ | 54% | 86% | 80% | Học hình dạng giá trị từ cột tên chuẩn nơi khác |
+| + trọng số độ hiếm giá trị (IDF) cả cột lẫn bảng | 70% | 90% | 70% | Giá trị phổ biến (user50) không còn quyết định |
+| Trung bình 4 seed | **≈82%** | **≈95%** | **≈82%** | 14–18 giây cho 13.000 cột |
+
+Bài học:
+1. **Xin BU 1 ảnh có giá trị thật** quan trọng hơn mọi thuật toán so tên.
+2. Nghĩ theo **bảng trước, cột sau**: tìm bảng chứa nhiều giá trị ví dụ nhất rồi gán cột trong đó.
+3. Top-3 đã ~95% → quy trình thực tế: tool đưa 3 ứng viên, `probe`/`changed` xác nhận 1.

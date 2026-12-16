@@ -26,6 +26,13 @@ class Matcher:
 
     # ------------------------------------------------------------ từng tín hiệu
     def _syn_names(self, field_n):
+        if not hasattr(self, "_cache"):
+            self._cache = {}
+        if field_n not in self._cache:
+            self._cache[field_n] = self._syn_names_raw(field_n)
+        return self._cache[field_n]
+
+    def _syn_names_raw(self, field_n):
         """Các tên cột 'hay gặp' cho trường BRD: khớp nguyên cụm hoặc gần đúng với key từ điển."""
         best, out = 0.0, []
         for k, names in self.syn.items():
@@ -72,6 +79,9 @@ class Matcher:
             s += vs
             if why:
                 reasons.append(why)
+        if re.search(r"_(BK|BAK|BACKUP|TMP|TEMP|HIS|OLD|\d{4,8})$", c["tbl"].upper()):
+            s -= 0.4
+            reasons.append("bảng có dạng sao lưu/tạm")
         if c.get("num_rows") in (0, "0"):
             s -= 0.3
             reasons.append("bảng rỗng")
@@ -81,28 +91,74 @@ class Matcher:
 
     def rank(self, field, cols, example=None, learned=frozenset(), top=10):
         res = []
+        n_hit = sum(1 for c in cols if example and example in (c.get("samples") or [])) if example else 0
         for c in cols:
             sc, why = self.score(field, c, example, learned)
+            if n_hit > 3 and any("có trong mẫu" in w for w in why):  # giá trị phổ biến -> bằng chứng yếu hơn
+                import math
+                cut = 3.5 * (1 - 1 / math.log2(1 + n_hit))
+                sc -= cut
+                why = why + [f"giá trị xuất hiện ở {n_hit} cột -> giảm trọng số"]
             if sc > 0.5:
-                res.append({"score": round(sc, 2), "ref": f"{c['owner']}.{c['tbl']}.{c['col']}", "why": why, "c": c})
+                vh = any("có trong mẫu" in w for w in why)
+                import math
+                w = (1.0 if n_hit <= 3 else 1 / math.log2(1 + n_hit)) if vh else 0.0
+                res.append({"vh": w, "score": round(sc, 2), "ref": f"{c['owner']}.{c['tbl']}.{c['col']}", "why": why, "c": c})
         return sorted(res, key=lambda x: -x["score"])[:top]
 
     def map_brd(self, fields, cols, learned=frozenset(), top=5):
-        """Map cả BRD cùng lúc: thưởng cho bảng chứa được NHIỀU trường (form nhập liệu thường nằm ở 1-2 bảng)."""
-        per = {f["ten"]: self.rank(f["ten"], cols, f.get("vi_du"), learned, top=30) for f in fields}
-        tbl_cover = {}
+        """Map cả BRD: (1) chấm bảng theo tổng bằng chứng của các trường, (2) xét MỌI cột trong bảng tốt nhất
+        (kể cả tên vô nghĩa ATTR1/USR) bằng kiểu + giá trị, (3) mỗi cột chỉ gán cho 1 trường."""
+        per = {f["ten"]: self.rank(f["ten"], cols, f.get("vi_du"), learned, top=300) for f in fields}
+        tscore = {}
         for f, cands in per.items():
-            for t in {(x["c"]["owner"], x["c"]["tbl"]) for x in cands}:
-                tbl_cover[t] = tbl_cover.get(t, 0) + 1
-        out = {}
-        for f, cands in per.items():
+            best = {}
             for x in cands:
-                n = tbl_cover[(x["c"]["owner"], x["c"]["tbl"])]
-                if n > 1:
-                    x["score"] = round(x["score"] + 0.4 * (n - 1), 2)
-                    x["why"] = x["why"] + [f"bảng chứa ứng viên cho {n}/{len(fields)} trường BRD"]
-            out[f] = sorted(cands, key=lambda x: -x["score"])[:top]
-        tables = sorted(tbl_cover.items(), key=lambda kv: -kv[1])[:5]
+                t = (x["c"]["owner"], x["c"]["tbl"])
+                best[t] = max(best.get(t, 0), 3.0 * x.get("vh", 0) or 0.3 * min(x["score"], 2))
+            for t, v in best.items():
+                tscore[t] = tscore.get(t, 0) + v
+        tables = sorted(tscore.items(), key=lambda kv: -kv[1])[:5]
+        by_tbl = {}
+        for c in cols:
+            by_tbl.setdefault((c["owner"], c["tbl"]), []).append(c)
+        top_t = tables[0][0] if tables else None
+        out = {}
+        for f in fields:
+            cands = {x["ref"]: x for x in per[f["ten"]]}
+            for c in by_tbl.get(top_t, []):  # điền ứng viên từ bảng nghi là bảng form
+                ref = f"{c['owner']}.{c['tbl']}.{c['col']}"
+                if ref not in cands and not c.get("is_pk"):
+                    if f.get("vi_du"):
+                        vs, why = value_fit(f["vi_du"], c)
+                    else:
+                        vs, why = concept_fit(per[f["ten"]], c)
+                    if vs >= 0:
+                        cands[ref] = {"score": round(0.3 + vs, 2), "ref": ref, "c": c,
+                                      "why": ([why] if why else []) + ["cột trong bảng nghi là bảng form"]}
+            if not f.get("vi_du"):  # cột sẵn có trong bảng form cũng chấm theo hình dạng giá trị khái niệm
+                for x in cands.values():
+                    if (x["c"]["owner"], x["c"]["tbl"]) == top_t and "cột trong bảng nghi là bảng form" not in x["why"]:
+                        vs, why = concept_fit(per[f["ten"]], x["c"])
+                        if why:
+                            x["score"] += vs
+                            x["why"] = x["why"] + [why]
+            for x in cands.values():
+                t = (x["c"]["owner"], x["c"]["tbl"])
+                if t in dict(tables) and tscore[t] > 0:
+                    bonus = 3.0 if t == top_t else round(1.5 * tscore[t] / tables[0][1], 2)
+                    x["score"] = round(x["score"] + bonus, 2)
+                    x["why"] = x["why"] + [f"bảng xếp hạng {[k for k, _ in tables].index(t) + 1} theo tổng bằng chứng"]
+            out[f["ten"]] = sorted(cands.values(), key=lambda x: -x["score"])
+        # gán 1-1 trong cùng bảng: trường chắc chắn nhất chọn trước
+        used = set()
+        for f in sorted(out, key=lambda k: -(out[k][0]["score"] if out[k] else 0)):
+            lst = out[f]
+            if lst and lst[0]["ref"] in used:
+                lst.sort(key=lambda x: (x["ref"] in used, -x["score"]))
+            if lst:
+                used.add(lst[0]["ref"])
+            out[f] = lst[:top]
         return out, tables
 
 
@@ -137,11 +193,25 @@ def value_fit(example: str, c: dict):
         return -0.8, f"ví dụ dài {len(ex)} > độ dài cột {c['dlen']}"
     samples = c.get("samples") or []
     if ex in samples:
-        return 2.0, f"giá trị '{ex}' có trong mẫu dữ liệu"
+        return 3.5, f"giá trị '{ex}' có trong mẫu dữ liệu"
     if samples:
         shp = shape(ex)
         hit = sum(shape(s) == shp for s in samples) / len(samples)
         if hit >= 0.5:
-            return 0.8 * hit, f"định dạng giá trị giống ví dụ ({shp}, {hit:.0%} mẫu)"
+            return 0.5 * hit, f"định dạng giá trị giống ví dụ ({shp}, {hit:.0%} mẫu)"
         return -0.3, None
     return 0.0, None
+
+
+def concept_fit(name_cands, c):
+    """Không có ví dụ: lấy hình dạng giá trị của các cột tên chuẩn (theo từ điển) ở nơi khác trong DB làm 'hồ sơ khái niệm'."""
+    prof = {}
+    for x in name_cands:
+        if any("từ điển" in w for w in x["why"]):
+            for v in x["c"].get("samples") or []:
+                prof[shape(v)] = prof.get(shape(v), 0) + 1
+    samples = c.get("samples") or []
+    if not prof or not samples:
+        return 0.0, None
+    hit = sum(shape(v) in prof for v in samples) / len(samples)
+    return (1.5 * hit, f"định dạng giá trị giống các cột '{', '.join(sorted(prof)[:2])}' cùng khái niệm ({hit:.0%})") if hit >= 0.5 else (-0.2, None)

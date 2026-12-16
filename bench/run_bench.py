@@ -9,9 +9,9 @@ from colfinder.matcher import Matcher
 from bench.gen_bench import build
 
 
-def run(matcher=None, n_tables=2000, quiet=False):
+def run(matcher=None, n_tables=2000, quiet=False, seed=1):
     p = Path(tempfile.mkdtemp()) / "bench.sqlite"
-    brds, truth = build(p, n_tables)
+    brds, truth = build(p, n_tables, seed)
     cols = catalog.load_all(catalog.connect(p))
     m = matcher or Matcher()
     t0, top1, top3, tbl_ok, n = time.time(), 0, 0, 0, 0
