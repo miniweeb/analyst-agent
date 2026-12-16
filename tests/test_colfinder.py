@@ -53,3 +53,10 @@ def test_vn_expand():
     from colfinder.matcher import vn_expand
     assert vn_expand("MA_KH") == "ma khach hang"
     assert vn_expand("SoTienDeNghi") == "so tien de nghi"
+
+
+def test_semtype():
+    from colfinder.semtype import column_type, semtype
+    assert semtype("0901234567") == "dien_thoai" and semtype("412345******1234") == "so_the_che"
+    assert semtype("001203004567") == "cccd" and semtype("FT1234567890") == "ma_gd_ft"
+    assert column_type(["0901234567", "0912345678", "x"])[0] == "dien_thoai"

@@ -55,3 +55,19 @@ Bài học:
 - Thử trên ảnh form giả `colfinder/vi_du_anh/form_tang_hm.png`: đọc đúng **8/8 trường + giá trị**, map ra đúng bảng form.
 - Lỗi OCR hay gặp và cách xử lý tự động: số thẻ che `412345*⁄*+1234` → chuẩn hóa `412345******1234`; `10,000,000` → `10000000`; `uIser01` → `user01`; "Chỉ nhánh"/"Chi nhánh" gộp theo khóa không dấu; nhãn thiếu dấu ":" vẫn tách được. Đọc 2 độ phân giải rồi gộp (mỗi độ phân giải sai 1 chỗ khác nhau).
 - Giới hạn: form dạng lưới/bảng phức tạp, chữ nhỏ, ảnh chụp bằng điện thoại cần thử thêm trên ảnh thật.
+
+### Lượt 5 – Repo mới + loại ngữ nghĩa của giá trị
+Repo/paper mới tìm thêm:
+| Repo | Đánh giá cho team |
+|---|---|
+| [Schemora](https://arxiv.org/html/2507.14376v1) (github.com/ermangungor/schemora) | Schema matching bằng LLM có sẵn + làm giàu metadata, nhiều tầng. Mẫu tốt cho bước "LLM xếp hạng lại top-10" khi được dùng AI |
+| [LLM-Matcher](https://documentserver.uhasselt.be/bitstream/1942/47398/3/LLM-Matcher_%20a%20Name-Based%20Schema%20Matching%20Tool%20using%20Large%20Language%20Models.pdf) | Chỉ dùng tên + mô tả, không dùng dữ liệu → yếu với DB không comment như của team |
+| [LLMatch](https://arxiv.org/html/2507.10897v1) | Chia "chọn bảng → chọn cột" giống colfinder (bảng trước, cột sau) – xác nhận hướng đi |
+| [Sato](https://www.github.com/megagonlabs/sato), [Sherlock](https://arxiv.org/pdf/1905.10688) | Đoán loại ngữ nghĩa cột từ giá trị (F1 ~0,89), nhưng train trên bảng web tiếng Anh → áp dụng ý tưởng bằng luật VN |
+| [bmd1905/vietnamese-ocr](https://github.com/bmd1905/vietnamese-ocr), [kaylode/vietnamese-ocr-toolbox](https://GitHub.com/kaylode/vietnamese-ocr-toolbox) | PaddleOCR (dò chữ) + VietOCR (nhận chữ) – chính xác hơn Tesseract với tiếng Việt, nặng hơn; nâng cấp nếu Tesseract đọc ảnh thật kém |
+| [table-to-csv pipeline](https://huggingface.co/spaces/rizgiak/table-to-csv-pipeline/commit/f3c05101e0e343227df7b3c1e4310021cd60925a) | Table Transformer + OCR → CSV; hướng đọc ảnh màn hình kết quả dạng bảng |
+
+Thử nghiệm: `colfinder/semtype.py` nhận diện loại giá trị VN (điện thoại, CCCD/CMND, số thẻ che, MID, mã FT, ngày, mã CN, MCC, tiền, user, tên người).
+- Cộng điểm khi CÙNG loại → **giảm** độ chính xác (top-3 94% → 91%): cột mồi nhử cũng cùng loại.
+- Chỉ **trừ điểm khi KHÁC loại** → giữ nguyên độ chính xác, thêm lý do loại trừ rõ ràng cho người dùng. Giữ cách này.
+- Bài học: tín hiệu "giống" chỉ tốt khi hiếm; tín hiệu "khác" an toàn để loại trừ.

@@ -217,6 +217,12 @@ def value_fit(example: str, c: dict):
     if dt in ("VARCHAR2", "CHAR", "NVARCHAR2") and c.get("dlen") and len(ex) > int(c["dlen"]):
         return -0.8, f"ví dụ dài {len(ex)} > độ dài cột {c['dlen']}"
     samples = c.get("samples") or []
+    from .semtype import column_type, semtype
+    st = semtype(ex)
+    if st and ex not in samples:
+        ct, r = column_type(samples)
+        if ct and ct != st:  # chỉ dùng để LOẠI: cùng loại thì không cộng (cột mồi cũng cùng loại)
+            return -0.6, f"loại dữ liệu cột '{ct}' khác ví dụ '{st}'"
     if ex in samples:
         return 3.5, f"giá trị '{ex}' có trong mẫu dữ liệu"
     if samples:
