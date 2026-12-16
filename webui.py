@@ -49,7 +49,9 @@ Chi nhánh | VN001</textarea>
 <section id="rep" style="display:none">
 <div class="card">Báo cáo <select id="bc"></select>
 <input id="q" size="60" placeholder="Câu hỏi (để trống = brief)">
-<button class="pri" onclick="doRep()">Tạo FACTS + prompt</button></div>
+<button class="pri" onclick="doRep()">Tạo FACTS + prompt</button>
+<br><small>Dữ liệu: mặc định file mẫu. Hoặc ảnh chụp bảng kết quả (chọn nhiều ảnh nếu phải cuộn):</small>
+<input type="file" id="timg" accept="image/*" multiple onchange="doOcrTable()"> <span id="tinfo"></span></div>
 <div id="repout"></div>
 <div class="card"><b>Dán câu trả lời của AI để kiểm chứng</b>
 <textarea id="ans" rows="8"></textarea><button class="pri" onclick="doVerify()">Kiểm chứng</button>
@@ -74,10 +76,15 @@ async function doMap(){
  h+='<div class="card"><b>SQL nháp</b><pre>'+esc(r.sql)+'</pre></div><pre id="probe"></pre>';$('mapout').innerHTML=h}
 async function doOcr(){const f=$('img').files[0];if(!f)return;const b64=await new Promise(r=>{const fr=new FileReader();
  fr.onload=()=>r(fr.result.split(',')[1]);fr.readAsDataURL(f)});const r=await api('/api/ocr',{b64});
- if(r.error)return alert(r.error);$('brd').value=r.fields.map(x=>x.ten+(x.vi_du?' | '+x.vi_du:'')).join('\n');doMap()}
+ if(r.error)return alert(r.error);$('brd').value=r.fields.map(x=>x.ten+(x.vi_du?' | '+x.vi_du:'')).join('\\n');doMap()}
 async function conf(t,ref){const r=await api('/api/confirm',{ten:t,ref});alert(r.msg)}
 async function probe(t,v){const r=await api('/api/probe',{ten:t,vi_du:v});$('probe').textContent=r.sql;$('probe').scrollIntoView()}
-async function doRep(){Q=$('q').value;const r=await api('/api/facts',{bc:$('bc').value,q:Q});FB=r.facts_json;
+let CSV=null;
+async function doOcrTable(){const fs=[...$('timg').files];$('tinfo').textContent='Đang đọc...';
+ const imgs=await Promise.all(fs.map(f=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result.split(',')[1]);fr.readAsDataURL(f)})));
+ const r=await api('/api/ocrtable',{imgs});if(r.error){$('tinfo').textContent=r.error;return}
+ CSV=r.csv;$('tinfo').textContent=r.info;$('repout').innerHTML='<div class="card"><b>Bảng đọc từ ảnh</b><pre>'+esc(r.preview)+'</pre></div>'}
+async function doRep(){Q=$('q').value;const r=await api('/api/facts',{bc:$('bc').value,q:Q,csv:CSV});if(r.error)return alert(r.error);FB=r.facts_json;
  $('repout').innerHTML='<div class="card"><b>FACTS</b> <small>'+esc(r.info)+'</small><pre>'+esc(r.facts_md)+'</pre></div>'+
  '<div class="card"><b>Prompt cho Copilot</b> <button onclick="navigator.clipboard.writeText(P)">Copy</button><pre>'+esc(r.pack)+'</pre></div>'+
  '<div class="card"><b>Brief tự động (không AI)</b><pre>'+esc(r.auto)+'</pre></div>';window.P=r.pack}
@@ -142,9 +149,27 @@ class H(BaseHTTPRequestHandler):
         db, m, cols = self._m()
         return {"sql": sqlgen.probe(d["vi_du"], [x["ref"] for x in m.rank(d["ten"], cols, d["vi_du"], _learned(db), 10)])}
 
+    def api_ocrtable(self, d):
+        import base64
+        import tempfile
+        from colfinder.ocr_table import merge_pages, read_table, to_frame
+        pages, issues = [], []
+        for b in d["imgs"]:
+            with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as f:
+                f.write(base64.b64decode(b))
+            df, iss = to_frame(read_table(f.name))
+            pages.append(df)
+            issues += iss
+        df, dropped = merge_pages(pages)
+        out = ROOT / "out" / "ocr_bang.csv"
+        out.parent.mkdir(exist_ok=True)
+        df.to_csv(out, index=False, encoding="utf-8-sig")
+        info = f"{len(df)} dòng x {len(df.columns)} cột; chồng lấn bỏ {dropped}; {len(issues)} ô cần soát lại"
+        return {"csv": str(out), "info": info, "preview": df.head(15).to_string()}
+
     def api_facts(self, d):
         spec = get_spec(d["bc"])
-        df = load(spec)
+        df = load(spec, d.get("csv"))
         q = (d.get("q") or "").strip() or None
         loc, ky, miss = detect_filters(q, df, spec) if q else ({}, None, [])
         fb = build_facts(df, spec, loc, ky, khong_tim_thay=miss)

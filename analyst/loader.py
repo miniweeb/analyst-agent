@@ -38,7 +38,7 @@ def _to_number(s: pd.Series, style: str) -> pd.Series:
     return pd.to_numeric(s.replace({"": None, "nan": None, "None": None}), errors="coerce")
 
 
-def load(spec, file=None) -> pd.DataFrame:
+def load(spec, file=None, ky_mac_dinh="KY_HIEN_TAI") -> pd.DataFrame:
     path = Path(file) if file else ROOT / spec["file_mau"]
     if not path.exists():
         raise SystemExit(f"Không tìm thấy file dữ liệu: {path}")
@@ -48,6 +48,8 @@ def load(spec, file=None) -> pd.DataFrame:
         df = pd.read_csv(path, dtype=str, encoding="utf-8-sig")
     df.columns = [c.strip() for c in df.columns]
     df = df.rename(columns=spec.get("alias", {}))
+    if spec["ky"] not in df.columns:  # ảnh chụp màn hình thường chỉ có 1 kỳ, không có cột kỳ
+        df[spec["ky"]] = ky_mac_dinh
     missing = sorted(required_columns(spec) - set(df.columns))
     if missing:
         raise SystemExit(f"{spec['ma']}: file {path.name} thiếu cột {missing}. "

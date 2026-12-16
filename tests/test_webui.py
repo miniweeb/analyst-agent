@@ -15,3 +15,15 @@ def test_api(tmp_path):
     f = h.api_facts({"bc": "BC01A", "q": "ĐVCNT M0099 có rủi ro gì?"})
     assert "M0099" in f["facts_md"]
     assert h.api_verify({"facts_json": f["facts_json"], "answer": "- tỷ lệ 50% [F012]", "q": ""})["ok"] is False
+
+
+def test_page_js_is_valid(tmp_path):
+    import shutil
+    import subprocess
+    import pytest
+    if not shutil.which("node"):
+        pytest.skip("không có node")
+    s = webui.PAGE
+    f = tmp_path / "p.js"
+    f.write_text(s[s.index("<script>") + 8:s.index("</script>")], encoding="utf-8")
+    assert subprocess.run(["node", "--check", str(f)], capture_output=True).returncode == 0

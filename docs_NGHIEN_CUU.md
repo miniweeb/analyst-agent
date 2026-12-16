@@ -94,3 +94,9 @@ Kỹ thuật thêm:
 - Bảng không kẻ ô: dựng **lưới ảo** = dải ngang có chữ (bỏ dải mỏng là vạch/viền) × dải dọc trắng xuyên suốt; rồi dùng lại quy trình đọc từng ô. Cách chia theo vị trí chữ tiêu đề (thử trước) chỉ đạt 49%.
 - Ngưỡng mực cố định (pixel < 150) thay vì Otsu – Otsu coi nền xen kẽ nhạt là mực.
 - Còn sai 1 ô/160 ở cột số (81 → 1.0): **sẽ bị bắt bởi `cong_thuc_dong`** (tính lại tỷ lệ) khi phân tích.
+
+### Lượt 8 – Ghép ảnh cuộn + đọc ảnh bảng trên web + sửa lỗi UI
+- `python -m analyst ocr a1.png a2.png ... -o kq.csv`: ghép nhiều ảnh chụp cuộn, tự bỏ dòng chồng lấn (so gần đúng ≥75% ô vì 2 ảnh có thể đọc lệch). Không thấy chồng lấn → cảnh báo kiểm tra thiếu/trùng dòng.
+- Web UI tab "Phân tích báo cáo": chọn 1 hoặc nhiều ảnh → bảng → FACTS/brief/prompt. Ảnh không có cột kỳ → tự gán `KY_HIEN_TAI`.
+- **Chứng minh tự kiểm end-to-end**: ảnh 2 trang → 20 dòng; OCR đọc sai 1 ô (81 → 1) → FACTS báo ngay "M0003: TY_LE_TU_CHOI=3,65 nhưng tính lại = 0,05 – kiểm tra lại". Lỗi OCR không lọt vào kết luận.
+- **Sửa lỗi**: nút đọc ảnh form (lượt 4) làm hỏng toàn bộ JS của trang (`'\n'` trong chuỗi Python). Đã sửa + thêm test `node --check` cho JS của trang. Ảnh: `docs_ui_ocr_bang.png`.

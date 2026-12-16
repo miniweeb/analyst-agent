@@ -36,3 +36,12 @@ def test_read_table_screenshot():
 def test_fix_code():
     from colfinder.ocr_table import _fix_code
     assert _fix_code("HCM0I1") == "HCM01" and _fix_code("M00O7") == "M0007" and _fix_code("Cua hang") == "Cua hang"
+
+
+def test_merge_pages():
+    import pandas as pd
+    from colfinder.ocr_table import merge_pages
+    a = pd.DataFrame({"A": list("abcde"), "B": [1, 2, 3, 4, 5]})
+    b = pd.DataFrame({"A": list("defg"), "B": [4, 5, 6, 7]})
+    df, dropped = merge_pages([a, b])
+    assert dropped == [2] and list(df.A) == list("abcdefg")

@@ -78,8 +78,13 @@ def cmd_verify(a):
 
 
 def cmd_ocr(a):
-    from colfinder.ocr_table import read_table, to_frame
-    df, issues = to_frame(read_table(a.anh), columns=a.cot.split(",") if a.cot else None)
+    from colfinder.ocr_table import merge_pages, read_table, to_frame
+    cols = a.cot.split(",") if a.cot else None
+    pages = [to_frame(read_table(p, ncols=len(cols) if cols else None), columns=cols) for p in a.anh]
+    issues = [i for _, iss in pages for i in iss]
+    df, dropped = merge_pages([d for d, _ in pages])
+    if len(pages) > 1:
+        print(f"Ghép {len(pages)} ảnh, bỏ dòng chồng lấn: {dropped}" + ("  [CẢNH BÁO] có ảnh không tìm thấy chồng lấn -> kiểm tra thiếu/trùng dòng" if 0 in dropped else ""))
     df.to_csv(a.out_csv, index=False, encoding="utf-8-sig")
     print(f"Đọc {len(df)} dòng x {len(df.columns)} cột -> {a.out_csv}")
     for r, c, v in issues:
@@ -149,7 +154,8 @@ def main(argv=None):
     p.add_argument("--cau-hoi")
     p.set_defaults(fn=cmd_verify)
     p = sub.add_parser("ocr", help="Ảnh chụp bảng kết quả (Simple) -> CSV, rồi dùng --file cho brief/ask")
-    p.add_argument("anh"), p.add_argument("-o", "--out-csv", required=True)
+    p.add_argument("anh", nargs="+", help="1 hoặc nhiều ảnh (bảng dài phải cuộn: chụp chồng lấn vài dòng)")
+    p.add_argument("-o", "--out-csv", required=True)
     p.add_argument("--cot", help="Tên cột biết trước, phân cách bằng dấu phẩy (theo SQL gốc)")
     p.set_defaults(fn=cmd_ocr)
     p = sub.add_parser("eval", help="Chạy bộ test chuẩn, yêu cầu 100% PASS")

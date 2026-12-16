@@ -197,3 +197,20 @@ def to_frame(rows, numeric_hint=True, columns=None):
                 out.append(float(v))
             df[c] = out
     return df, issues
+
+
+def merge_pages(frames):
+    """Ghép nhiều ảnh chụp cuộn của cùng 1 bảng: bỏ phần chồng lấn (k dòng cuối trang trước = k dòng đầu trang sau).
+    Trả (df, so_dong_bo). Không tìm thấy chồng lấn -> nối thẳng (người dùng tự kiểm tổng)."""
+    import pandas as pd
+    out, dropped = frames[0].reset_index(drop=True), []
+    for f in frames[1:]:
+        f = f.reset_index(drop=True)
+        f.columns = out.columns
+        a, b = out.astype(str).values.tolist(), f.astype(str).values.tolist()
+        same = lambda r1, r2: sum(x == y for x, y in zip(r1, r2)) >= 0.75 * len(r1)  # 2 trang có thể đọc lệch 1-2 ô
+        k = next((k for k in range(min(len(a), len(b)), 0, -1)
+                  if all(same(x, y) for x, y in zip(a[-k:], b[:k]))), 0)
+        dropped.append(k)
+        out = pd.concat([out, f.iloc[k:]], ignore_index=True)
+    return out, dropped
