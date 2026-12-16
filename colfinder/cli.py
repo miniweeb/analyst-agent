@@ -6,7 +6,7 @@ from pathlib import Path
 
 import yaml
 
-from . import catalog, demo, sqlgen
+from . import catalog, demo, joins, sqlgen, sqllearn
 from .matcher import Matcher, strip_accents
 
 DEFAULT_DB = Path(__file__).parent / "catalog.sqlite"
@@ -46,6 +46,10 @@ def main(argv=None):
     p.add_argument("tu_khoa"), p.add_argument("--owner", action="append", required=True)
     p = sub.add_parser("changed", help="Sinh SQL xem bảng nào vừa thay đổi sau khi BU nhập thử 1 bản ghi")
     p.add_argument("--owner", action="append", required=True), p.add_argument("--phut", type=int, default=30)
+    p = sub.add_parser("learn-sql", help="Học alias/cột/join từ thư mục SQL cũ của team")
+    p.add_argument("folder")
+    p = sub.add_parser("joins", help="Gợi ý khóa JOIN cho 1 bảng")
+    p.add_argument("table")
     a = ap.parse_args(argv)
 
     if a.cmd == "lineage":
@@ -65,10 +69,18 @@ def main(argv=None):
         catalog.confirm(db, a.ten, a.ref, a.note)
         return print(f"Đã lưu: '{a.ten}' -> {a.ref}")
 
+    if a.cmd == "learn-sql":
+        n, (na, nj, nu, ne) = sqllearn.learn(db, a.folder)
+        return print(f"Đã học {n} file: {na} alias, {nj} cặp join, {nu} lượt dùng cột, {ne} câu không parse được.")
     cols = catalog.load_all(db)
     if not cols:
         sys.exit("Catalog trống. Chạy 'demo', 'harvest' hoặc 'import-csv' trước.")
     m = Matcher()
+    m.know = sqllearn.load_knowledge(db)
+    if a.cmd == "joins":
+        for j, why in joins.suggest(cols, a.table, m.know):
+            print(f"  {j:<60} {why}")
+        return
     if a.cmd == "find":
         res = m.rank(a.ten, cols, a.vi_du, _learned(db), a.top)
         print(f"Ứng viên cho '{a.ten}'" + (f" (ví dụ {a.vi_du})" if a.vi_du else "") + ":")

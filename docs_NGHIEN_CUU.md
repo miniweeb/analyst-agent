@@ -32,3 +32,10 @@ Bài học:
 1. **Xin BU 1 ảnh có giá trị thật** quan trọng hơn mọi thuật toán so tên.
 2. Nghĩ theo **bảng trước, cột sau**: tìm bảng chứa nhiều giá trị ví dụ nhất rồi gán cột trong đó.
 3. Top-3 đã ~95% → quy trình thực tế: tool đưa 3 ứng viên, `probe`/`changed` xác nhận 1.
+
+### Lượt 2 – Học từ SQL cũ (sqlglot) + đoán khóa JOIN
+- `learn-sql <thư mục>`: parse SQL Oracle cũ của team → alias nghiệp vụ (`h.ATTR1 AS SDT`), cột hay dùng, cặp JOIN.
+  Alias được giải viết tắt tiếng Việt (MA_KH → "ma khach hang", SoTienDeNghi → "so tien de nghi") rồi so với tên trường BRD.
+- Kết quả demo: "Số điện thoại" → `APP.FRM_REQ_HDR.ATTR1` lên hạng 1 (trước đó thua `CLIENT_MASTER.MOBILE`) chỉ nhờ 1 câu SQL cũ.
+- `joins <bảng>`: gợi ý khóa nối theo thứ tự tin cậy: đã JOIN trong SQL cũ > khóa ngoại khai báo > trùng giá trị mẫu cùng định dạng.
+- Ý nghĩa: **mỗi báo cáo team viết xong là thêm tri thức cho tool**. Nên gom toàn bộ SQL cũ (Toad, file báo cáo) vào 1 thư mục và chạy `learn-sql` định kỳ.

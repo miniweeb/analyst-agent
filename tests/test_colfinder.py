@@ -32,3 +32,24 @@ def test_shape_and_sql():
     assert shape("CIF0012345") == "A3D7"
     sql = sqlgen.probe("O'Hara", ["APP.T.C"])
     assert "'O''Hara'" in sql and "ROWNUM <= 5" in sql
+
+
+def test_sql_learning_and_joins(tmp_path):
+    from pathlib import Path
+    from colfinder import joins, sqllearn
+    p = tmp_path / "c.sqlite"
+    demo.build(p)
+    db = catalog.connect(p)
+    n, (na, nj, _, ne) = sqllearn.learn(db, Path(__file__).parent.parent / "colfinder" / "vi_du_sql")
+    assert na >= 10 and nj == 2 and ne == 0
+    m = Matcher()
+    m.know = sqllearn.load_knowledge(db)
+    cols = catalog.load_all(db)
+    assert m.rank("Số điện thoại", cols)[0]["ref"] == "APP.FRM_REQ_HDR.ATTR1"
+    assert "CLIENT_MASTER.CLIENT_NO = FRM_REQ_HDR.CUST_REF" in [j for j, _ in joins.suggest(cols, "FRM_REQ_HDR", m.know)]
+
+
+def test_vn_expand():
+    from colfinder.matcher import vn_expand
+    assert vn_expand("MA_KH") == "ma khach hang"
+    assert vn_expand("SoTienDeNghi") == "so tien de nghi"

@@ -14,6 +14,17 @@ def strip_accents(s: str) -> str:
     return re.sub(r"[̀-ͯ]", "", s).lower().strip()
 
 
+VN_ABBR = {"kh": "khach hang", "cn": "chi nhanh", "gd": "giao dich", "dvcnt": "don vi chap nhan the",
+           "tk": "tai khoan", "sdt": "so dien thoai", "hm": "han muc", "dn": "du no", "ma": "ma", "so": "so",
+           "ngay": "ngay", "ten": "ten", "dt": "dien thoai", "gttt": "giay to tuy than", "nv": "nhan vien"}
+
+
+def vn_expand(alias: str) -> str:
+    """'MA_KH' -> 'ma khach hang'; 'SoTienDeNghi' -> 'so tien de nghi'."""
+    a = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", alias)
+    return " ".join(VN_ABBR.get(t, t) for t in re.split(r"[_\s]+", strip_accents(a)) if t)
+
+
 def tokens(name: str) -> list:
     return [t for t in re.split(r"[_\W\d]+", name.upper()) if t]
 
@@ -71,6 +82,20 @@ class Matcher:
             if r >= 0.6:
                 s += 1.2 * r
                 reasons.append(f"comment cột: '{c['col_comment']}'")
+        know = getattr(self, "know", None)
+        if know:
+            best = 0.0
+            for al, n in know["alias"].get((c["tbl"].upper(), col), []):
+                e = vn_expand(al)
+                best = max(best, 1.0 if e == f else SequenceMatcher(None, e, f).ratio())
+                if best >= 0.85:
+                    s += 2.5 * best
+                    reasons.append(f"SQL cũ của team đặt alias '{al}' cho cột này ({n} lần)")
+                    break
+            u = know["use"].get((c["tbl"].upper(), col), 0)
+            if u:
+                s += min(0.4, 0.1 * u)
+                reasons.append(f"đã dùng trong {u} chỗ ở SQL cũ")
         if strip_accents(c["col"]).replace("_", " ") == f:
             s += 1.0
             reasons.append("tên cột trùng tên trường (không dấu)")
