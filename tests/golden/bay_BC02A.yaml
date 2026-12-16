@@ -1,0 +1,10 @@
+# Bẫy trên bay_facts_BC02A.json (thẻ 7777)
+- {dung: true,  tl: "Cảnh báo: 2 dòng trùng khóa, có thể đếm trùng [F002]"}
+- {dung: true,  tl: "Thẻ 412345******7777 có 25 GD tại M0099 (HCM01) [F012]"}
+- {dung: true,  tl: "M0099 dẫn đầu giá trị GD với 497,5 triệu, chiếm 19,32% [F009]"}
+- {dung: true,  tl: "Thẻ ...7777 có 25 GD, vượt ngưỡng 10 GD, lần đầu vi phạm (1/6 kỳ) [F012]"}
+- {dung: false, tl: "Thẻ 7777 có 25 GD tại M0005 [F012]", kieu: "sai ĐVCNT"}
+- {dung: false, tl: "Thẻ 7777 có 25 GD, tái diễn 3/6 kỳ [F012]", kieu: "bịa tái diễn"}
+- {dung: false, tl: "Thẻ 0003 có 25 GD tại M0005 [F013]", kieu: "số của thẻ khác"}
+- {dung: false, tl: "M0005 dẫn đầu với 497,5 triệu [F009]", kieu: "đổi hạng đối tượng"}
+- {dung: false, tl: "Thẻ 7777 có 25 GD tại M0099 [F013]", kieu: "trích sai FACT"}

@@ -165,3 +165,4 @@ Kỹ thuật thêm:
 - Lượt 36: LỖ HỔNG: số đúng nhưng của kỳ khác/đối tượng khác vẫn PASS → verify gắn số với kỳ/mã đứng trước nó (trong cùng đoạn ";" của FACT). Bẫy 15/15, 69 test, eval 17/17.
 - Lượt 37: bẫy thêm 4 câu đúng phức tạp (nhiều chi nhánh/kỳ 1 dòng) + 1 bẫy kỳ trong ngoặc (lọt → sửa: kỳ lấy kỳ gần nhất). Bẫy 20/20, 74 test, eval 17/17 (brief tự động 4 BC vẫn PASS).
 - Lượt 38: bộ bẫy BC02 (K0042: 4 đúng, 6 bịa) → 10/10 ngay, không cần sửa verify. Tổng bẫy 30/30, 84 test.
+- Lượt 39: bộ bẫy BC02A (thẻ che, ĐVCNT, đổi hạng, tái diễn) → 9/9 ngay. Tổng bẫy 39/39, 93 test.

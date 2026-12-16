@@ -1,0 +1,413 @@
+{
+ "bc": "BC02A",
+ "ten_bc": "Giao dịch tập trung (cùng thẻ - cùng ĐVCNT)",
+ "ky": "2026-11",
+ "ky_truoc": "2026-10",
+ "bo_loc": {},
+ "facts": [
+  {
+   "id": "F001",
+   "nhom": "PHAM_VI",
+   "noi_dung": "Báo cáo BC02A (Giao dịch tập trung (cùng thẻ - cùng ĐVCNT)); kỳ phân tích 2026-11; kỳ so sánh 2026-10; bộ lọc: toàn bộ; số dòng dữ liệu kỳ phân tích: 82; các kỳ có trong dữ liệu: 2026-06, 2026-07, 2026-08, 2026-09, 2026-10, 2026-11.",
+   "so": [
+    [
+     82.0,
+     false
+    ]
+   ],
+   "huong": null
+  },
+  {
+   "id": "F002",
+   "nhom": "CHAT_LUONG",
+   "noi_dung": "CẢNH BÁO DỮ LIỆU: 2 dòng trùng khóa ['KY', 'SO_THE', 'MA_DVCNT'] (VD: KY=2026-11 / SO_THE=412345******0003 / MA_DVCNT=M0005) – có thể đếm trùng.",
+   "so": [
+    [
+     2.0,
+     false
+    ],
+    [
+     2.0,
+     false
+    ],
+    [
+     412345.0,
+     false
+    ],
+    [
+     3.0,
+     false
+    ]
+   ],
+   "huong": null
+  },
+  {
+   "id": "F003",
+   "nhom": "TONG_QUAN",
+   "noi_dung": "SO_CAP (Số cặp thẻ-ĐVCNT) kỳ 2026-11 = 82 cặp; kỳ 2026-10 = 80 cặp; thay đổi +2 cặp (+2,50%).",
+   "so": [
+    [
+     82.0,
+     false
+    ],
+    [
+     80.0,
+     false
+    ],
+    [
+     2.0,
+     false
+    ],
+    [
+     2.5,
+     true
+    ]
+   ],
+   "huong": "tang"
+  },
+  {
+   "id": "F004",
+   "nhom": "TONG_QUAN",
+   "noi_dung": "SO_GD (Số GD) kỳ 2026-11 = 473 GD; kỳ 2026-10 = 441 GD; thay đổi +32 GD (+7,26%).",
+   "so": [
+    [
+     473.0,
+     false
+    ],
+    [
+     441.0,
+     false
+    ],
+    [
+     32.0,
+     false
+    ],
+    [
+     7.2562358276643995,
+     true
+    ]
+   ],
+   "huong": "tang"
+  },
+  {
+   "id": "F005",
+   "nhom": "TONG_QUAN",
+   "noi_dung": "GIA_TRI_GD (Giá trị GD) kỳ 2026-11 = 2.575.500.000 VND (≈ 2,58 tỷ); kỳ 2026-10 = 2.311.000.000 VND (≈ 2,31 tỷ); thay đổi +264.500.000 VND (≈ 264,50 triệu) (+11,45%).",
+   "so": [
+    [
+     2575500000.0,
+     false
+    ],
+    [
+     2311000000.0,
+     false
+    ],
+    [
+     264500000.0,
+     false
+    ],
+    [
+     11.44526179143228,
+     true
+    ]
+   ],
+   "huong": "tang"
+  },
+  {
+   "id": "F006",
+   "nhom": "XU_HUONG",
+   "noi_dung": "GIA_TRI_GD theo kỳ: 2026-06: 2.423.000.000 VND (≈ 2,42 tỷ); 2026-07: 2.080.000.000 VND (≈ 2,08 tỷ); 2026-08: 2.363.000.000 VND (≈ 2,36 tỷ); 2026-09: 2.279.000.000 VND (≈ 2,28 tỷ); 2026-10: 2.311.000.000 VND (≈ 2,31 tỷ); 2026-11: 2.575.500.000 VND (≈ 2,58 tỷ). Nhận định tất định: tăng liên tiếp 2 kỳ tính đến 2026-11.",
+   "so": [
+    [
+     2423000000.0,
+     false
+    ],
+    [
+     2080000000.0,
+     false
+    ],
+    [
+     2363000000.0,
+     false
+    ],
+    [
+     2279000000.0,
+     false
+    ],
+    [
+     2311000000.0,
+     false
+    ],
+    [
+     2575500000.0,
+     false
+    ],
+    [
+     2.0,
+     false
+    ]
+   ],
+   "huong": "tang"
+  },
+  {
+   "id": "F007",
+   "nhom": "CO_CAU",
+   "noi_dung": "Top 5/5 CHI_NHANH theo GIA_TRI_GD kỳ 2026-11: 1) HCM01: 929.500.000 VND (≈ 929,50 triệu) (36,09% tổng); 2) DN01: 535.000.000 VND (≈ 535,00 triệu) (20,77% tổng); 3) HCM02: 459.000.000 VND (≈ 459,00 triệu) (17,82% tổng); 4) HN01: 372.000.000 VND (≈ 372,00 triệu) (14,44% tổng); 5) HN02: 280.000.000 VND (≈ 280,00 triệu) (10,87% tổng).",
+   "so": [
+    [
+     5.0,
+     false
+    ],
+    [
+     5.0,
+     false
+    ],
+    [
+     929500000.0,
+     false
+    ],
+    [
+     36.09007959619491,
+     true
+    ],
+    [
+     535000000.0,
+     false
+    ],
+    [
+     20.7726655018443,
+     true
+    ],
+    [
+     459000000.0,
+     false
+    ],
+    [
+     17.82178217821782,
+     true
+    ],
+    [
+     372000000.0,
+     false
+    ],
+    [
+     14.44379732090856,
+     true
+    ],
+    [
+     280000000.0,
+     false
+    ],
+    [
+     10.8716754028344,
+     true
+    ]
+   ],
+   "huong": null
+  },
+  {
+   "id": "F008",
+   "nhom": "CO_CAU",
+   "noi_dung": "Biến động GIA_TRI_GD theo CHI_NHANH kỳ 2026-11 so với 2026-10: tăng nhiều nhất: HCM01 +672.500.000 VND (≈ 672,50 triệu) (+261,67%), từ 257.000.000 VND (≈ 257,00 triệu) thành 929.500.000 VND (≈ 929,50 triệu); giảm nhiều nhất: HN01 -190.000.000 VND (≈ -190,00 triệu) (-33,81%), từ 562.000.000 VND (≈ 562,00 triệu) thành 372.000.000 VND (≈ 372,00 triệu).",
+   "so": [
+    [
+     672500000.0,
+     false
+    ],
+    [
+     261.67315175097275,
+     true
+    ],
+    [
+     257000000.0,
+     false
+    ],
+    [
+     929500000.0,
+     false
+    ],
+    [
+     -190000000.0,
+     false
+    ],
+    [
+     -33.80782918149466,
+     true
+    ],
+    [
+     562000000.0,
+     false
+    ],
+    [
+     372000000.0,
+     false
+    ]
+   ],
+   "huong": null
+  },
+  {
+   "id": "F009",
+   "nhom": "CO_CAU",
+   "noi_dung": "Top 5/29 MA_DVCNT theo GIA_TRI_GD kỳ 2026-11: 1) M0099: 497.500.000 VND (≈ 497,50 triệu) (19,32% tổng); 2) M0005: 168.000.000 VND (≈ 168,00 triệu) (6,52% tổng); 3) M0028: 141.000.000 VND (≈ 141,00 triệu) (5,47% tổng); 4) M0029: 138.000.000 VND (≈ 138,00 triệu) (5,36% tổng); 5) M0003: 134.000.000 VND (≈ 134,00 triệu) (5,20% tổng).",
+   "so": [
+    [
+     5.0,
+     false
+    ],
+    [
+     29.0,
+     false
+    ],
+    [
+     497500000.0,
+     false
+    ],
+    [
+     19.31663754610755,
+     true
+    ],
+    [
+     168000000.0,
+     false
+    ],
+    [
+     6.523005241700641,
+     true
+    ],
+    [
+     141000000.0,
+     false
+    ],
+    [
+     5.474665113570181,
+     true
+    ],
+    [
+     138000000.0,
+     false
+    ],
+    [
+     5.358182877111241,
+     true
+    ],
+    [
+     134000000.0,
+     false
+    ],
+    [
+     5.20287322849932,
+     true
+    ]
+   ],
+   "huong": null
+  },
+  {
+   "id": "F010",
+   "nhom": "CO_CAU",
+   "noi_dung": "Biến động GIA_TRI_GD theo MA_DVCNT kỳ 2026-11 so với 2026-10: tăng nhiều nhất: M0099 +497.500.000 VND (≈ 497,50 triệu) (không so sánh được), từ 0 VND thành 497.500.000 VND (≈ 497,50 triệu); giảm nhiều nhất: M0011 -132.000.000 VND (≈ -132,00 triệu) (-75,43%), từ 175.000.000 VND (≈ 175,00 triệu) thành 43.000.000 VND (≈ 43,00 triệu).",
+   "so": [
+    [
+     497500000.0,
+     false
+    ],
+    [
+     0.0,
+     false
+    ],
+    [
+     497500000.0,
+     false
+    ],
+    [
+     -132000000.0,
+     false
+    ],
+    [
+     -75.42857142857143,
+     true
+    ],
+    [
+     175000000.0,
+     false
+    ],
+    [
+     43000000.0,
+     false
+    ]
+   ],
+   "huong": null
+  },
+  {
+   "id": "F011",
+   "nhom": "RUI_RO",
+   "noi_dung": "Quy tắc C01 [CAO] Cùng 1 thẻ từ 10 GD tại 1 ĐVCNT/kỳ (SO_GD >= 10 GD): 2/81 cặp thẻ-ĐVCNT vi phạm trong kỳ 2026-11 (2,47%).",
+   "so": [
+    [
+     10.0,
+     false
+    ],
+    [
+     2.0,
+     false
+    ],
+    [
+     81.0,
+     false
+    ],
+    [
+     2.4691358024691357,
+     true
+    ]
+   ],
+   "huong": null
+  },
+  {
+   "id": "F012",
+   "nhom": "RUI_RO",
+   "noi_dung": "C01 – cặp thẻ-ĐVCNT SO_THE=412345******7777 / MA_DVCNT=M0099 (TEN_DVCNT=CTY TNHH ABC, CHI_NHANH=HCM01): SO_GD kỳ 2026-11 = 25 GD (ngưỡng >= 10 GD); kỳ 2026-10 = không có dữ liệu; vi phạm 1/6 kỳ gần nhất.",
+   "so": [
+    [
+     25.0,
+     false
+    ],
+    [
+     10.0,
+     false
+    ],
+    [
+     1.0,
+     false
+    ],
+    [
+     6.0,
+     false
+    ]
+   ],
+   "huong": null
+  },
+  {
+   "id": "F013",
+   "nhom": "RUI_RO",
+   "noi_dung": "C01 – cặp thẻ-ĐVCNT SO_THE=412345******0003 / MA_DVCNT=M0005 (TEN_DVCNT=Cua hang M0005, CHI_NHANH=DN01): SO_GD kỳ 2026-11 = 11 GD (ngưỡng >= 10 GD); kỳ 2026-10 = không có dữ liệu; vi phạm 1/6 kỳ gần nhất.",
+   "so": [
+    [
+     11.0,
+     false
+    ],
+    [
+     10.0,
+     false
+    ],
+    [
+     1.0,
+     false
+    ],
+    [
+     6.0,
+     false
+    ]
+   ],
+   "huong": null
+  }
+ ]
+}
