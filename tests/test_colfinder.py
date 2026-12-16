@@ -60,3 +60,29 @@ def test_semtype():
     assert semtype("0901234567") == "dien_thoai" and semtype("412345******1234") == "so_the_che"
     assert semtype("001203004567") == "cccd" and semtype("FT1234567890") == "ma_gd_ft"
     assert column_type(["0901234567", "0912345678", "x"])[0] == "dien_thoai"
+
+
+def test_brd_to_analyst_end_to_end(tmp_path):
+    """BRD -> map -> khối config -> analyst chạy được trên dữ liệu có đúng các cột alias của SQL nháp."""
+    import random
+    import pandas as pd
+    from analyst.facts import build_facts
+    from colfinder.spec import build_spec
+    p = tmp_path / "c.sqlite"
+    cif = demo.build(p)
+    cols = catalog.load_all(catalog.connect(p))
+    fields = [{"ten": "Mã khách hàng", "vi_du": cif[0]}, {"ten": "Số tiền đề nghị", "vi_du": "10000000"},
+              {"ten": "Chi nhánh", "vi_du": "VN001"}, {"ten": "Ngày tạo"}]
+    out, tables = Matcher().map_brd(fields, cols)
+    spec = yaml.safe_load(build_spec("BC09", "Thử", fields, out).split("\n", 2)[2])["BC09"]
+    spec["ma"] = "BC09"
+    assert spec["ky"] == "NGAY_TAO" and spec["thuc_the"] == ["MA_KHACH_HANG"] and "CHI_NHANH" in spec["chieu"]
+    r = random.Random(1)
+    df = pd.DataFrame({"NGAY_TAO": [r.choice(["2026-10", "2026-11"]) for _ in range(50)],
+                       "MA_KHACH_HANG": [r.choice(cif) for _ in range(50)],
+                       "SO_TIEN_DE_NGHI": [r.randint(1, 9) * 1e6 for _ in range(50)],
+                       "CHI_NHANH": [r.choice(["VN001", "VN045"]) for _ in range(50)]})
+    for k in ("thong_tin",):
+        spec[k] = [c for c in spec[k] if c in df]
+    fb = build_facts(df, spec)
+    assert any("SO_TIEN_DE_NGHI" in f.noi_dung for f in fb.facts)

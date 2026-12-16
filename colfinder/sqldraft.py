@@ -23,7 +23,10 @@ def draft(out, tables, cols, know=None, min_score=3.0):
             continue
         o, t, c = x["ref"].split(".")
         flag = "" if x["score"] >= min_score else "TODO: độ tin cậy thấp, kiểm tra bằng probe; "
-        sel.append((f"{alias[(o, t)]}.{c} AS {alias_of(f)}", f"{flag}điểm {x['score']}"))
+        expr = f"{alias[(o, t)]}.{c}"
+        if "DATE" in (x["c"].get("dtype") or "").upper():  # ngày -> kỳ YYYY-MM để analyst so sánh kỳ
+            expr = f"TO_CHAR({expr}, 'YYYY-MM')"
+        sel.append((f"{expr} AS {alias_of(f)}", f"{flag}điểm {x['score']}"))
     body = [f"       {e}{',' if i < len(sel) - 1 else ''}  -- {cm}" for i, (e, cm) in enumerate(sel)]
     lines = ["SELECT", "\n".join(body), f"FROM {base[0]}.{base[1]} {alias[base]}"]
     for t in alias:

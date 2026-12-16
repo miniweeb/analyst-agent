@@ -100,3 +100,10 @@ Kỹ thuật thêm:
 - Web UI tab "Phân tích báo cáo": chọn 1 hoặc nhiều ảnh → bảng → FACTS/brief/prompt. Ảnh không có cột kỳ → tự gán `KY_HIEN_TAI`.
 - **Chứng minh tự kiểm end-to-end**: ảnh 2 trang → 20 dòng; OCR đọc sai 1 ô (81 → 1) → FACTS báo ngay "M0003: TY_LE_TU_CHOI=3,65 nhưng tính lại = 0,05 – kiểm tra lại". Lỗi OCR không lọt vào kết luận.
 - **Sửa lỗi**: nút đọc ảnh form (lượt 4) làm hỏng toàn bộ JS của trang (`'\n'` trong chuỗi Python). Đã sửa + thêm test `node --check` cho JS của trang. Ảnh: `docs_ui_ocr_bang.png`.
+
+### Lượt 9 – Nối colfinder → analyst
+- `python -m colfinder map brd.yaml --sql --spec BC09` (hoặc `anh form.png --sql --spec BC09`): ngoài SQL nháp, in **khối cấu hình `reports.yaml` nháp**.
+- Đoán vai trò từng trường từ kiểu cột + loại giá trị: ngày → kỳ (SQL nháp tự `TO_CHAR(...,'YYYY-MM')`); tiền → chỉ tiêu SUM; mã định danh → đối tượng cảnh báo + đếm số đối tượng; chi nhánh/MCC/trạng thái/người tạo → chiều phân rã; tên → thông tin kèm.
+- Ngưỡng cảnh báo để `TODO: team chốt`.
+- Test trọn vòng: BRD (4 trường) → map → config → analyst tạo FACTS trên dữ liệu có đúng cột alias của SQL nháp.
+- Quy trình mới cho BRD: **ảnh form → cột → SQL nháp + config → chạy SQL trong Toad → CSV → brief/ask có kiểm chứng**.

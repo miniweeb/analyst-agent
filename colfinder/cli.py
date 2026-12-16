@@ -39,6 +39,7 @@ def main(argv=None):
     p = sub.add_parser("map", help="Map cả BRD (file YAML danh sách trường)")
     p.add_argument("brd"), p.add_argument("--top", type=int, default=3)
     p.add_argument("--sql", action="store_true", help="In thêm SQL báo cáo nháp")
+    p.add_argument("--spec", metavar="MA_BC", help="In thêm khối cấu hình reports.yaml nháp cho analyst")
     p = sub.add_parser("anh", help="Đọc ảnh chụp form (OCR) rồi map luôn")
     p.add_argument("file"), p.add_argument("--top", type=int, default=3), p.add_argument("--sql", action="store_true")
     p = sub.add_parser("confirm", help="Lưu mapping đã xác nhận đúng (tool tự học)")
@@ -107,3 +108,6 @@ def main(argv=None):
             _show(out[f["ten"]]) if out[f["ten"]] else print("  Không có ứng viên -> dùng 'lineage' / 'changed'.")
         if a.sql:
             print("\n-- SQL NHÁP --\n" + sqldraft.draft(out, tables, cols, m.know))
+        if getattr(a, "spec", None):
+            from .spec import build_spec
+            print("\n" + build_spec(a.spec, f"Báo cáo {a.spec} (từ BRD)", fields, out))
