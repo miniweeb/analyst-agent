@@ -14,3 +14,8 @@
 - {dung: false, tl: "Doanh số kỳ 2026-11 đạt 124,13 tỷ [F005]", kieu: "số của kỳ khác"}
 - {dung: false, tl: "Tỷ lệ từ chối HN01 là 6,13% [F015]", kieu: "số của đối tượng khác"}
 - {dung: true,  tl: "Doanh số kỳ 2026-10 là 124,13 tỷ, kỳ 2026-11 còn 102,91 tỷ [F005]"}
+- {dung: true,  tl: "HN01 tỷ lệ từ chối 4,72%, còn HCM01 cao hơn ở mức 6,13% [F015]"}
+- {dung: true,  tl: "HCM01 tăng từ 4,94% (kỳ 2026-10) lên 6,13% [F015]"}
+- {dung: true,  tl: "Kỳ 2026-11 HN01 đạt 16,97 tỷ, HCM01 đạt 22,94 tỷ [F014, F008]"}
+- {dung: true,  tl: "HN01 kỳ 2026-10 tỷ lệ từ chối 5,12%, sang kỳ 2026-11 còn 4,72% [F015]"}
+- {dung: false, tl: "HN01 kỳ 2026-11 tỷ lệ từ chối 5,12% [F015]", kieu: "số kỳ trước gán kỳ này (trong ngoặc)"}

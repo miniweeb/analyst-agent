@@ -45,6 +45,8 @@ def _bind_error(t, line, cited):
                 if any(matches(t, v * ft["scale"], ft["pct"]) for v, _ in ft["cands"]):
                     seg = f.noi_dung.rfind(";", 0, ft["pos"]) + 1  # cùng đoạn (FACT ngăn kỳ/đối tượng bằng ';')
                     near = set(rx.findall(f.noi_dung, seg, ft["pos"]))
+                    if rx is KY_RE and near:  # kỳ: chỉ kỳ gần nhất mới là kỳ của số
+                        near = {_anchor(f.noi_dung[:ft["pos"]], ft["pos"], rx)}
                     if not near:
                         free = True  # số trong FACT không gắn chặt với kỳ/mã nào
                     seen |= near
