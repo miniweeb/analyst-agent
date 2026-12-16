@@ -2,6 +2,7 @@
 import re
 import unicodedata
 from difflib import SequenceMatcher
+from functools import lru_cache
 from pathlib import Path
 
 import yaml
@@ -9,6 +10,7 @@ import yaml
 HERE = Path(__file__).parent
 
 
+@lru_cache(maxsize=500_000)
 def strip_accents(s: str) -> str:
     s = unicodedata.normalize("NFD", s.replace("đ", "d").replace("Đ", "D"))
     return re.sub(r"[̀-ͯ]", "", s).lower().strip()
@@ -20,14 +22,16 @@ VN_ABBR = {"kh": "khach hang", "cn": "chi nhanh", "gd": "giao dich", "dvcnt": "d
            "nguoi": "nguoi", "tao": "tao", "gt": "giay to"}
 
 
+@lru_cache(maxsize=500_000)
 def vn_expand(alias: str) -> str:
     """'MA_KH' -> 'ma khach hang'; 'SoTienDeNghi' -> 'so tien de nghi'."""
     a = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", alias)
     return " ".join(VN_ABBR.get(t, t) for t in re.split(r"[_\s]+", strip_accents(a)) if t)
 
 
-def tokens(name: str) -> list:
-    return [t for t in re.split(r"[_\W\d]+", name.upper()) if t]
+@lru_cache(maxsize=500_000)
+def tokens(name: str) -> tuple:
+    return tuple(t for t in re.split(r"[_\W\d]+", name.upper()) if t)
 
 
 class Matcher:
@@ -55,6 +59,13 @@ class Matcher:
         return out, best
 
     def _expand(self, col):
+        if not hasattr(self, "_exp"):
+            self._exp = {}
+        if col not in self._exp:
+            self._exp[col] = self._expand_raw(col)
+        return self._exp[col]
+
+    def _expand_raw(self, col):
         return " ".join(self.abbrev.get(t, t.lower()) for t in tokens(col))
 
     def score(self, field: str, c: dict, example: str | None = None, learned=frozenset()):
@@ -225,7 +236,9 @@ def value_fit(example: str, c: dict):
     from .semtype import column_type, semtype
     st = semtype(ex)
     if st and ex not in samples:
-        ct, r = column_type(samples)
+        if "_ct" not in c:  # loại dữ liệu của cột: tính 1 lần, dùng cho mọi trường
+            c["_ct"] = column_type(samples)
+        ct, r = c["_ct"]
         if ct and ct != st:  # chỉ dùng để LOẠI: cùng loại thì không cộng (cột mồi cũng cùng loại)
             return -0.6, f"loại dữ liệu cột '{ct}' khác ví dụ '{st}'"
     if ex in samples:

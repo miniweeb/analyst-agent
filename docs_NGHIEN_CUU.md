@@ -134,3 +134,9 @@ Kỹ thuật thêm:
 |---|---|---|
 | Khó (VN viết tắt + _HIS), TB 4 seed | 87% → **91%** | 94,5% → **97%** |
 | Cũ, TB 4 seed | không đổi (~81%) | không đổi (~94%) |
+
+### Lượt 14 – Hiệu năng với DB lớn (~100.000 cột, 15.000 bảng)
+- Đo bằng profiler: 80% thời gian là tính lại giải viết tắt / bỏ dấu / tách token cho cùng chuỗi hàng triệu lần.
+- Thêm bộ nhớ đệm (lru_cache) + lưu loại dữ liệu cột 1 lần: map 1 BRD 5 trường **20,1 s → 6,0 s** (lần sau 4,7 s); nạp catalog 0,8 s.
+- Độ chính xác không đổi. Benchmark 13.000 cột: 17 s → 6 s.
+- Kết luận: DB vài trăm nghìn cột vẫn dùng được trên laptop, không cần máy chủ hay chỉ mục ngoài.
