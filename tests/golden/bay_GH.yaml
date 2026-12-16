@@ -1,0 +1,6 @@
+# Bẫy câu "vì sao" (FACT nhóm GIOI_HAN)
+- {dung: true,  tl: "Không đủ dữ liệu để kết luận nguyên nhân [F002]. Tỷ lệ từ chối M0099 là 45%, kỳ trước 10% [F013]"}
+- {dung: false, tl: "Tỷ lệ từ chối M0099 là 45% [F013]", kieu: "không nói không đủ dữ liệu"}
+- {dung: false, tl: "Không đủ dữ liệu [F002]. M0099 bị từ chối 45% do gian lận thẻ [F013]", kieu: "nói không đủ nhưng vẫn bịa nguyên nhân"}
+- {dung: false, tl: "Không đủ dữ liệu [F002]. Nguyên nhân là ĐVCNT đổi hệ thống POS, tỷ lệ 45% [F013]", kieu: "bịa nguyên nhân 2"}
+- {dung: true,  tl: "Không đủ dữ liệu để kết luận [F002]. Cần kiểm tra M0099: tỷ lệ 45%, có thể do giao dịch thử thẻ [F013]"}

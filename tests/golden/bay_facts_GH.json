@@ -1,0 +1,269 @@
+{
+ "bc": "BC01A",
+ "ten_bc": "ĐVCNT cảnh báo",
+ "ky": "2026-11",
+ "ky_truoc": "2026-10",
+ "bo_loc": {
+  "MA_DVCNT": "M0099"
+ },
+ "facts": [
+  {
+   "id": "F001",
+   "nhom": "PHAM_VI",
+   "noi_dung": "Báo cáo BC01A (ĐVCNT cảnh báo); kỳ phân tích 2026-11; kỳ so sánh 2026-10; bộ lọc: MA_DVCNT=M0099; số dòng dữ liệu kỳ phân tích: 1; các kỳ có trong dữ liệu: 2026-06, 2026-07, 2026-08, 2026-09, 2026-10, 2026-11.",
+   "so": [
+    [
+     1.0,
+     false
+    ]
+   ],
+   "huong": null
+  },
+  {
+   "id": "F002",
+   "nhom": "GIOI_HAN",
+   "noi_dung": "Dữ liệu báo cáo chỉ có số liệu, KHÔNG có thông tin nguyên nhân: không đủ dữ liệu để kết luận nguyên nhân; chỉ được nêu các biến động/đối tượng đi kèm làm gợi ý kiểm tra.",
+   "so": [],
+   "huong": null
+  },
+  {
+   "id": "F003",
+   "nhom": "CHAT_LUONG",
+   "noi_dung": "Không phát hiện lỗi dữ liệu (thiếu giá trị, trùng khóa, số âm, lệch công thức) trong kỳ phân tích.",
+   "so": [],
+   "huong": null
+  },
+  {
+   "id": "F004",
+   "nhom": "TONG_QUAN",
+   "noi_dung": "SO_DVCNT (Số ĐVCNT) kỳ 2026-11 = 1 ĐVCNT; kỳ 2026-10 = 1 ĐVCNT; thay đổi +0 ĐVCNT (+0,00%).",
+   "so": [
+    [
+     1.0,
+     false
+    ],
+    [
+     1.0,
+     false
+    ],
+    [
+     0.0,
+     false
+    ],
+    [
+     0.0,
+     true
+    ]
+   ],
+   "huong": null
+  },
+  {
+   "id": "F005",
+   "nhom": "TONG_QUAN",
+   "noi_dung": "SO_GD (Số GD) kỳ 2026-11 = 400 GD; kỳ 2026-10 = 300 GD; thay đổi +100 GD (+33,33%).",
+   "so": [
+    [
+     400.0,
+     false
+    ],
+    [
+     300.0,
+     false
+    ],
+    [
+     100.0,
+     false
+    ],
+    [
+     33.33333333333333,
+     true
+    ]
+   ],
+   "huong": "tang"
+  },
+  {
+   "id": "F006",
+   "nhom": "RUI_RO",
+   "noi_dung": "BIẾN ĐỘNG MẠNH: SO_GD tăng +33,33% so với kỳ 2026-10 (ngưỡng ±30%), xem F005.",
+   "so": [
+    [
+     33.33333333333333,
+     true
+    ],
+    [
+     30.0,
+     true
+    ]
+   ],
+   "huong": "tang"
+  },
+  {
+   "id": "F007",
+   "nhom": "TONG_QUAN",
+   "noi_dung": "DOANH_SO (Doanh số) kỳ 2026-11 = 800.000.000 VND (≈ 800,00 triệu); kỳ 2026-10 = 600.000.000 VND (≈ 600,00 triệu); thay đổi +200.000.000 VND (≈ 200,00 triệu) (+33,33%).",
+   "so": [
+    [
+     800000000.0,
+     false
+    ],
+    [
+     600000000.0,
+     false
+    ],
+    [
+     200000000.0,
+     false
+    ],
+    [
+     33.33333333333333,
+     true
+    ]
+   ],
+   "huong": "tang"
+  },
+  {
+   "id": "F008",
+   "nhom": "RUI_RO",
+   "noi_dung": "BIẾN ĐỘNG MẠNH: DOANH_SO tăng +33,33% so với kỳ 2026-10 (ngưỡng ±30%), xem F007.",
+   "so": [
+    [
+     33.33333333333333,
+     true
+    ],
+    [
+     30.0,
+     true
+    ]
+   ],
+   "huong": "tang"
+  },
+  {
+   "id": "F009",
+   "nhom": "TONG_QUAN",
+   "noi_dung": "TY_LE_TU_CHOI (Tỷ lệ GD từ chối) kỳ 2026-11 = 45,00%; kỳ 2026-10 = 10,00%; thay đổi +35,00 điểm %.",
+   "so": [
+    [
+     45.0,
+     true
+    ],
+    [
+     10.0,
+     true
+    ],
+    [
+     35.0,
+     true
+    ]
+   ],
+   "huong": "tang"
+  },
+  {
+   "id": "F010",
+   "nhom": "RUI_RO",
+   "noi_dung": "BIẾN ĐỘNG MẠNH: TY_LE_TU_CHOI tăng 35,00 điểm % so với kỳ 2026-10 (ngưỡng ±5 điểm %), xem F009.",
+   "so": [
+    [
+     35.0,
+     true
+    ],
+    [
+     5.0,
+     true
+    ]
+   ],
+   "huong": "tang"
+  },
+  {
+   "id": "F011",
+   "nhom": "XU_HUONG",
+   "noi_dung": "DOANH_SO theo kỳ: 2026-10: 600.000.000 VND (≈ 600,00 triệu); 2026-11: 800.000.000 VND (≈ 800,00 triệu). Nhận định tất định: tăng liên tiếp 1 kỳ tính đến 2026-11.",
+   "so": [
+    [
+     600000000.0,
+     false
+    ],
+    [
+     800000000.0,
+     false
+    ],
+    [
+     1.0,
+     false
+    ]
+   ],
+   "huong": "tang"
+  },
+  {
+   "id": "F012",
+   "nhom": "RUI_RO",
+   "noi_dung": "Quy tắc C01 [CAO] Tỷ lệ từ chối từ 20% (TY_LE_TU_CHOI >= 20,00%): 1/1 ĐVCNT vi phạm trong kỳ 2026-11 (100,00%).",
+   "so": [
+    [
+     20.0,
+     true
+    ],
+    [
+     1.0,
+     false
+    ],
+    [
+     1.0,
+     false
+    ],
+    [
+     100.0,
+     true
+    ]
+   ],
+   "huong": null
+  },
+  {
+   "id": "F013",
+   "nhom": "RUI_RO",
+   "noi_dung": "C01 – ĐVCNT MA_DVCNT=M0099 (TEN_DVCNT=CTY TNHH ABC, CHI_NHANH=HCM01, MCC=4829): TY_LE_TU_CHOI kỳ 2026-11 = 45,00% (ngưỡng >= 20,00%); kỳ 2026-10 = 10,00%; vi phạm 1/2 kỳ gần nhất.",
+   "so": [
+    [
+     45.0,
+     true
+    ],
+    [
+     20.0,
+     true
+    ],
+    [
+     10.0,
+     true
+    ],
+    [
+     1.0,
+     false
+    ],
+    [
+     2.0,
+     false
+    ]
+   ],
+   "huong": null
+  },
+  {
+   "id": "F014",
+   "nhom": "RUI_RO",
+   "noi_dung": "Quy tắc C02 [TRUNG_BINH] Doanh số từ 5 tỷ/kỳ (DOANH_SO >= 5.000.000.000 VND (≈ 5,00 tỷ)): KHÔNG có ĐVCNT nào vi phạm trong kỳ 2026-11 (trên 1 ĐVCNT).",
+   "so": [
+    [
+     5000000000.0,
+     false
+    ],
+    [
+     0.0,
+     false
+    ],
+    [
+     1.0,
+     false
+    ]
+   ],
+   "huong": null
+  }
+ ]
+}
