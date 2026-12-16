@@ -140,3 +140,5 @@ Kỹ thuật thêm:
 - Thêm bộ nhớ đệm (lru_cache) + lưu loại dữ liệu cột 1 lần: map 1 BRD 5 trường **20,1 s → 6,0 s** (lần sau 4,7 s); nạp catalog 0,8 s.
 - Độ chính xác không đổi. Benchmark 13.000 cột: 17 s → 6 s.
 - Kết luận: DB vài trăm nghìn cột vẫn dùng được trên laptop, không cần máy chủ hay chỉ mục ngoài.
+
+- Lượt 15: web UI thêm nút "Tải .sql" cho SQL nháp. 43 test pass.

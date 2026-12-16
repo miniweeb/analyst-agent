@@ -73,10 +73,11 @@ async function doMap(){
    '</span><span class="why">'+x.why.map(esc).join(' · ')+'</span> <button onclick="conf(\\''+esc(f.ten)+'\\',\\''+x.ref+'\\')">Đúng</button>'+
    (f.vi_du?' <button onclick="probe(\\''+esc(f.ten)+'\\',\\''+esc(f.vi_du)+'\\')">SQL kiểm</button>':'')+'</div>'}
   h+='</div>'}
- h+='<div class="card"><b>SQL nháp</b><pre>'+esc(r.sql)+'</pre></div><pre id="probe"></pre>';$('mapout').innerHTML=h}
+ window._sql=r.sql;h+='<div class="card"><b>SQL nháp</b> <button onclick="dl(window._sql,\\'brd_nhap.sql\\')">Tải .sql</button><pre>'+esc(r.sql)+'</pre></div><pre id="probe"></pre>';$('mapout').innerHTML=h}
 async function doOcr(){const f=$('img').files[0];if(!f)return;const b64=await new Promise(r=>{const fr=new FileReader();
  fr.onload=()=>r(fr.result.split(',')[1]);fr.readAsDataURL(f)});const r=await api('/api/ocr',{b64});
  if(r.error)return alert(r.error);$('brd').value=r.fields.map(x=>x.ten+(x.vi_du?' | '+x.vi_du:'')).join('\\n');doMap()}
+function dl(t,n){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/plain'}));a.download=n;a.click()}
 async function conf(t,ref){const r=await api('/api/confirm',{ten:t,ref});alert(r.msg)}
 async function probe(t,v){const r=await api('/api/probe',{ten:t,vi_du:v});$('probe').textContent=r.sql;$('probe').scrollIntoView()}
 let CSV=null;
