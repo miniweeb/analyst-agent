@@ -80,3 +80,9 @@ tests/        test tự động + golden (câu hỏi chuẩn)
 | 1 | Công ty, **không AI**: colfinder (chỉ đọc dictionary), brief tự động, OCR | IT duyệt Python + Tesseract |
 | 2 | Copilot Chat: chỉ gửi file prompt đã tổng hợp, verify mọi câu trả lời | duyệt chính sách dữ liệu |
 | 3 | LLM nội bộ/được duyệt qua API (`--ai`), embedding cho colfinder | có endpoint được duyệt |
+
+## Kiểm chứng câu trả lời AI (web UI)
+
+Dòng sai được tô đỏ, kèm số đúng gần nhất trong FACT:
+
+![Kiểm chứng](docs_ui_kiem_chung.png)

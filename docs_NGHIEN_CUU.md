@@ -173,3 +173,4 @@ Kỹ thuật thêm:
 - Lượt 44: brief 10 dòng đúng (tiêu đề, nhiều FACT, nhiều kỳ/chi nhánh) → PASS, không báo nhầm. Bẫy 53/53.
 - Lượt 45: verify gợi ý số đúng gần nhất trong FACT khi bắt số bịa ("125% → gần nhất 115,00% [F010]"). 108 test.
 - Lượt 46: web UI tô đỏ dòng lỗi trong câu trả lời khi kiểm chứng (Playwright: câu bịa có <mark>). 108 test.
+- Lượt 47: ảnh docs_ui_kiem_chung.png (tô đỏ + gợi ý số đúng) vào README.
