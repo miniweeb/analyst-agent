@@ -71,3 +71,11 @@ Thử nghiệm: `colfinder/semtype.py` nhận diện loại giá trị VN (đi�
 - Cộng điểm khi CÙNG loại → **giảm** độ chính xác (top-3 94% → 91%): cột mồi nhử cũng cùng loại.
 - Chỉ **trừ điểm khi KHÁC loại** → giữ nguyên độ chính xác, thêm lý do loại trừ rõ ràng cho người dùng. Giữ cách này.
 - Bài học: tín hiệu "giống" chỉ tốt khi hiếm; tín hiệu "khác" an toàn để loại trừ.
+
+### Lượt 6 – Ảnh chụp bảng kết quả (Simple không export) → CSV
+- `python -m analyst ocr anh.png -o ket_qua.csv [--cot COT1,COT2,...]` rồi `brief --file ket_qua.csv`.
+- Cách làm: OpenCV dò đường kẻ ô → cắt từng ô → Tesseract đọc từng ô (psm 7). Đọc cả bảng một lần (v0) cho ra **rác hoàn toàn** vì đường kẻ.
+- Kết quả trên ảnh giả 15 dòng × 8 cột (mã, tên, số nguyên, số tiền có dấu phẩy, tỷ lệ thập phân): **120/120 ô đúng**, ~15 giây.
+- Tự sửa lỗi OCR: băng tiêu đề màu bị nhận thành dòng → tự tìm dòng tiêu đề thật; `HCM0I1` → `HCM01`, `M00O7` → `M0007`; cột ≥80% là số tự ép kiểu, ô không ra số bị đánh dấu "SOÁT LẠI".
+- Lớp kiểm chứng thứ 2 đã có sẵn ở analyst: `cong_thuc_dong` (tính lại tỷ lệ từ tử/mẫu) và `--doi-chieu` (tổng trên màn hình) → **OCR đọc sai 1 số sẽ bị phát hiện**.
+- Giới hạn: bảng không kẻ ô, bảng dài phải cuộn (chụp nhiều ảnh rồi ghép) – chưa làm.

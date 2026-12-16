@@ -77,6 +77,16 @@ def cmd_verify(a):
     sys.exit(0 if res["ok"] else 1)
 
 
+def cmd_ocr(a):
+    from colfinder.ocr_table import read_table, to_frame
+    df, issues = to_frame(read_table(a.anh), columns=a.cot.split(",") if a.cot else None)
+    df.to_csv(a.out_csv, index=False, encoding="utf-8-sig")
+    print(f"Đọc {len(df)} dòng x {len(df.columns)} cột -> {a.out_csv}")
+    for r, c, v in issues:
+        print(f"  [SOÁT LẠI] dòng {r}, cột {c}: '{v}' không đọc được thành số")
+    print("Tự kiểm tiếp: chạy brief --file với báo cáo có cong_thuc_dong / --doi-chieu tổng trên màn hình.")
+
+
 def cmd_eval(a):
     cases = yaml.safe_load(open(a.cases, encoding="utf-8"))
     out = Path(a.out) / "eval"
@@ -138,6 +148,10 @@ def main(argv=None):
     p.add_argument("--answer", required=True)
     p.add_argument("--cau-hoi")
     p.set_defaults(fn=cmd_verify)
+    p = sub.add_parser("ocr", help="Ảnh chụp bảng kết quả (Simple) -> CSV, rồi dùng --file cho brief/ask")
+    p.add_argument("anh"), p.add_argument("-o", "--out-csv", required=True)
+    p.add_argument("--cot", help="Tên cột biết trước, phân cách bằng dấu phẩy (theo SQL gốc)")
+    p.set_defaults(fn=cmd_ocr)
     p = sub.add_parser("eval", help="Chạy bộ test chuẩn, yêu cầu 100% PASS")
     p.add_argument("--cases", default=str(ROOT / "tests/golden/cases.yaml"))
     p.add_argument("--mode", choices=["tudong", "copilot", "ai"], default="tudong",
