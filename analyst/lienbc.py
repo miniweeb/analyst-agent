@@ -1,0 +1,25 @@
+"""FACT liên báo cáo: gộp BC01 (KH hit rule) + BC01A (ĐVCNT cảnh báo) theo chi nhánh, kỳ mới nhất."""
+import pandas as pd
+
+
+def chi_nhanh_nong(bc01: pd.DataFrame, bc01a: pd.DataFrame, ky=None, top=5):
+    ky = ky or max(bc01["KY"].max(), bc01a["KY"].max())
+    a = bc01[bc01["KY"] == ky].groupby("CHI_NHANH").agg(SO_KH_HIT=("MA_KH", "nunique"), SO_LAN_HIT=("SO_LAN_HIT", "sum"))
+    b = bc01a[bc01a["KY"] == ky].groupby("CHI_NHANH").agg(SO_DVCNT=("MA_DVCNT", "nunique"),
+                                                          GD=("SO_GD", "sum"), TU_CHOI=("SO_GD_TU_CHOI", "sum"))
+    df = a.join(b, how="outer").fillna(0)
+    df["TY_LE_TU_CHOI"] = (df["TU_CHOI"] / df["GD"].where(df["GD"] > 0) * 100).round(2)
+    # xếp hạng gộp: tổng thứ hạng của 2 báo cáo (nhỏ = nóng)
+    df["DIEM"] = df["SO_KH_HIT"].rank(ascending=False) + df["SO_DVCNT"].rank(ascending=False)
+    df = df.sort_values("DIEM").head(top)
+    facts = [f"[L{i+1:02d}] Kỳ {ky}, chi nhánh {cn}: {int(r.SO_KH_HIT)} KH hit rule (BC01), "
+             f"{int(r.SO_DVCNT)} ĐVCNT cảnh báo (BC01A), tỷ lệ GD từ chối {r.TY_LE_TU_CHOI}%"
+             for i, (cn, r) in enumerate(df.iterrows())]
+    return df, facts
+
+
+if __name__ == "__main__":
+    import sys
+    d = sys.argv[1] if len(sys.argv) > 1 else "data/sample"
+    _, f = chi_nhanh_nong(pd.read_csv(f"{d}/BC01.csv", encoding="utf-8-sig"), pd.read_csv(f"{d}/BC01A.csv", encoding="utf-8-sig"))
+    print("\n".join(f))
