@@ -79,3 +79,14 @@ def test_trap_question_requires_limit_statement():
     f = build_facts(load(spec), spec, {"MA_DVCNT": "M0099"}, cau_hoi=q)
     assert not verify("- Do khách hàng nhập sai PIN.", f, q)["ok"]
     assert verify("- Không đủ dữ liệu để kết luận nguyên nhân [F002]", f, q)["ok"]
+
+
+def test_sai_ma_doi_tuong():
+    from analyst.facts import FactBook
+    from analyst.verify import verify
+    fb = FactBook("X", "X", "K", None, {})
+    fb.add("RUI_RO", "Thẻ 7777 tại M0099: 25 GD", [(25, False)])
+    fb.add("RUI_RO", "M0007 sai công thức", [])
+    assert verify("Thẻ 7777 có 25 GD tại M0099 [F001]", fb)["ok"]
+    r = verify("Thẻ 7777 có 25 GD tại M0007 [F001]", fb)
+    assert not r["ok"] and "F002" in r["errors"][0][2]

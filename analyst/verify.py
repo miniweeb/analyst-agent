@@ -16,6 +16,9 @@ def _allowed(fact):
     return vals
 
 
+CODE_RE = re.compile(r"\b[A-Z]{1,5}\d{2,}[A-Z0-9]*\b")
+
+
 def verify(answer: str, fb: FactBook, question: str = "") -> dict:
     facts = fb.by_id()
     q_nums = extract_numbers(question)
@@ -44,6 +47,13 @@ def verify(answer: str, fb: FactBook, question: str = "") -> dict:
                 errors.append((ln, line, f"Số '{t['raw']}' đúng với {', '.join(src[:3])} nhưng dòng này không trích dẫn đúng FACT đó"))
             else:
                 errors.append((ln, line, f"Số '{t['raw']}' KHÔNG có trong dữ liệu (nghi bịa / tự tính)"))
+        if cited:  # mã đối tượng (KH/ĐVCNT/chi nhánh/rule) phải có trong FACT trích dẫn hoặc câu hỏi
+            txt = " ".join(f.noi_dung for f in cited) + " " + question
+            for code in set(CODE_RE.findall(CITE_RE.sub("", line))):
+                if code not in txt:
+                    src = [f.id for f in fb.facts if code in f.noi_dung]
+                    errors.append((ln, line, f"Mã '{code}' không có trong FACT trích dẫn"
+                                   + (f" (có ở {', '.join(src[:3])})" if src else " (không có trong FACTS của trang này)")))
         dirs = {f.huong for f in cited if f.huong}
         if len(dirs) == 1:
             d = dirs.pop()
