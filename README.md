@@ -47,6 +47,7 @@ python -m colfinder joins FRM_REQ_HDR                  # gợi ý khóa JOIN
 python -m analyst ocr anh1.png anh2.png -o kq.csv      # ảnh màn hình Simple (cuộn nhiều ảnh) -> CSV
 python -m analyst brief --bc BC01A --file kq.csv [--doi-chieu DOANH_SO=...]
 python -m analyst ask --bc BC01A "ĐVCNT M0099 có rủi ro gì?"
+python -m analyst lienbc [--dir data/that --top 5]   # chi nhánh nóng: BC01 + BC01A cùng chi nhánh
 python -m analyst verify --facts out/..._facts.json --answer tra_loi.md
 python -m analyst eval                                 # bộ test chuẩn, phải 100%
 ```
