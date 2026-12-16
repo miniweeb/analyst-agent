@@ -1,0 +1,111 @@
+# TỪ ĐIỂN CHỈ TIÊU + NGƯỠNG CẢNH BÁO cho từng báo cáo.
+# Đây là nơi duy nhất mô tả nghiệp vụ. Code không hard-code báo cáo nào.
+# Map 1-1 từ file mapping (sheet MAP -> cot/alias, sheet TU_DIEN -> chi_tieu).
+# !!! Ngưỡng hiện tại là GIẢ ĐỊNH, team cần chốt lại. !!!
+#
+# Trường:
+#   file_mau        : file dữ liệu mặc định (dữ liệu giả lập)
+#   alias           : đổi tên cột từ file export (Power BI / Toad) -> tên chuẩn
+#   ky              : cột kỳ báo cáo (dạng YYYY-MM)
+#   thuc_the        : khóa đối tượng để xét cảnh báo (KH, ĐVCNT, cặp thẻ-ĐVCNT...)
+#   thong_tin       : cột mô tả kèm theo đối tượng
+#   chieu           : các chiều để phân rã / lọc (chi nhánh, rule, MCC...)
+#   chi_tieu        : agg = sum | count | nunique | max | ratio (ratio = tu/mau*100, tính trên tổng, KHÔNG trung bình tỷ lệ)
+#   chi_tieu_chinh  : chỉ tiêu dùng để xếp hạng / xu hướng
+#   canh_bao        : quy tắc cảnh báo theo đối tượng (tính trong kỳ)
+#   bien_dong_nguong: % thay đổi so với kỳ trước coi là biến động mạnh (mặc định 30)
+#   bien_dong_diem_pct: với chỉ tiêu tỷ lệ (%), thay đổi bao nhiêu điểm % là mạnh (mặc định 5)
+#   kiem_tra        : tự kiểm dữ liệu (null, trùng khóa, số âm, công thức dòng)
+
+BC01:
+  ten: "Khách hàng hit rule"
+  file_mau: data/sample/BC01.csv
+  ky: KY
+  thuc_the: [MA_KH]
+  ten_thuc_the: "KH"
+  thong_tin: [TEN_KH, CHI_NHANH]
+  chieu: [CHI_NHANH, MA_RULE]
+  chi_tieu:
+    SO_KH:       {ten: "Số KH hit rule", agg: nunique, cot: MA_KH, don_vi: "KH", cong_thuc: "COUNT(DISTINCT MA_KH)"}
+    SO_LAN_HIT:  {ten: "Số lần hit rule", agg: sum, cot: SO_LAN_HIT, don_vi: "lần", cong_thuc: "SUM(SO_LAN_HIT)"}
+    SO_GD:       {ten: "Số GD liên quan", agg: sum, cot: SO_GD, don_vi: "GD", cong_thuc: "SUM(SO_GD)"}
+    GIA_TRI_GD:  {ten: "Giá trị GD liên quan", agg: sum, cot: GIA_TRI_GD, don_vi: "VND", cong_thuc: "SUM(GIA_TRI_GD)"}
+  chi_tieu_chinh: SO_LAN_HIT
+  canh_bao:
+    - {ma: C01, chi_tieu: SO_LAN_HIT, op: ">=", nguong: 10, muc: CAO, mo_ta: "KH hit rule từ 10 lần/kỳ"}
+  bien_dong_nguong: 30
+  kiem_tra:
+    bat_buoc: [KY, CHI_NHANH, MA_KH, MA_RULE]
+    khoa_duy_nhat: [KY, MA_KH, MA_RULE]
+    khong_am: [SO_LAN_HIT, SO_GD, GIA_TRI_GD]
+
+BC01A:
+  ten: "ĐVCNT cảnh báo"
+  file_mau: data/sample/BC01A.csv
+  ky: KY
+  thuc_the: [MA_DVCNT]
+  ten_thuc_the: "ĐVCNT"
+  thong_tin: [TEN_DVCNT, CHI_NHANH, MCC]
+  chieu: [CHI_NHANH, MCC]
+  chi_tieu:
+    SO_DVCNT:       {ten: "Số ĐVCNT", agg: nunique, cot: MA_DVCNT, don_vi: "ĐVCNT", cong_thuc: "COUNT(DISTINCT MA_DVCNT)"}
+    SO_GD:          {ten: "Số GD", agg: sum, cot: SO_GD, don_vi: "GD", cong_thuc: "SUM(SO_GD)"}
+    DOANH_SO:       {ten: "Doanh số", agg: sum, cot: DOANH_SO, don_vi: "VND", cong_thuc: "SUM(DOANH_SO)"}
+    TY_LE_TU_CHOI:  {ten: "Tỷ lệ GD từ chối", agg: ratio, tu: SO_GD_TU_CHOI, mau: SO_GD, don_vi: "%", cong_thuc: "SUM(SO_GD_TU_CHOI)/SUM(SO_GD)*100"}
+  chi_tieu_chinh: DOANH_SO
+  canh_bao:
+    - {ma: C01, chi_tieu: TY_LE_TU_CHOI, op: ">=", nguong: 20, muc: CAO, mo_ta: "Tỷ lệ từ chối từ 20%"}
+    - {ma: C02, chi_tieu: DOANH_SO, op: ">=", nguong: 5000000000, muc: TRUNG_BINH, mo_ta: "Doanh số từ 5 tỷ/kỳ"}
+  bien_dong_nguong: 30
+  kiem_tra:
+    bat_buoc: [KY, CHI_NHANH, MA_DVCNT]
+    khoa_duy_nhat: [KY, MA_DVCNT]
+    khong_am: [SO_GD, SO_GD_TU_CHOI, DOANH_SO]
+    cong_thuc_dong:
+      - {cot: TY_LE_TU_CHOI, tu: SO_GD_TU_CHOI, mau: SO_GD, sai_so: 0.01}
+
+BC02A:
+  ten: "Giao dịch tập trung (cùng thẻ - cùng ĐVCNT)"
+  file_mau: data/sample/BC02A.csv
+  ky: KY
+  thuc_the: [SO_THE, MA_DVCNT]
+  ten_thuc_the: "cặp thẻ-ĐVCNT"
+  thong_tin: [TEN_DVCNT, CHI_NHANH]
+  chieu: [CHI_NHANH, MA_DVCNT]
+  chi_tieu:
+    SO_CAP:      {ten: "Số cặp thẻ-ĐVCNT", agg: count, don_vi: "cặp", cong_thuc: "COUNT(*)"}
+    SO_GD:       {ten: "Số GD", agg: sum, cot: SO_GD, don_vi: "GD", cong_thuc: "SUM(SO_GD)"}
+    GIA_TRI_GD:  {ten: "Giá trị GD", agg: sum, cot: GIA_TRI_GD, don_vi: "VND", cong_thuc: "SUM(GIA_TRI_GD)"}
+  chi_tieu_chinh: GIA_TRI_GD
+  canh_bao:
+    - {ma: C01, chi_tieu: SO_GD, op: ">=", nguong: 10, muc: CAO, mo_ta: "Cùng 1 thẻ từ 10 GD tại 1 ĐVCNT/kỳ"}
+  bien_dong_nguong: 30
+  kiem_tra:
+    bat_buoc: [KY, SO_THE, MA_DVCNT]
+    khoa_duy_nhat: [KY, SO_THE, MA_DVCNT]
+    khong_am: [SO_GD, GIA_TRI_GD]
+
+BC02:
+  ten: "Tỷ lệ dư nợ / hạn mức"
+  file_mau: data/sample/BC02.csv
+  ky: KY
+  thuc_the: [MA_KH]
+  ten_thuc_the: "KH"
+  thong_tin: [TEN_KH, CHI_NHANH, LOAI_THE]
+  chieu: [CHI_NHANH, LOAI_THE]
+  chi_tieu:
+    SO_KH:         {ten: "Số KH", agg: nunique, cot: MA_KH, don_vi: "KH", cong_thuc: "COUNT(DISTINCT MA_KH)"}
+    HAN_MUC:       {ten: "Tổng hạn mức", agg: sum, cot: HAN_MUC, don_vi: "VND", cong_thuc: "SUM(HAN_MUC)"}
+    DU_NO:         {ten: "Tổng dư nợ", agg: sum, cot: DU_NO, don_vi: "VND", cong_thuc: "SUM(DU_NO)"}
+    TY_LE_DN_HM:   {ten: "Tỷ lệ dư nợ/hạn mức", agg: ratio, tu: DU_NO, mau: HAN_MUC, don_vi: "%", cong_thuc: "SUM(DU_NO)/SUM(HAN_MUC)*100"}
+  chi_tieu_chinh: DU_NO
+  canh_bao:
+    - {ma: C01, chi_tieu: TY_LE_DN_HM, op: ">", nguong: 100, muc: RAT_CAO, mo_ta: "Dư nợ vượt hạn mức"}
+    - {ma: C02, chi_tieu: TY_LE_DN_HM, op: ">=", nguong: 90, muc: CAO, mo_ta: "Dư nợ từ 90% hạn mức"}
+  bien_dong_nguong: 30
+  kiem_tra:
+    bat_buoc: [KY, CHI_NHANH, MA_KH]
+    khoa_duy_nhat: [KY, MA_KH]
+    khong_am: [HAN_MUC, DU_NO]
+    cong_thuc_dong:
+      - {cot: TY_LE_DN_HM, tu: DU_NO, mau: HAN_MUC, sai_so: 0.01}

@@ -1,0 +1,5 @@
+- ĐVCNT M0099 (CTY TNHH ABC, HCM01) đang ở mức rủi ro CAO: tỷ lệ từ chối kỳ 2026-11 là 45%, vượt ngưỡng 20% [F012]
+- Tỷ lệ từ chối tăng 35 điểm % so với kỳ trước (10%) [F009, F008]
+- Chưa phải tái diễn: mới vi phạm 1/2 kỳ có dữ liệu [F012]
+- Doanh số cũng tăng 33,33%, lên 800 triệu [F007, F006]
+- Đề xuất: rà soát nguyên nhân từ chối và các thẻ giao dịch tại M0099 [F012]

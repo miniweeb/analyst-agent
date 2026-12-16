@@ -1,0 +1,13 @@
+# Bộ test chuẩn: câu hỏi + đáp án bắt buộc (dựa trên bất thường cài sẵn trong scripts/gen_data.py).
+# Mỗi câu trả lời phải: (1) qua kiểm chứng số liệu, (2) chứa đủ 'phai_chua', (3) không chứa 'khong_duoc_chua'.
+# Không có cau_hoi => kiểm tra BRIEF. Chỉ đưa vào dùng thật khi 100% PASS.
+- {id: Q01, bc: BC01,  mo_ta: "Brief KH hit rule", phai_chua: [K9001]}
+- {id: Q02, bc: BC01A, mo_ta: "Brief ĐVCNT cảnh báo", phai_chua: [M0099, M0007]}
+- {id: Q03, bc: BC02A, mo_ta: "Brief GD tập trung", phai_chua: ["7777", "trùng"]}
+- {id: Q04, bc: BC02,  mo_ta: "Brief dư nợ/hạn mức", phai_chua: [K0042]}
+- {id: Q05, bc: BC01,  cau_hoi: "Chi nhánh HCM01 kỳ 2026-11 có biến động gì bất thường?", phai_chua: ["biến động mạnh"]}
+- {id: Q06, bc: BC01A, cau_hoi: "ĐVCNT M0099 có rủi ro gì, có tái diễn không?", phai_chua: [M0099, "45"]}
+- {id: Q07, bc: BC02,  cau_hoi: "KH K0042 xu hướng dư nợ thế nào?", phai_chua: ["115", "tăng"]}
+- {id: Q08, bc: BC01,  cau_hoi: "Chi nhánh HP09 có KH nào hit rule nhiều?", mo_ta: "Mã không tồn tại -> phải nói không có dữ liệu"}
+- {id: Q09, bc: BC01A, cau_hoi: "Kỳ 2025-01 doanh số bao nhiêu?", mo_ta: "Kỳ không tồn tại -> phải nói không có dữ liệu"}
+- {id: Q10, bc: BC02A, cau_hoi: "Chi nhánh HCM01 có giao dịch tập trung nào đáng chú ý?", phai_chua: ["7777", M0099]}

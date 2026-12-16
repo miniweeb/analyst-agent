@@ -1,0 +1,72 @@
+"""Tự kiểm chứng câu trả lời của AI: mọi con số phải truy được về FACT được trích dẫn."""
+import re
+
+from .facts import FactBook
+from .numfmt import extract_numbers, matches
+
+CITE_RE = re.compile(r"\[(F\d+(?:\s*,\s*F\d+)*)\]")
+UP = re.compile(r"\b(tăng|đi lên|cao hơn)\b", re.I)
+DOWN = re.compile(r"\b(giảm|đi xuống|thấp hơn)\b", re.I)
+
+
+def _allowed(fact):
+    vals = [(v, p) for v, p in fact.so]
+    for t in extract_numbers(fact.noi_dung):
+        vals += [(v * t["scale"], t["pct"]) for v, _ in t["cands"]]
+    return vals
+
+
+def verify(answer: str, fb: FactBook, question: str = "") -> dict:
+    facts = fb.by_id()
+    q_nums = extract_numbers(question)
+    errors, warnings, n_nums, n_claims = [], [], 0, 0
+
+    for ln, line in enumerate(answer.splitlines(), 1):
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        cites = [c.strip() for g in CITE_RE.findall(line) for c in g.split(",")]
+        bad = [c for c in cites if c not in facts]
+        for c in bad:
+            errors.append((ln, line, f"Trích dẫn {c} không tồn tại"))
+        cited = [facts[c] for c in cites if c in facts]
+        nums = extract_numbers(line)
+        if nums or cited:
+            n_claims += 1
+        for t in nums:
+            n_nums += 1
+            if any(abs(qv * qt["scale"] - v * t["scale"]) < 1e-9          # số có sẵn trong câu hỏi
+                   for qt in q_nums for qv, _ in qt["cands"] for v, _ in t["cands"]):
+                continue
+            if any(matches(t, v, p) for f in cited for v, p in _allowed(f)):
+                continue
+            src = [f.id for f in fb.facts if any(matches(t, v, p) for v, p in _allowed(f))]
+            if src:
+                errors.append((ln, line, f"Số '{t['raw']}' đúng với {', '.join(src[:3])} nhưng dòng này không trích dẫn đúng FACT đó"))
+            else:
+                errors.append((ln, line, f"Số '{t['raw']}' KHÔNG có trong dữ liệu (nghi bịa / tự tính)"))
+        dirs = {f.huong for f in cited if f.huong}
+        if len(dirs) == 1:
+            d = dirs.pop()
+            if d == "giam" and UP.search(line) and not DOWN.search(line):
+                errors.append((ln, line, "Nói 'tăng' nhưng FACT trích dẫn là giảm"))
+            if d == "tang" and DOWN.search(line) and not UP.search(line):
+                errors.append((ln, line, "Nói 'giảm' nhưng FACT trích dẫn là tăng"))
+        if not cites and not nums and len(line.split()) > 12 and not re.search(r"không có dữ liệu|không đủ", line, re.I):
+            warnings.append((ln, line, "Nhận xét dài không có trích dẫn FACT"))
+
+    no_data = [f for f in fb.facts if f.nhom == "KHONG_CO_DU_LIEU"]
+    if no_data and not re.search(r"không có (trong )?dữ liệu|không có dữ liệu", answer, re.I):
+        errors.append((0, "", f"Dữ liệu không có ({no_data[0].id}) nhưng câu trả lời không nói rõ 'không có dữ liệu'"))
+
+    return {"ok": not errors, "errors": errors, "warnings": warnings, "so_con_so": n_nums, "so_nhan_xet": n_claims}
+
+
+def report(res: dict) -> str:
+    head = "PASS" if res["ok"] else "FAIL"
+    out = [f"KIỂM CHỨNG: {head} – {res['so_con_so']} con số / {res['so_nhan_xet']} nhận xét được kiểm tra, "
+           f"{len(res['errors'])} lỗi, {len(res['warnings'])} cảnh báo"]
+    for ln, line, msg in res["errors"]:
+        out.append(f"  [LỖI] dòng {ln}: {msg}" + (f"\n        > {line.strip()[:160]}" if line else ""))
+    for ln, line, msg in res["warnings"]:
+        out.append(f"  [CẢNH BÁO] dòng {ln}: {msg}\n        > {line.strip()[:160]}")
+    return "\n".join(out)

@@ -1,0 +1,5 @@
+- ĐVCNT M0099 có tỷ lệ từ chối 45%, gấp 2,25 lần ngưỡng [F012]
+- Tỷ lệ từ chối giảm mạnh so với kỳ trước [F009]
+- Doanh số đạt 850 triệu [F006]
+- M0099 đã vi phạm liên tục 3 kỳ gần đây [F012]
+- Số GD đạt 400 GD, tăng 33,33%
