@@ -13,3 +13,13 @@ def test_cli_lienbc(capsys):
     from analyst.cli import main
     main(["lienbc", "--top", "1"])
     assert "[L01]" in capsys.readouterr().out
+
+
+def test_verify_lienbc():
+    import pandas as pd
+    from analyst.lienbc import factbook
+    from analyst.verify import verify
+    rd = lambda n: pd.read_csv(f"data/sample/{n}.csv", encoding="utf-8-sig", dtype={"KY": str})
+    fb = factbook(rd("BC01"), rd("BC01A"), top=1)
+    assert verify("DN01 có 25 KH hit rule [F001].", fb)["ok"]
+    assert not verify("DN01 có 27 KH hit rule [F001].", fb)["ok"]

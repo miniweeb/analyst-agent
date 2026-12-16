@@ -23,3 +23,17 @@ if __name__ == "__main__":
     d = sys.argv[1] if len(sys.argv) > 1 else "data/sample"
     _, f = chi_nhanh_nong(pd.read_csv(f"{d}/BC01.csv", encoding="utf-8-sig"), pd.read_csv(f"{d}/BC01A.csv", encoding="utf-8-sig"))
     print("\n".join(f))
+
+
+def factbook(bc01, bc01a, ky=None, top=5):
+    """FactBook liên báo cáo (id Fxxx) để dùng chung verify/prompt như báo cáo đơn."""
+    from .facts import FactBook
+    df, _ = chi_nhanh_nong(bc01, bc01a, ky, top)
+    ky = ky or max(bc01["KY"].max(), bc01a["KY"].max())
+    fb = FactBook("BC01+BC01A", "Chi nhánh nóng (KH hit rule + ĐVCNT cảnh báo)", ky, None, {})
+    for cn, r in df.iterrows():
+        tl = None if pd.isna(r.TY_LE_TU_CHOI) else float(r.TY_LE_TU_CHOI)
+        fb.add("RUI_RO", f"Kỳ {ky}, chi nhánh {cn}: {int(r.SO_KH_HIT)} KH hit rule (BC01), "
+               f"{int(r.SO_DVCNT)} ĐVCNT cảnh báo (BC01A), tỷ lệ GD từ chối {tl}%",
+               [(r.SO_KH_HIT, False), (r.SO_DVCNT, False), (tl, True)])
+    return fb
