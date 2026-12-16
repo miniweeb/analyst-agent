@@ -56,6 +56,10 @@ class Matcher:
             if r >= 0.8:
                 out += names
                 best = max(best, r)
+        if not out:  # "số tiền đề nghị" → dùng từ điển "số tiền" (cụm đầu dài nhất), độ tin thấp hơn
+            for k in sorted(self.syn, key=len, reverse=True):
+                if len(k) >= 5 and field_n.startswith(k + " "):
+                    return list(self.syn[k]), 0.7
         return out, best
 
     def _expand(self, col):

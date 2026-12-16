@@ -174,3 +174,4 @@ Kỹ thuật thêm:
 - Lượt 45: verify gợi ý số đúng gần nhất trong FACT khi bắt số bịa ("125% → gần nhất 115,00% [F010]"). 108 test.
 - Lượt 46: web UI tô đỏ dòng lỗi trong câu trả lời khi kiểm chứng (Playwright: câu bịa có <mark>). 108 test.
 - Lượt 47: ảnh docs_ui_kiem_chung.png (tô đỏ + gợi ý số đúng) vào README.
+- Lượt 48: bench 4 seed sau đêm: không đổi (81,5/90,5%). Lỗi còn lại: tên cột mờ (C_NO, USR, UNIT_CD) không ví dụ — cần ví dụ giá trị. Sửa: trường dài ("Số tiền đề nghị") dùng từ điển cụm đầu ("Số tiền", độ tin 0.7) → top-1 thường 83%, khó 92%. 108 test.
