@@ -34,11 +34,15 @@ def _fix_num(t):
     return t
 
 
-def read_table(path, lang="vie", scale=3):
+def read_table(path, lang="vie", scale=3, ncols=None):
     import cv2
     import pytesseract
     g = cv2.imread(str(path), cv2.IMREAD_GRAYSCALE)
     ys, xs = grid(g)
+    if len(xs) < 3 or len(ys) < 3:  # không có đường kẻ -> lưới ảo từ khoảng trắng
+        ys, xs = virtual_grid(g, ncols)
+        if len(xs) < 3:
+            return read_table_nogrid(g, lang, scale, ncols)
     rows = []
     for r in range(len(ys) - 1):
         row = []
@@ -55,17 +59,115 @@ def read_table(path, lang="vie", scale=3):
     return rows
 
 
+def _runs(blank):
+    out, st = [], None
+    for i, b in enumerate(list(blank) + [False]):
+        if b and st is None:
+            st = i
+        elif not b and st is not None:
+            out.append((st, i))
+            st = None
+    return out
+
+
+def virtual_grid(g, ncols=None):
+    """Bảng không kẻ ô: dòng = dải ngang không có mực; cột = dải dọc trắng xuyên suốt mọi dòng."""
+    import cv2
+    import numpy as np
+    ink = g < 150  # chỉ chữ tối; nền xen kẽ nhạt không tính là mực
+    rows_blank = ink.sum(axis=1) == 0
+    rr = _runs(rows_blank)
+    bands = _runs(~rows_blank)  # dải có mực = dòng chữ; dải quá mỏng (vạch kẻ, viền) bỏ qua
+    hgt0 = np.median([b - a for a, b in bands]) if bands else 10
+    bands = [(a, b) for a, b in bands if b - a >= hgt0 * 0.5]
+    ys = [0] + [(bands[i][1] + bands[i + 1][0]) // 2 for i in range(len(bands) - 1)] + [g.shape[0] - 1]
+    col_blank = ink.sum(axis=0) == 0
+    cr = [(a, b) for a, b in _runs(col_blank) if 0 < a and b < len(col_blank)]
+    hgt = hgt0
+    if ncols:
+        cr = sorted(sorted(cr, key=lambda r: -(r[1] - r[0]))[:ncols - 1])
+    else:
+        cr = [r for r in cr if r[1] - r[0] >= hgt * 0.6]
+    xs = [0] + [(a + b) // 2 for a, b in cr] + [g.shape[1] - 1]
+    return ys, xs
+
+
+def read_table_nogrid(g, lang="vie", scale=3, ncols=None):
+    import cv2
+    import pytesseract
+    big = cv2.resize(g, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
+    d = pytesseract.image_to_data(big, lang=lang, config="--psm 6", output_type=pytesseract.Output.DICT)
+    words = [(d["left"][i], d["top"][i], d["width"][i], d["height"][i], d["text"][i].strip())
+             for i in range(len(d["text"])) if d["text"][i].strip()]
+    if not words:
+        return []
+    words.sort(key=lambda w: w[1])
+    lines, cur = [], [words[0]]  # gom dòng theo toạ độ y
+    for w in words[1:]:
+        if abs((w[1] + w[3] / 2) - (cur[-1][1] + cur[-1][3] / 2)) < max(w[3], cur[-1][3]) * 0.6:
+            cur.append(w)
+        else:
+            lines.append(cur)
+            cur = [w]
+    lines.append(cur)
+    lines = [sorted(l, key=lambda w: w[0]) for l in lines]
+    head = next((l for l in lines if sum(bool(HEAD_RE.match(w[4])) for w in l) >= 0.8 * len(l) and len(l) >= 2), lines[0])
+    gaps = [head[k + 1][0] - (head[k][0] + head[k][2]) for k in range(len(head) - 1)]
+    if ncols and ncols <= len(head):  # biết số cột: tách tại (ncols-1) khoảng trống lớn nhất
+        cut = set(sorted(range(len(gaps)), key=lambda k: -gaps[k])[:ncols - 1])
+    else:  # không biết: ngưỡng tại bước nhảy lớn nhất giữa các khoảng trống
+        sg = sorted(gaps)
+        jump = max(range(len(sg) - 1), key=lambda k: sg[k + 1] - sg[k]) if len(sg) > 1 else 0
+        thr = (sg[jump] + sg[jump + 1]) / 2 if len(sg) > 1 else 0
+        cut = {k for k, g in enumerate(gaps) if g > thr}
+    cols, cur = [], [list(head[0])]
+    for k, w in enumerate(head[1:]):
+        if k in cut:
+            cols.append(cur)
+            cur = [list(w)]
+        else:
+            cur.append(list(w))
+    cols.append(cur)
+    spans = [(c[0][0], c[-1][0] + c[-1][2]) for c in cols]
+    hi = next(i for i, l in enumerate(lines) if l is head)
+    out = [["_".join(w[4] for w in c) for c in cols]]
+    for l in lines[hi + 1:]:
+        cells = [[] for _ in spans]
+        for w in l:
+            a, b = w[0], w[0] + w[2]
+            ov = [min(b, e) - max(a, s0) for s0, e in spans]
+            k = max(range(len(spans)), key=lambda t: (ov[t], -abs((a + b) / 2 - (spans[t][0] + spans[t][1]) / 2)))
+            if ov[k] <= 0:  # không chồng: cột có tâm gần nhất
+                k = min(range(len(spans)), key=lambda t: abs((a + b) / 2 - (spans[t][0] + spans[t][1]) / 2))
+            cells[k].append(w[4])
+        out.append([" ".join(c) for c in cells])
+    return out
+
+
 HEAD_RE = re.compile(r"^[A-Za-zÀ-ỹ][\w\s%/.()-]{1,40}$")
 
 
-def _fix_code(t):
-    """'HCM0I1' -> 'HCM01'; 'M00O7' -> 'M0007': phần sau tiền tố chữ của mã thường toàn số."""
-    m = re.fullmatch(r"([A-Z]{1,4})([0-9OIl]{2,8})", t.replace(" ", ""))
-    if m and re.search(r"\d", m.group(2)):
-        d = m.group(2).replace("O", "0")
-        d = re.sub(r"I(?=1)", "", d).replace("I", "1").replace("l", "1")
+CODE_TOKEN = re.compile(r"\b([A-NP-Z]{1,4})([0-9OIlSB]{2,9})\b")
+_MAP = str.maketrans({"O": "0", "I": "1", "l": "1", "S": "5", "B": "8"})
+
+
+def _fix_code(t, ndig=None):
+    """'HCM0I1'->'HCM01'; 'MOO001'->'M0001' (khi biết cột có 4 chữ số). Tiền tố chữ không chứa 'O'."""
+    def rep(m):
+        raw = m.group(2)
+        if not re.search(r"\d", raw):
+            return m.group(0)
+        d = re.sub(r"I(?=1)|S(?=5)|B(?=8)", "", raw).translate(_MAP)
+        while ndig and len(d) > ndig and re.match(r"00", d):  # OCR đọc lặp số 0 ở đầu
+            d = d[1:]
         return m.group(1) + d
-    return t
+    return CODE_TOKEN.sub(rep, t.replace(" 0", "0") if re.fullmatch(r"[A-Z]+ 0\d+", t) else t)
+
+
+def _col_ndig(vals):
+    """Số chữ số phổ biến nhất của mã trong cột (sau khi sửa O->0)."""
+    lens = [len(m.group(2).translate(_MAP)) for v in vals for m in [CODE_TOKEN.search(v)] if m]
+    return max(set(lens), key=lens.count) if lens else None
 
 
 def to_frame(rows, numeric_hint=True, columns=None):
@@ -73,8 +175,12 @@ def to_frame(rows, numeric_hint=True, columns=None):
     import pandas as pd
     start = next((i for i, r in enumerate(rows) if sum(bool(HEAD_RE.match(x or "")) for x in r) >= 0.8 * len(r)), 0)
     head = columns or [re.sub(r"_+", "_", re.sub(r"\W+", "_", h)).strip("_").upper() or f"COT{i}" for i, h in enumerate(rows[start])]
-    body = [[_fix_code(x) for x in r] for r in rows[start + 1:] if any(x.strip() for x in r)]
+    body = [r for r in rows[start + 1:]  # bỏ dòng rác (viền, vạch kẻ): không ô nào có >=2 ký tự chữ/số
+            if sum(len(re.findall(r"[0-9A-Za-zÀ-ỹ]", x)) >= 2 for x in r) >= max(1, len(r) // 3)]
     df = pd.DataFrame(body, columns=head)
+    for c in df.columns:  # sửa mã theo định dạng chung của cột
+        nd = _col_ndig([_fix_code(v) for v in df[c]])
+        df[c] = [_fix_code(v, nd) for v in df[c]]
     issues = []
     for c in df.columns:
         vals = [_fix_num(v) for v in df[c]]

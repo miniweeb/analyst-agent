@@ -79,3 +79,18 @@ Thử nghiệm: `colfinder/semtype.py` nhận diện loại giá trị VN (đi�
 - Tự sửa lỗi OCR: băng tiêu đề màu bị nhận thành dòng → tự tìm dòng tiêu đề thật; `HCM0I1` → `HCM01`, `M00O7` → `M0007`; cột ≥80% là số tự ép kiểu, ô không ra số bị đánh dấu "SOÁT LẠI".
 - Lớp kiểm chứng thứ 2 đã có sẵn ở analyst: `cong_thuc_dong` (tính lại tỷ lệ từ tử/mẫu) và `--doi-chieu` (tổng trên màn hình) → **OCR đọc sai 1 số sẽ bị phát hiện**.
 - Giới hạn: bảng không kẻ ô, bảng dài phải cuộn (chụp nhiều ảnh rồi ghép) – chưa làm.
+
+### Lượt 7 – OCR bảng trên ảnh khó (`python -m bench.ocr_bench`, 20 dòng × 8 cột = 160 ô)
+| Kiểu ảnh | Trước | Sau |
+|---|---|---|
+| Chuẩn 13px kẻ ô | 99% | 99% |
+| Chữ nhỏ 11px | 99% | 99% |
+| JPEG chất lượng 40 | 99% | 99% |
+| Chữ nhỏ + JPEG + Arial | 88% | **100%** |
+| **Không kẻ ô**, nền dòng xen kẽ | lỗi | **99%** (không cần biết trước số cột) |
+
+Kỹ thuật thêm:
+- Sửa mã theo **định dạng chung của cột**: OCR hay đọc `M0001` thành `MOO001`/`MOOO0S5` → học số chữ số phổ biến của cột (4) rồi sửa O→0, bỏ số 0 đọc lặp, `S5`→`5`, `I1`→`1`.
+- Bảng không kẻ ô: dựng **lưới ảo** = dải ngang có chữ (bỏ dải mỏng là vạch/viền) × dải dọc trắng xuyên suốt; rồi dùng lại quy trình đọc từng ô. Cách chia theo vị trí chữ tiêu đề (thử trước) chỉ đạt 49%.
+- Ngưỡng mực cố định (pixel < 150) thay vì Otsu – Otsu coi nền xen kẽ nhạt là mực.
+- Còn sai 1 ô/160 ở cột số (81 → 1.0): **sẽ bị bắt bởi `cong_thuc_dong`** (tính lại tỷ lệ) khi phân tích.
