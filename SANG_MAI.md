@@ -3,7 +3,7 @@
 ## Đã có gì
 | Công cụ | Làm gì | Kết quả đo (dữ liệu giả lập) |
 |---|---|---|
-| `analyst` | FACT tính bằng Python → prompt Copilot → máy kiểm chứng số AI trả lời | 15/15 câu chuẩn PASS; bịa số/sai hướng bị bắt |
+| `analyst` | FACT tính bằng Python → prompt Copilot → máy kiểm chứng số AI trả lời | 17/17 câu chuẩn PASS; bịa số/sai hướng bị bắt |
 | `analyst lienbc` | Chi nhánh nóng: BC01 + BC01A cùng chi nhánh, so kỳ trước | Có prompt + kiểm chứng |
 | `colfinder` | Trường BRD → cột Oracle thật (từ điển + giá trị mẫu + SQL cũ) | top-1 ≈81–91%, top-3 ≈94–97%; 100k cột ~5s/BRD |
 | OCR | Ảnh form BRD / ảnh bảng Simple → CSV | form 8/8; bảng 99–100% ô đúng |
