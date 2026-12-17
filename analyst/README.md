@@ -1,4 +1,4 @@
-# Trợ lý phân tích báo cáo – Giám sát giao dịch thẻ (v2)
+# analyst: AI viết nhận xét số liệu, máy kiểm chứng từng con số (hướng phụ)
 
 **Python tính số, AI chỉ diễn giải, máy kiểm chứng lại từng con số.**
 
@@ -16,7 +16,7 @@ CSV/XLSX (kết quả SQL Toad hoặc Export Power BI)
                -> sai thì gửi lỗi lại cho AI sửa; vẫn sai thì dùng brief tự động
 ```
 
-## Vì sao đáng tin hơn v1
+## Cách chặn AI bịa số
 | Rủi ro | Cách chặn |
 |---|---|
 | AI tính sai / bịa số | AI không tính. Số nào không có trong FACT → **LỖI** |
@@ -69,14 +69,6 @@ Ví dụ kiểm chứng: `tests/golden/vi_du_tra_loi/` (1 câu đúng → PASS, 
 1. Cấu trúc cột thật của BC01/BC01A/BC02/BC02A (hiện là giả định).
 2. **Ngưỡng cảnh báo** và ngưỡng biến động (hiện là giả định).
 3. 20–30 câu hỏi quản lý hay hỏi + đáp án → bổ sung `tests/golden/cases.yaml`.
-
-## Lộ trình
-| Giai đoạn | Nội dung | Điều kiện qua |
-|---|---|---|
-| 0 – Máy cá nhân | Dữ liệu giả, LLM local (Ollama). Mở rộng bộ test | `eval` 100% PASS, cả 3 mode |
-| 1 – Công ty, không AI | Chạy `brief` không `--ai`: brief tự động + tự kiểm dữ liệu. Không gửi dữ liệu ra ngoài | IT duyệt cài Python + script |
-| 2 – Copilot Chat | Chỉ gửi `_pack.md` (đã tổng hợp, có thể ẩn mã KH/thẻ), `verify` mọi câu trả lời | Được duyệt chính sách dữ liệu |
-| 3 – Tự động | Kết nối Oracle trực tiếp (`oracledb`) bỏ bước export; `--ai` trỏ tới endpoint AI được duyệt (Azure OpenAI/LLM nội bộ) | Có endpoint được duyệt |
 
 ## Cấu trúc
 ```
