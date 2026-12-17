@@ -40,6 +40,20 @@ def vai_tro(ten):
     return "thong_tin"
 
 
+def _truy_nguon(ten, st):
+    from sqlglot.lineage import lineage
+    try:
+        n = lineage(ten, st, None, dialect="oracle")
+    except Exception:
+        return []
+    out = []
+    for l in n.walk():
+        if not l.downstream and isinstance(l.source, exp.Table):
+            t = l.source
+            out.append(f"{t.db + '.' if t.db else ''}{t.name}.{l.name.split('.')[-1]}")
+    return list(dict.fromkeys(out))
+
+
 def phan_tich(sql):
     """Trả list spec cho từng câu SELECT trong file SQL."""
     out = []
@@ -62,6 +76,8 @@ def phan_tich(sql):
         for e in st.expressions:
             ten = e.alias_or_name
             nguon = [f"{alias.get(c.table, c.table)}.{c.name}" if c.table else c.name for c in e.find_all(exp.Column)]
+            if any(c.table and c.table not in alias for c in e.find_all(exp.Column)):
+                nguon = _truy_nguon(ten, st) or nguon  # cột lấy qua CTE/subquery -> truy về bảng gốc
             inner = e.this if isinstance(e, exp.Alias) else e
             cong_thuc = "" if isinstance(inner, exp.Column) else inner.sql("oracle")
             vt = "chieu" if isinstance(inner, exp.Case) else vai_tro(ten)  # CASE WHEN phân nhóm -> chiều

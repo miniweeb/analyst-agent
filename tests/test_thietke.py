@@ -83,5 +83,6 @@ def test_sql_phuc_tap():
            "SELECT a.BR AS MA_CN, a.AMT AS SO_TIEN FROM DWH.F_A a UNION ALL SELECT b.BR, b.AMT FROM DWH.F_B b;")
     sp = thietke.phan_tich(sql)
     assert sp[0]["bang"] == ["DWH.F_TXN"]
+    assert sp[0]["cot"][0]["nguon"] == ["DWH.F_TXN.BR"]
     assert sp[1]["bang"] == ["DWH.F_A", "DWH.F_B"]
     assert "UNION ALL" in thietke.sql_tong_hop(sp[1])
