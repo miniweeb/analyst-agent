@@ -43,7 +43,8 @@ def test_excel_luu_va_dung_lai(tmp_path):
     from openpyxl import load_workbook
     wb = load_workbook(p)
     assert wb.sheetnames == ["MAP", "TU_DIEN"]
-    wb["MAP"]["G2"] = "OK"
+    assert wb["MAP"]["B1"].value == "TRƯỜNG TRONG BRD" and wb["MAP"]["C2"].value == "CARD.CRD_CARD"
+    wb["MAP"]["J2"] = "OK"
     wb.save(p)
     db = sqlite3.connect(":memory:")
     assert mp.luu_tu_dien(db, mp.doc_excel(p), "BC05") == 1

@@ -130,6 +130,7 @@ def lap_map(brd, sql, tu_dien=None, cols=None, matcher=None):
         if not r["trang_thai"]:
             r["trang_thai"] = TRANG_THAI["chua"]
         rows.append(r)
+    _bo_sung(rows, cols)
     dung = {r["cot_bc01"]: r["truong"] for r in rows if r["cot_bc01"]}
     for r in rows:
         for c in cot_bc:
@@ -138,6 +139,51 @@ def lap_map(brd, sql, tu_dien=None, cols=None, matcher=None):
     td = [{"cot": c["ten"], "nguon": ", ".join(c["nguon"]), "cong_thuc": c["cong_thuc"],
            "vai_tro": tk.NHAN.get(c["vai_tro"], c["vai_tro"]), "dung_cho": dung.get(c["ten"], "")} for c in cot_bc.values()]
     return rows, td
+
+
+VIET_TAT = [("khach hang", "KH"), ("chi nhanh", "CN"), ("giao dich", "GD"), ("don vi chap nhan the", "DVCNT"),
+            ("tai khoan", "TK"), ("so dien thoai", "SDT"), ("han muc", "HM"), ("so luong", "SL"), ("thanh cong", "TC"),
+            ("that bai", "TB"), ("gia tri", "GT"), ("trung binh", "TB"), ("ty le", "TL"), ("lon nhat", "MAX"), ("nho nhat", "MIN")]
+
+
+def alias_de_xuat(ten):
+    """'Số giao dịch thành công' -> SO_GD_TC: alias theo kiểu viết tắt quen thuộc của team."""
+    n = " " + re.sub(r"[^a-z0-9 ]", " ", strip_accents(ten)) + " "
+    for a, b in VIET_TAT:
+        n = n.replace(f" {a} ", f" {b} ")
+    return "_".join(n.upper().split())[:30]
+
+
+def _kieu_cong_thuc(ct):
+    u = ct.upper()
+    if u.startswith(("COUNT", "SUM", "AVG")) or "NULLIF" in u:
+        return "NUMBER", "N" if u.startswith("COUNT") else "Y"
+    return "", ""
+
+
+def _bo_sung(rows, cols):
+    """Tách TÊN BẢNG / TÊN CỘT, thêm diễn giải, kiểu dữ liệu, nullable từ từ điển Oracle (nếu có)."""
+    from .matcher import vn_expand
+    meta = {}
+    for c in cols or []:
+        meta[f"{c['owner']}.{c['tbl']}.{c['col']}".upper()] = c
+        meta.setdefault(f"{c['tbl']}.{c['col']}".upper(), c)
+    for r in rows:
+        refs = [x.strip() for x in r["nguon"].split(",") if x.strip()]
+        r["bang"] = "\n".join(dict.fromkeys(x.rsplit(".", 1)[0] for x in refs if "." in x))
+        r["cot"] = "\n".join(x.rsplit(".", 1)[-1] for x in refs)
+        ms = [meta.get(x.upper()) or meta.get(".".join(x.upper().split(".")[-2:])) for x in refs]
+        ms = [m for m in ms if m]
+        r["dien_giai"] = "\n".join(m.get("col_comment") or "" for m in ms).strip() or \
+            (r["truong"] if r["cot_bc01"] and not r["cong_thuc"] else "")
+        if not r["cot_bc01"]:
+            r["cot_bc01"] = alias_de_xuat(r["truong"])
+        kieu, nul = _kieu_cong_thuc(r["cong_thuc"])
+        if not kieu and ms:
+            m = ms[0]
+            kieu = (m.get("dtype") or "") + (f"({m['dlen']})" if "CHAR" in (m.get("dtype") or "") and m.get("dlen") else "")
+            nul = m.get("nullable") or ""
+        r["kieu"], r["nullable"] = kieu, nul
 
 
 # --- Lưu / nạp mapping đã xác nhận: báo cáo sau tự điền ---
@@ -165,8 +211,10 @@ def luu_tu_dien(db, rows, bao_cao):
 
 
 # --- Excel ---
-COT_MAP = [("STT", 5), ("Trường BRD", 26), ("Cách tính (BRD)", 40), ("Cột BC01", 18), ("Nguồn bảng.cột", 34),
-           ("Công thức SQL", 50), ("Trạng thái", 24), ("Ghi chú", 40)]
+COT_MAP = [("STT", 5), ("TRƯỜNG TRONG BRD", 26), ("TÊN BẢNG", 24), ("TÊN CỘT", 18), ("DIỄN GIẢI TÊN CỘT", 28),
+           ("CỘT TRONG SCRIPT (ALIAS)", 20), ("BIỂU THỨC / CÔNG THỨC", 50), ("KIỂU DỮ LIỆU", 14), ("NULL ABLE", 8),
+           ("TRẠNG THÁI MAP", 24), ("GHI CHÚ", 45)]
+KEY_MAP = ["stt", "truong", "bang", "cot", "dien_giai", "cot_bc01", "cong_thuc", "kieu", "nullable", "trang_thai", "ghi_chu"]
 COT_TD = [("Cột BC01", 22), ("Nguồn bảng.cột", 40), ("Công thức trong BC01", 50), ("Vai trò", 16), ("Dùng cho trường BRD", 26)]
 
 
@@ -186,14 +234,15 @@ def xuat_excel(rows, td, path, ten_bc="Báo cáo"):
         ws.freeze_panes = "A2"
     ws = wb["MAP"]
     for i, r in enumerate(rows, 2):
-        v = [i - 1, r["truong"], r["cach_tinh"], r["cot_bc01"], r["nguon"], r["cong_thuc"], r["trang_thai"], r["ghi_chu"]]
+        r = dict(r, stt=i - 1, ghi_chu="; ".join(x for x in (f"BRD: {r['cach_tinh']}" if r.get("cach_tinh") else "", r.get("ghi_chu")) if x))
+        v = [r.get(k, "") for k in KEY_MAP]
         for j, x in enumerate(v, 1):
             c = ws.cell(i, j, x)
             c.alignment = Alignment(wrap_text=True, vertical="top")
-        ws.cell(i, 7).fill = PatternFill("solid", fgColor=mau.get(r["trang_thai"], "FFFFFF"))
+        ws.cell(i, 10).fill = PatternFill("solid", fgColor=mau.get(r["trang_thai"], "FFFFFF"))
     dv = DataValidation(type="list", formula1='"OK,Sai – sửa lại,' + ",".join(TRANG_THAI.values()) + '"', allow_blank=True)
     ws.add_data_validation(dv)
-    dv.add(f"G2:G{len(rows) + 1}")
+    dv.add(f"J2:J{len(rows) + 1}")
     ws2 = wb["TU_DIEN"]
     for i, r in enumerate(td, 2):
         for j, k in enumerate(["cot", "nguon", "cong_thuc", "vai_tro", "dung_cho"], 1):
@@ -205,8 +254,16 @@ def xuat_excel(rows, td, path, ten_bc="Báo cáo"):
 def doc_excel(path):
     from openpyxl import load_workbook
     ws = load_workbook(path, data_only=True)["MAP"]
-    keys = ["stt", "truong", "cach_tinh", "cot_bc01", "nguon", "cong_thuc", "trang_thai", "ghi_chu"]
-    return [dict(zip(keys, [c if c is not None else "" for c in row])) for row in ws.iter_rows(min_row=2, values_only=True) if row[1]]
+    hd = [strip_accents(str(c.value or "")).replace(" ", "") for c in ws[1]]
+    ten = {strip_accents(h).replace(" ", ""): k for (h, _), k in zip(COT_MAP, KEY_MAP)}
+    keys = [ten.get(h, h) for h in hd]
+    out = []
+    for row in ws.iter_rows(min_row=2, values_only=True):
+        r = dict(zip(keys, ["" if c is None else str(c) for c in row]))
+        if r.get("truong"):
+            r["nguon"] = ", ".join(f"{b}.{c}" for b, c in zip(r.get("bang", "").split("\n"), r.get("cot", "").split("\n")) if b and c)
+            out.append(r)
+    return out
 
 
 def text(rows):
