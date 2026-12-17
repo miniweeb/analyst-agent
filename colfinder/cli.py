@@ -82,7 +82,6 @@ def main(argv=None):
     if a.cmd == "so-brd":
         from pathlib import Path
 
-        import yaml
         from . import thietke
         if a.brd.lower().endswith(".xlsx"):
             t = thietke.doc_brd_excel(a.brd)

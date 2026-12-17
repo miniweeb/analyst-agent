@@ -6,7 +6,7 @@ _Bản nháp để trình bày với anh/chị quản lý._
 
 Anh/chị giao: "ngoài cái BI thì tìm hiểu thêm AI để phân tích báo cáo nữa nhé". Team mình là team làm ra báo cáo, người đọc và ra quyết định là các bên nghiệp vụ. Vì vậy em đề xuất hiểu yêu cầu này theo hướng: **dùng AI và tự động hóa để team làm báo cáo nhanh hơn, ít sai hơn**, thay vì dùng AI để đọc báo cáo thay người dùng.
 
-Tuy nhiên, nếu ý anh/chị là AI đọc số liệu và viết nhận xét cho người dùng cuối, em vẫn có sẵn bản thử nghiệm cho hướng đó (mục 6).
+Tuy nhiên, nếu ý anh/chị là AI đọc số liệu và viết nhận xét cho người dùng cuối, em vẫn có sẵn bản thử nghiệm cho hướng đó (mục 7).
 
 ## 2. Hiện trạng làm một báo cáo
 
@@ -40,7 +40,20 @@ Em nghĩ hai bước tốn thời gian nhất là tìm cột (dev ít hỗ trợ
 - Công cụ chỉ cần metadata (tên bảng, tên cột) và quyền SELECT để dò giá trị. Số thẻ được nhắc che theo PCI DSS 3.4.1.
 - Em chỉ thử nghiệm trên máy cá nhân với dữ liệu giả lập.
 
-## 5. Đề xuất triển khai
+## 5. Thử trước khi xin quyền: Oracle mẫu trên máy cá nhân
+
+Trước khi xin bất kỳ quyền nào, em đã dựng một DB Oracle mẫu trên máy cá nhân để chạy công cụ trên đúng engine Oracle:
+
+- Dùng Oracle Database Free 23ai (bản miễn phí của Oracle, chạy bằng Docker), cùng engine và cùng các view từ điển dữ liệu (`ALL_TAB_COLUMNS`, `ALL_COL_COMMENTS`) như DB công ty.
+- Schema giả gồm 4 schema, 48 bảng, khoảng 26.000 dòng dữ liệu giả. Tên cột viết tắt khó đoán, ít comment, có bảng backup và bảng rác, mô phỏng tình trạng datalake. Em không dùng tên bảng hay SQL thật của công ty.
+- Kết quả: công cụ thu từ điển dữ liệu được ngay lần đầu (255 cột); gợi ý cột đúng 7/7 trường ở lựa chọn đầu; mọi SQL công cụ sinh ra (SQL dò giá trị, SQL nháp, SQL form tổng hợp) đều chạy được trên Oracle; đối chiếu tổng hợp với chi tiết báo khớp và bắt đúng chỗ lệch cài sẵn.
+- Quá trình này cũng giúp em phát hiện và sửa một lỗi chỉ lộ ra trên Oracle thật (bảng nhỏ không lấy được giá trị mẫu).
+
+Các phương án khác em đã cân nhắc: Oracle XE cài trực tiếp trên Windows (tương đương, cài nặng hơn), schema mẫu SH/HR của Oracle (có sẵn dữ liệu kiểu báo cáo), Oracle Cloud Free Tier (giống thật nhưng nằm trên cloud nên chỉ để dữ liệu giả), SQLite giả lập (đang dùng cho test nhanh, nhưng không có view từ điển và khác cú pháp).
+
+Như vậy phần còn thiếu chỉ là metadata thật, nên quyền cần xin ở bước sau chỉ là quyền đọc từ điển dữ liệu.
+
+## 6. Đề xuất triển khai
 
 1. **Tuần 1–4:** anh/chị chọn giúp em 2–3 báo cáo đang làm. Em xin quyền đọc từ điển dữ liệu Oracle (`ALL_TAB_COLUMNS`, `ALL_COL_COMMENTS`, không đọc dữ liệu khách hàng), chạy thử và đo thời gian so với cách làm hiện tại.
 2. **Tuần 5–8:** nếu kết quả tốt, dùng cho các báo cáo mới của team.
@@ -48,13 +61,13 @@ Em nghĩ hai bước tốn thời gian nhất là tìm cột (dev ít hỗ trợ
 
 Em chỉ đưa vào dùng khi mọi chức năng đã chạy ổn định.
 
-## 6. Các hướng khác em đã tìm hiểu
+## 7. Các hướng khác em đã tìm hiểu
 
 - **AI viết nhận xét số liệu:** Python tính số, AI chỉ diễn giải, có bước kiểm chứng tự động từng con số. Đã có bản thử nghiệm, nhưng cần duyệt AI trước khi đưa dữ liệu thật vào.
 - **Copilot trong Power BI:** cần Fabric F2 hoặc Premium P1 trở lên, công ty hiện chỉ cấp Copilot Chat nên chưa dùng được.
 - **Hỏi đáp trực tiếp trên dữ liệu (text-to-SQL):** rủi ro sai số cao, khó kiểm soát dữ liệu, em đánh giá chưa phù hợp lúc này.
 
-## 7. Em cần anh/chị xác nhận
+## 8. Em cần anh/chị xác nhận
 
 1. Hướng hỗ trợ team làm báo cáo (mục 3) có đúng ý anh/chị không, hay anh/chị muốn thiên về AI đọc báo cáo cho người dùng?
 2. Anh/chị có thể chọn 2–3 báo cáo để em thử không?
@@ -62,7 +75,7 @@ Em chỉ đưa vào dùng khi mọi chức năng đã chạy ổn định.
 
 Phần em vẫn chưa rõ là mỗi bên nghiệp vụ có quy tắc kiểm tra riêng nào. Em nghĩ phần này cần người đã làm trực tiếp từng nhóm báo cáo cùng tham gia khi thử nghiệm.
 
-## 8. Kịch bản demo 10 phút
+## 9. Kịch bản demo 10 phút
 
 Toàn bộ chạy trên laptop cá nhân với dữ liệu giả lập, không cần mạng. Trước buổi demo chạy `run.bat`, mở http://127.0.0.1:8765.
 
@@ -75,15 +88,15 @@ Toàn bộ chạy trên laptop cá nhân với dữ liệu giả lập, không c
 | 5–6 | Soát SQL với BRD | Bấm **So với BRD** | Trường nào BRD yêu cầu đã có trong SQL, trường nào còn thiếu, cột nào thừa |
 | 6–7 | Excel mẫu | Bấm **Tải Excel mẫu**, mở file | Form tổng hợp đã có công thức trỏ về form chi tiết, có ô tự kiểm KHỚP/LỆCH |
 | 7–8 | Đối chiếu | Bấm **Đối chiếu form** | Máy chỉ ra đúng CN003 lệch 5 triệu và CN009 chỉ có ở form tổng hợp (hai lỗi em cài sẵn) |
-| 8–10 | Chốt | Nhắc lại: chạy trên máy, không gửi dữ liệu ra ngoài, áp dụng cho mọi báo cáo; hỏi 3 câu ở mục 7 | Sếp chọn hướng và báo cáo để thử |
+| 8–10 | Chốt | Nhắc lại: chạy trên máy, không gửi dữ liệu ra ngoài, áp dụng cho mọi báo cáo; hỏi 3 câu ở mục 8 | Sếp chọn hướng và báo cáo để thử |
 
 Nếu sếp hỏi "chạy trên dữ liệu thật thì sao", em trả lời thẳng: số đo hiện tại là trên dữ liệu giả, đó chính là lý do em xin thử 2–3 báo cáo ở giai đoạn 1.
 
-## 9. Dàn ý slide (6 trang)
+## 10. Dàn ý slide (6 trang)
 
 1. **Bối cảnh:** team làm khoảng 100 loại báo cáo, mỗi báo cáo nhiều form; các bước làm một báo cáo mới.
 2. **Cách em hiểu yêu cầu:** AI hỗ trợ team làm báo cáo nhanh và ít sai hơn.
 3. **Công cụ theo từng bước:** bảng ở mục 3, kèm kết quả đo trên dữ liệu giả lập.
-4. **Bảo mật:** chạy trên máy, không gọi API, test chặn mạng vẫn đạt 100%, chỉ cần từ điển dữ liệu.
+4. **Bảo mật và thử trước khi xin quyền:** chạy trên máy, không gọi API; đã chạy trọn trên Oracle mẫu với dữ liệu giả (mục 5).
 5. **Lộ trình và quyền cần xin:** 3 giai đoạn, điểm dừng (docs_phuong_an/03_lo_trinh.md).
 6. **Đề nghị:** 3 câu cần anh/chị xác nhận.

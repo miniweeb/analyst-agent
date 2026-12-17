@@ -100,3 +100,17 @@ def test_cooccur_sql():
     s = cooccur([("APP", "FRM"), ("CORE", "MST")], [{"ten": "Mã KH", "vi_du": "K1"}],
                 None, {"Mã KH": [c("APP", "FRM", "C_NO"), c("CORE", "MST", "CIF")]})
     assert "APP.FRM" in s and "TO_CHAR(CIF) = 'K1'" in s
+
+
+def test_cli_map_va_so_brd_chay_duoc(tmp_path, capsys):
+    """Chặn lỗi import cục bộ làm hỏng các lệnh khác trong cùng hàm main()."""
+    from pathlib import Path
+
+    from colfinder import cli, demo
+    db = str(tmp_path / "c.sqlite")
+    demo.build(db)
+    goc = Path(__file__).parent.parent / "colfinder"
+    cli.main(["--db", db, "map", str(goc / "vi_du_brd.yaml")])
+    cli.main(["so-brd", str(goc / "vi_du_brd.yaml"), str(goc / "vi_du_sql/bc_yeu_cau.sql")])
+    out = capsys.readouterr().out
+    assert "APP.FRM_REQ_HDR" in out and "Khớp" in out

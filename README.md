@@ -35,7 +35,19 @@ Hướng phụ (AI viết nhận xét số liệu, có kiểm chứng từng con
 | OCR ảnh form BRD / ảnh bảng | 8/8 trường / 99–100% ô |
 | Đối chiếu form trên dữ liệu cài lỗi | Bắt đúng 2/2 lỗi |
 | so-brd: ghép trường BRD với cột SQL (`python -m bench.so_brd_bench`) | Số đáng tin nhất là bộ độc lập 2 (viết trước khi chạy, không chỉnh luật theo): ghép đúng 65%, phát hiện trường thiếu 96%, cột thừa 95%. Bộ độc lập 1: 54% trước khi bổ sung từ điển viết tắt, 84% sau (đã nhìn thấy bộ này nên không còn khách quan). Các bộ dùng để chỉnh luật đạt 100%. Trường chưa ghép được vẫn hiện ra để người kiểm tra |
-| Bộ test tự động (chạy trong chế độ chặn mạng) | 138/138 đạt |
+| Bộ test tự động (chạy trong chế độ chặn mạng) | 139/139 đạt (thêm 1 test Oracle chạy khi có DB mẫu) |
+
+## Thử trên Oracle mẫu (máy cá nhân, không cần quyền công ty)
+
+```bash
+docker run -d --name ora -p 1521:1521 -e ORACLE_PASSWORD=Demo_123 gvenzl/oracle-free:23-slim-faststart
+pip install oracledb
+python scripts/oracle_mau.py                    # 4 schema, 48 bảng, ~26.000 dòng dữ liệu giả
+python -m colfinder harvest --dsn localhost:1521/FREEPDB1 --user system --owner CORE --owner CARD --owner APP --owner DWH --sample-tables 60
+AA_ORACLE_DSN=localhost:1521/FREEPDB1 python -m pytest tests/test_oracle_mau.py
+```
+
+Kết quả đã chạy: thu 255 cột; gợi ý cột đúng 7/7 trường ở lựa chọn đầu; SQL dò giá trị, SQL nháp, SQL form tổng hợp đều chạy được trên Oracle; đối chiếu tổng hợp/chi tiết khớp và bắt đúng chỗ lệch cài sẵn.
 
 ## Không gửi dữ liệu ra ngoài
 

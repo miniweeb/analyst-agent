@@ -66,6 +66,10 @@ def profile_oracle(db, cur, max_tables):
             cur.execute(f'SELECT {",".join(chr(34)+c+chr(34) for c in cols)} FROM "{owner}"."{tbl}" '
                         f'SAMPLE(1) WHERE ROWNUM <= 20')
             data = cur.fetchall()
+            if not data:  # bảng nhỏ: SAMPLE(1) có thể trả 0 dòng -> lấy thẳng 20 dòng đầu
+                cur.execute(f'SELECT {",".join(chr(34)+c+chr(34) for c in cols)} FROM "{owner}"."{tbl}" '
+                            f'WHERE ROWNUM <= 20')
+                data = cur.fetchall()
         except Exception:  # bảng quá nhỏ cho SAMPLE, view, không quyền...
             continue
         for i, c in enumerate(cols):
