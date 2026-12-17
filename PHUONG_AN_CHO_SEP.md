@@ -70,7 +70,8 @@ Toàn bộ chạy trên laptop cá nhân với dữ liệu giả lập, không c
 | 0–1 | Đặt vấn đề | Nói ngắn: một báo cáo mới đi qua BRD -> tìm cột -> SQL -> layout -> kiểm tra -> spec | Team tốn thời gian nhất ở tìm cột và kiểm tra |
 | 1–3 | Tìm cột | Tab "Tìm cột cho BRD", danh sách trường đã điền sẵn, bấm **Tìm** | Mỗi trường có 3 gợi ý bảng.cột kèm lý do (từ điển, SQL cũ, giá trị mẫu), có SQL nháp để tải |
 | 3–4 | Đọc ảnh BRD | Chọn ảnh `colfinder/vi_du_anh/form_tang_hm.png` | Chụp form từ BRD cũng ra được danh sách trường |
-| 4–6 | Thiết kế | Tab "Thiết kế báo cáo", SQL mẫu đã điền sẵn, bấm **Thiết kế từ SQL** | Spec trường, layout tổng hợp/chi tiết, SQL form tổng hợp, luật kiểm tra được sinh tự động |
+| 4–5 | Thiết kế | Tab "Thiết kế báo cáo", SQL mẫu đã điền sẵn, bấm **Thiết kế từ SQL** | Spec trường, layout tổng hợp/chi tiết, SQL form tổng hợp, luật kiểm tra, measure DAX được sinh tự động |
+| 5–6 | Soát SQL với BRD | Bấm **So với BRD** | Trường nào BRD yêu cầu đã có trong SQL, trường nào còn thiếu, cột nào thừa |
 | 6–7 | Excel mẫu | Bấm **Tải Excel mẫu**, mở file | Form tổng hợp đã có công thức trỏ về form chi tiết, có ô tự kiểm KHỚP/LỆCH |
 | 7–8 | Đối chiếu | Bấm **Đối chiếu form** | Máy chỉ ra đúng CN003 lệch 5 triệu và CN009 chỉ có ở form tổng hợp (hai lỗi em cài sẵn) |
 | 8–10 | Chốt | Nhắc lại: chạy trên máy, không gửi dữ liệu ra ngoài, áp dụng cho mọi báo cáo; hỏi 3 câu ở mục 7 | Sếp chọn hướng và báo cáo để thử |
