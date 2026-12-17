@@ -10,6 +10,7 @@ if exist wheels (
   .venv\Scripts\pip install %REQ%
 )
 .venv\Scripts\python scripts\gen_data.py
+.venv\Scripts\python scripts\gen_datalake.py
 .venv\Scripts\python -m colfinder demo
 .venv\Scripts\python -m pytest -q
 .venv\Scripts\python -m analyst eval

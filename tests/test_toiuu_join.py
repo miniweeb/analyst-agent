@@ -10,8 +10,8 @@ KNOW = {"joins": [("KH.CLIENT_NO", "THE.CLIENT_NO", 5), ("CN.BR_CODE", "THE.BR_C
 
 def test_trung_lap_chon_bang_goc():
     r = tj.trung_lap(COLS)
-    assert r[0][:3] == ("THE", "THE_BK", 1.0) and r[0][3] == "THE"
-    assert ("THE", ["THE_BK"]) in tj.nhom_trung_lap(COLS)
+    assert r[0][:3] == ("O.THE", "O.THE_BK", 1.0) and r[0][3] == "O.THE"     # tên kèm schema
+    assert ("O.THE", ["O.THE_BK"]) in tj.nhom_trung_lap(COLS)
 
 
 def test_duong_join_qua_bang_trung_gian():

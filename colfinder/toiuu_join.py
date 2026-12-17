@@ -3,6 +3,7 @@
 2) duong_join: cho danh sách bảng cần dùng -> đường nối ngắn nhất, ưu tiên khóa team đã dùng nhiều.
 3) soat_join: soát một câu SQL: thiếu điều kiện nối, bọc hàm trên cột nối, khóa lạ, bảng thừa, nguy cơ nhân dòng."""
 import heapq
+import re
 from collections import defaultdict
 
 import sqlglot
@@ -11,23 +12,28 @@ from sqlglot import exp
 HAM_CHAN_INDEX = {"TRIM", "UPPER", "LOWER", "TO_CHAR", "TO_NUMBER", "NVL", "SUBSTR", "LTRIM", "RTRIM", "TO_DATE"}
 
 
-def _bang(cols):
+def _bang(cols, owner=False):
     b = defaultdict(dict)
     for c in cols:
-        b[c["tbl"].upper()][c["col"].upper()] = c
+        k = f"{c['owner']}.{c['tbl']}".upper() if owner else c["tbl"].upper()
+        b[k][c["col"].upper()] = c
     return b
 
 
 def trung_lap(cols, nguong=0.6, toi_thieu=2):
-    """Cặp bảng có tỉ lệ cột trùng tên >= nguong (so với bảng nhỏ hơn). Trả (a, b, tỉ lệ, gợi ý bảng gốc)."""
-    b = _bang(cols)
+    """Cặp bảng có tỉ lệ cột trùng tên >= nguong (so với bảng nhỏ hơn). Trả (a, b, tỉ lệ, gợi ý bảng gốc).
+    Tên bảng dạng OWNER.TABLE: cùng tên bảng ở 2 schema là 2 bảng khác nhau."""
+    b = _bang(cols, owner=True)
     theo_cot = defaultdict(set)
     for t, cs in b.items():
         for c in cs:
             theo_cot[c].add(t)
+    # cột chung chung (ID, CREATED_BY, ATTR1...) có ở quá nhiều bảng: không nói lên hai bảng là bản sao của nhau
+    chung_chung = {c for c, ts in theo_cot.items() if len(ts) > max(len(b) // 40, 12)}
+    rieng = {t: [c for c in cs if c not in chung_chung] for t, cs in b.items()}
     chung = defaultdict(int)
     for c, ts in theo_cot.items():
-        if len(ts) > max(len(b) // 2, 50):    # cột có ở quá nửa số bảng: không nói lên gì
+        if c in chung_chung:
             continue
         ts = sorted(ts)
         for i in range(len(ts)):
@@ -35,7 +41,7 @@ def trung_lap(cols, nguong=0.6, toi_thieu=2):
                 chung[(ts[i], ts[j])] += 1
     out = []
     for (x, y), n in chung.items():
-        nho = min(len(b[x]), len(b[y]))
+        nho = min(len(rieng[x]), len(rieng[y])) or 1
         if n < toi_thieu or n / nho < nguong:
             continue
         out.append((x, y, round(n / nho, 2), _chon_goc(x, y, b)))
@@ -44,7 +50,7 @@ def trung_lap(cols, nguong=0.6, toi_thieu=2):
 
 def nhom_trung_lap(cols, nguong=0.6):
     """Gom các cặp trùng thành nhóm (union-find); mỗi nhóm một bảng gốc. Bảng gốc 'thật' (không phải STG/BK/TMP) lên trước."""
-    b = _bang(cols)
+    b = _bang(cols, owner=True)
     cha = {}
 
     def goc(x):
@@ -67,7 +73,9 @@ def nhom_trung_lap(cols, nguong=0.6):
 
 def _diem_goc(t, cs):
     c0 = next(iter(cs.values()))
-    ten_tam = any(k in t for k in ("STG", "TMP", "BK", "BAK", "HIS", "OLD", "TEST", "COPY")) or t[-4:].isdigit()
+    ten = t.split(".")[-1]
+    ten_tam = any(k in ten for k in ("STG", "TMP", "BK", "BAK", "HIS", "OLD", "TEST", "COPY")) or bool(re.search(r"(19|20)\d{2}$", ten)) or \
+        ten.startswith(("AUD_", "STG_", "TMP_")) or t.split(".")[0] in ("STG", "ODS", "TMP", "ETL") and "." in t
     return (not ten_tam, any(c.get("is_pk") for c in cs.values()), c0.get("last_analyzed") or "", c0.get("num_rows") or 0)
 
 
@@ -105,9 +113,13 @@ def _dijkstra(g, src):
     return d, tr
 
 
-def duong_join(bang, know, cols=None):
-    """Nối các bảng cần dùng bằng ít bước nhất (xấp xỉ Steiner). Trả (danh sách điều kiện, bảng trung gian, bảng không nối được)."""
+def duong_join(bang, know, cols=None, them=None):
+    """Nối các bảng cần dùng bằng ít bước nhất (xấp xỉ Steiner). Trả (danh sách điều kiện, bảng trung gian, bảng không nối được).
+    them: cạnh bổ sung [(bảng a, bảng b, điều kiện, trọng số)], vd khóa suy ra từ giá trị trùng."""
     g = _do_thi(know, cols)
+    for a, b, j, w in them or []:
+        g[a].append((b, w, j, 0))
+        g[b].append((a, w, j, 0))
     bang = [t.upper().split(".")[-1] for t in bang]
     da = {bang[0]}
     dk, trung_gian, khong = [], [], []
@@ -187,6 +199,11 @@ def soat_join(sql, know=None, cols=None):
                 cot_noi[ta].add(lc.name.upper()), cot_noi[tb].add(rc.name.upper())
                 a, b = sorted([f"{ta}.{lc.name.upper()}", f"{tb}.{rc.name.upper()}"])
                 cap = frozenset((ta, tb))
+                quen = sorted(hoc_theo_cap.get(cap, []), reverse=True)
+                n_nay = next((n for n, j in quen if j == f"{a} = {b}"), 0)
+                if (a, b) in da_hoc and quen and quen[0][1] != f"{a} = {b}" and quen[0][0] >= 3 * max(n_nay, 1):
+                    out.append(("CANH_BAO", f"Nối {ta}-{tb} bằng {a} = {b} (chỉ {n_nay} báo cáo dùng), trong khi team thường nối "
+                                f"bằng {quen[0][1]} ({quen[0][0]} lần): kiểm tra lại khóa."))
                 if da_hoc and (a, b) not in da_hoc:
                     quen = sorted(hoc_theo_cap.get(cap, []), reverse=True)
                     if quen:
@@ -211,6 +228,9 @@ def soat_join(sql, know=None, cols=None):
                 if c.table and c.table.upper() in tmap and not c.find_ancestor(exp.Join):
                     dung[tmap[c.table.upper()]].add(c.name.upper())
             for t in ten:
+                if dung[t] and dung[t] <= cot_noi[t] and len(noi[t]) == 1:
+                    out.append(("GOI_Y", f"Bảng {t} chỉ lấy lại cột khóa nối ({', '.join(sorted(dung[t]))}), giá trị này đã có ở bảng "
+                                f"được nối ({', '.join(sorted(noi[t]))}): bỏ JOIN {t}."))
                 if noi[t] and not dung[t] and len(noi[t]) == 1:
                     out.append(("GOI_Y", f"Bảng {t} chỉ dùng để nối, không lấy cột nào. Nếu chỉ để lọc tồn tại, "
                                 "dùng EXISTS hoặc bỏ hẳn để giảm một lần JOIN."))

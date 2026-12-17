@@ -50,7 +50,10 @@ Nếu `D:\analyst-agent` là bản ZIP chứ không phải bản git clone, ki�
 | Tìm cột/bảng | lệnh `map`, `probe`, `tim-bang` | Trên DB 3.048 bảng, `map` chọn sai bảng; `tim-bang` dò theo giá trị ví dụ thì tìm đúng 3/3 trong 27 giây |
 | JOIN | `colfinder/toiuu_join.py`, lệnh `trung-lap`, `duong-join`, `soat-join` | Học từ SQL cũ (`learn-sql`) |
 | OCR ảnh BRD | `colfinder/ocr.py` | **Tùy chọn**, cài bằng `setup.bat ocr` (khoảng 85 MB) |
-| Web UI | `webui.py` (127.0.0.1:8765) | Có các tab Tìm cột, Đọc ảnh, Thiết kế báo cáo. **Chưa có tab Mapping và tab JOIN** |
+| **Mapping khi chỉ có BRD** | `colfinder/quytrinh.py`, tab Mapping BRD | Nhập tên trường + giá trị trên ảnh -> gợi ý theo tên -> SQL dò theo giá trị (chạy Toad, dán kết quả) -> lấy đúng dòng BU nhập -> chốt bảng.cột (bảng gốc, không lấy bản sao) -> JOIN đi từ form ra, nối bằng khóa duy nhất -> sheet MAP + khung SQL. Đo trên datalake giả: 42/42 trường (5 BRD mẫu), 336/336 (40 BRD ngẫu nhiên) |
+| **Soát JOIN** | tab Soát JOIN, `QuyTrinh.soat` + `toiuu_join` | Bắt 16/16 file SQL cũ có JOIN dở (bản sao, TRIM trên khóa, sai khóa, đường vòng, JOIN thừa), 0/68 báo nhầm. Có bảng nhóm bảng trùng + bảng gốc nên dùng |
+| **Datalake giả** | `scripts/gen_datalake.py` -> `data/datalake/` | 1000 bảng, ~20.000 cột, 15 schema, dữ liệu thật trong bảng (nút "Chạy trên datalake giả" thay Toad khi demo), 84 SQL cũ của team, 5 BRD mẫu có đáp án. `setup.bat` tự sinh |
+| Web UI | `webui.py` (127.0.0.1:8765) | Tab Mapping BRD, Soát JOIN, Thiết kế báo cáo, Phân tích. Có datalake giả thì tự dùng nó |
 | Oracle mẫu | `scripts/oracle_mau.py` | Oracle Free trong Docker; chỉ cần khi muốn thử như DB thật |
 
 Tài liệu:
@@ -59,7 +62,7 @@ Tài liệu:
 - `README.md`.
 - `HUONG_DAN_CAI_DAT.md`.
 
-Test: 147 passed. Khi chỉ cài phần lõi (không có OCR): 144 passed, 4 skipped.
+Test: 154 passed, 3 skipped (chỉ cài phần lõi).
 
 ## 5. Việc cần làm ngay trên máy này
 1. Kiểm tra Python (`python --version`, cần 3.11–3.13 và đã có trong PATH).
@@ -72,7 +75,7 @@ Test: 147 passed. Khi chỉ cài phần lõi (không có OCR): 144 passed, 4 ski
 6. Hướng dẫn người dùng tự chạy demo; người dùng **chưa từng chạy lần nào**.
 
 ## 6. Việc còn mở
-- Thêm **tab Mapping** vào web UI để demo cho sếp, sau đó có thể thêm tab JOIN.
+- Đã có tab Mapping BRD (luồng chỉ có BRD) và tab Soát JOIN. Chưa nối nút đọc ảnh OCR vào tab Mapping mới.
 - Bước 1–2 của quy trình (tự cắt BC01, chỉ giữ JOIN cần thiết) đã được đề xuất nhưng người dùng nói chưa cần.
 - Người dùng chưa phản hồi về giọng văn trong `PHUONG_AN_CHO_SEP.md`.
 - Mọi con số đo đều trên dữ liệu giả; chưa thử với BRD hay SQL thật.

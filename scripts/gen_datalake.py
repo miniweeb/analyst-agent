@@ -462,23 +462,26 @@ def sql_team(L, so_file=84):
                 ten_bang[b] = r.choice(cands)
         sel, joins = [], []
         da = [goc]
+        da_ap = kieu == "ban_sao" and any(ten_bang[b] != b for b in bang)   # chỉ gắn nhãn lỗi khi lỗi thật sự được chèn
         for b in them:
             k = next((_khoa(b, x) for x in da if _khoa(b, x)), None)
             if not k:   # nối qua thẻ
                 k = _khoa(b, "CARD.CRD_CARD") or "1 = 1"
-            if kieu == "trim" and "CLIENT_NO" in k and r.random() < 0.8:
+            if kieu == "trim" and "CLIENT_NO" in k:
                 l, rr = k.split(" = ")
-                k = f"TRIM({l}) = TRIM({rr})"
+                k, da_ap = f"TRIM({l}) = TRIM({rr})", True
             if kieu == "sai_khoa" and b == "CORE.CLIENT_MASTER" and "CARD.CRD_CARD" in da:
-                k = "C.CLI_NM = B.EMBOSS_NM"
+                k, da_ap = "C.CLI_NM = B.EMBOSS_NM", True
             joins.append(f"  JOIN {ten_bang[b]} {ALIAS[b]} ON {k}")
             da.append(b)
         if kieu == "duong_vong" and "CORE.CLIENT_MASTER" in them and goc == "DWH.F_TXN_DAILY":
             joins = [j for j in joins if " C ON " not in j]
             joins += ["  JOIN DWH.D_CARD DC ON DC.CARD_KEY = T.CARD_ID", "  JOIN DWH.D_CUSTOMER DCU ON DCU.CUSTOMER_ID = DC.CUSTOMER_ID",
                       "  JOIN CORE.CLIENT_MASTER C ON C.CLIENT_NO = DCU.CIF_NO"]
+            da_ap = True
         if kieu == "thua" and "CORE.BRANCH" not in bang and "CARD.CRD_CARD" in bang:
             joins.append("  JOIN CORE.BRANCH BR ON BR.BR_CODE = B.BR_CODE")
+            da_ap = True
         for b in bang:
             for c, al in COT_LAY.get(b, []):
                 if not (kieu == "thua" and b == "CORE.BRANCH"):
@@ -491,7 +494,7 @@ def sql_team(L, so_file=84):
         sql = (f"-- {ma} - {ten}\n-- Người viết: {ai}  |  phiên bản {i // len(BAO_CAO) + 1}\n"
                f"WITH {ma} AS (\nSELECT " + ",\n       ".join(dict.fromkeys(sel)) + f"\n  FROM {ten_bang[goc]} {ALIAS[goc]}\n" + "\n".join(joins) +
                f"\n WHERE {loc}\n)\nSELECT * FROM {ma};\n")
-        out[f"{ma}_v{i // len(BAO_CAO) + 1}_{ai}.sql"] = (sql, kieu)
+        out[f"{ma}_v{i // len(BAO_CAO) + 1}_{ai}.sql"] = (sql, kieu if da_ap else "")
     return out
 
 
@@ -566,22 +569,18 @@ def brd_mau(L, F, E):
 
 
 # ------------------------------------------------------------ ghi ra đĩa
-def ghi(L, sqls, brds):
+def ghi(L, sqls, brds, OUT=OUT):
     if OUT.exists():
         shutil.rmtree(OUT)
     (OUT / "sql_team").mkdir(parents=True)
-    owners = sorted({o for o, _ in L.t})
-    for o in owners:
-        db = sqlite3.connect(OUT / f"{o}.sqlite")
-        for (oo, t), v in L.t.items():
-            if oo != o:
-                continue
-            ty = {"NUMBER": "NUMERIC", "DATE": "TEXT"}
-            db.execute(f'CREATE TABLE "{t}" (' + ", ".join(f'"{c}" {ty.get(dt, "TEXT")}' for c, dt, _, _ in v["cols"]) + ")")
-            if v["rows"]:
-                db.executemany(f'INSERT INTO "{t}" VALUES ({",".join("?" * len(v["cols"]))})', v["rows"])
-        db.commit()
-        db.close()
+    db = sqlite3.connect(OUT / "du_lieu.sqlite")   # bảng OWNER.TABLE lưu tên "OWNER__TABLE"
+    ty = {"NUMBER": "NUMERIC", "DATE": "TEXT"}
+    for (o, t), v in L.t.items():
+        db.execute(f'CREATE TABLE "{o}__{t}" (' + ", ".join(f'"{c}" {ty.get(dt, "TEXT")}' for c, dt, _, _ in v["cols"]) + ")")
+        if v["rows"]:
+            db.executemany(f'INSERT INTO "{o}__{t}" VALUES ({",".join("?" * len(v["cols"]))})', v["rows"])
+    db.commit()
+    db.close()
     # catalog: giống thu từ Oracle (all_tab_columns + comment + mẫu 20 giá trị)
     from colfinder import catalog, sqllearn
     cat = catalog.connect(OUT / "catalog.sqlite")
@@ -591,7 +590,8 @@ def ghi(L, sqls, brds):
         for j, (c, dt, ln, cm) in enumerate(v["cols"]):
             vals = [x[j] for x in v["rows"] if x[j] is not None]
             sm = list(dict.fromkeys(str(x) for x in r.sample(vals, min(len(vals), 60))))[:20] if vals else []
-            nd = len(set(vals)) if vals else None
+            # như NUM_DISTINCT của Oracle: cột duy nhất trong dữ liệu mẫu -> duy nhất; còn lại lặp nhiều trên bảng thật
+            nd = (round(len(set(vals)) / len(vals) * v["n"]) if len(set(vals)) >= 0.98 * len(vals) else round(min(len(set(vals)) / len(vals), 0.6) * v["n"])) if vals else None
             rows.append((o, t, c, dt, ln, "N" if c == v["pk"] else "Y", nd, v["n"], "2026-12-01", cm, v["cmt"],
                          int(c == v["pk"]), None, json.dumps(sm, ensure_ascii=False)))
     cat.executemany("INSERT OR REPLACE INTO cols VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)", rows)
@@ -605,7 +605,7 @@ def ghi(L, sqls, brds):
     return len(rows)
 
 
-def main():
+def main(out=OUT):
     L = Lake()
     E = sinh_thuc_the(L.r)
     F = sinh_form(L.r, E)
@@ -615,9 +615,9 @@ def main():
     nhieu(L)
     sqls = sql_team(L)
     brds = brd_mau(L, F, E)
-    n = ghi(L, sqls, brds)
+    n = ghi(L, sqls, brds, Path(out))
     print(f"Datalake giả: {len(L.t)} bảng, {n} cột, {len({o for o, _ in L.t})} schema, {len(sqls)} file SQL cũ "
-          f"({sum(1 for v in sqls.values() if v[1])} file có JOIN dở), {len(brds)} BRD mẫu -> {OUT}")
+          f"({sum(1 for v in sqls.values() if v[1])} file có JOIN dở), {len(brds)} BRD mẫu -> {out}")
 
 
 if __name__ == "__main__":

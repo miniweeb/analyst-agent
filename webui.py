@@ -22,7 +22,7 @@ PAGE = """<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>Tr�
 <style>
 body{font-family:system-ui,sans-serif;margin:0;background:#f6f7f9;color:#1d2330}
 header{background:#1f3a5f;color:#fff;padding:10px 20px}nav button{margin-right:6px}
-main{padding:16px 20px;max-width:1200px}textarea{width:100%;font-family:monospace}
+main{padding:16px 20px;max-width:1600px}textarea{width:100%;font-family:monospace}
 button{padding:6px 12px;border:1px solid #1f3a5f;background:#fff;border-radius:4px;cursor:pointer}
 button.pri{background:#1f3a5f;color:#fff}nav button{background:transparent;color:#cfd8e3;border-color:#4a6585}nav button.on{background:#fff;color:#1f3a5f}
 .card{background:#fff;border:1px solid #dde1e7;border-radius:6px;padding:12px;margin:10px 0}
@@ -30,20 +30,38 @@ button.pri{background:#1f3a5f;color:#fff}nav button{background:transparent;color
 .ref{font-family:monospace;font-weight:600;min-width:330px}.sc{color:#1f3a5f;font-weight:700;min-width:50px}
 .why{color:#555;font-size:13px}pre{background:#0f1720;color:#e6edf3;padding:10px;border-radius:4px;overflow:auto;white-space:pre-wrap}
 .pass{color:#0a7a2f;font-weight:700}.fail{color:#b42318;font-weight:700}small{color:#667}
-select,input{padding:5px}</style></head><body>
+select,input{padding:5px}table.t{border-collapse:collapse;width:100%;font-size:13px;margin:6px 0}table.t th{background:#305496;color:#fff;padding:4px;border:1px solid #ccc}table.t td{border:1px solid #ddd;padding:4px;vertical-align:top;white-space:pre-wrap}table.t td:last-child{min-width:260px;font-size:12px;color:#444}code{font-size:12px}</style></head><body>
 <header><b>Trợ lý báo cáo – local</b> &nbsp; <nav style="display:inline">
 <button class="on" onclick="tab('mp',this)">Mapping BRD</button>
-<button onclick="tab('map',this)">Tìm cột cho BRD</button>
+<button onclick="tab('sj',this)">Soát JOIN</button>
 <button onclick="tab('tk',this)">Thiết kế báo cáo</button>
-<button onclick="tab('rep',this)">Phân tích báo cáo</button></nav></header>
+<button onclick="tab('rep',this)">Phân tích báo cáo</button></nav> <small id="dl" style="color:#cfd8e3"></small></header>
 <main>
 <section id="mp">
-<div class="card"><b>BRD</b> <small>mỗi dòng: Tên trường | cách tính (nếu BRD có ghi)</small>
-<textarea id="mbrd" rows="9"></textarea>
-<b>SQL báo cáo general (BC01)</b> <small>copy từ Toad</small>
-<textarea id="msql" rows="8"></textarea>
-<button class="pri" onclick="doMp()">Lập MAP</button> <span id="mtk"></span></div>
+<div class="card"><b>Bước 1 – BRD</b> <small>mỗi dòng: Tên trường | giá trị thấy trên ảnh (nếu có). Không cần biết bảng nào.</small>
+ &nbsp; BRD mẫu: <select id="qmau" onchange="chonMau()"></select>
+<textarea id="qbrd" rows="10"></textarea>
+<button class="pri" onclick="qGoiY()">Bước 2 – Gợi ý cột &amp; sinh SQL dò</button> <span id="q1"></span></div>
+<div id="qb2" style="display:none" class="card"><b>Bước 2 – Gợi ý theo tên</b> <small>tên cột, comment, alias team từng đặt trong SQL cũ, định dạng giá trị</small>
+<div id="qgy"></div>
+<b>SQL dò theo giá trị</b> <small id="qn"></small> <button onclick="cp('qsql')">Copy</button>
+<button onclick="chayGia('qsql','qkq')" class="gia">Chạy trên datalake giả (thay Toad)</button>
+<textarea id="qsql" rows="6" readonly></textarea>
+<b>Dán kết quả từ Toad</b> <small>copy cả lưới, có dòng tiêu đề</small><textarea id="qkq" rows="5"></textarea>
+<button class="pri" onclick="qKetQua()">Bước 3 – Đọc kết quả</button> <span id="q3"></span></div>
+<div id="qb3" style="display:none" class="card"><b>Bước 3 – Lấy đúng dòng BU đã nhập</b> <small id="qform"></small><br>
+<small>Số tiền tròn, mã chi nhánh... dễ trùng với bản ghi khác. Lấy đúng 1 dòng của form để biết trường nào nằm ở form, trường nào phải JOIN bảng khác.</small>
+<button onclick="cp('qsql2')">Copy</button> <button onclick="chayGia('qsql2','qkq2')" class="gia">Chạy trên datalake giả (thay Toad)</button>
+<textarea id="qsql2" rows="5" readonly></textarea>
+<b>Dán kết quả</b><textarea id="qkq2" rows="3"></textarea>
+<button class="pri" onclick="qChot()">Bước 4 – Chốt mapping &amp; JOIN</button></div>
 <div id="mpout"></div></section>
+<section id="sj" style="display:none">
+<div class="card"><b>Soát JOIN của một câu SQL</b> <small>JOIN thiếu/thừa, bọc hàm trên khóa, khóa lạ so với cách team hay nối, dùng bảng bản sao thay bảng gốc</small>
+ &nbsp; SQL mẫu của team: <select id="sjmau" onchange="$('sjsql').value=SJ[this.value]"></select>
+<textarea id="sjsql" rows="12"></textarea><button class="pri" onclick="doSoat()">Soát</button><pre id="sjout"></pre></div>
+<div class="card"><b>Nhóm bảng trùng cột</b> <small>mỗi nhóm nên thống nhất dùng một bảng gốc</small> <button onclick="doNhom()">Xem</button><div id="sjnhom"></div></div>
+</section>
 <section id="map" style="display:none">
 <div class="card"><b>Trường trong BRD</b> <small>mỗi dòng: Tên trường | giá trị thấy trên ảnh (nếu có)</small>
 <textarea id="brd" rows="7">Mã khách hàng |
@@ -79,7 +97,7 @@ Tổng hợp<textarea id="th" rows="6"></textarea>Chi tiết<textarea id="ct" ro
 </main>
 <script>
 const $=id=>document.getElementById(id);let FB=null,Q='';
-function tab(id,b){for(const s of['mp','map','tk','rep'])$(s).style.display=s==id?'':'none';
+function tab(id,b){for(const s of['mp','map','sj','tk','rep'])$(s).style.display=s==id?'':'none';
  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x==b))}
 async function api(p,d){const r=await fetch(p,{method:'POST',body:JSON.stringify(d)});return r.json()}
 const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
@@ -126,29 +144,52 @@ function dlB(){const a=document.createElement("a");a.href="data:application/vnd.
 function dlMd(){dl(window._md,"thiet_ke.md")}
 async function doDc(){const r=await api('/api/doichieu',{th:$('th').value,ct:$('ct').value});
  $('dcout').textContent=r.error||r.text;$('dcout').className=r.error||!r.ok?'fail':'pass'}
-let M=[];const TT=['OK','Sai – sửa lại','Đã xác nhận trước','Lấy từ BC01','Nháp – cần xác nhận','Ngoài BC01 – cần JOIN thêm','Chưa tìm được'];
-const MAU={'OK':'#a9d08e','Đã xác nhận trước':'#c6e0b4','Lấy từ BC01':'#e2efda','Nháp – cần xác nhận':'#fff2cc','Ngoài BC01 – cần JOIN thêm':'#fce4d6','Chưa tìm được':'#f8cbad','Sai – sửa lại':'#f4b6b6'};
-async function doMp(){$('mtk').textContent='Đang lập...';const r=await api('/api/mapping',{brd:$('mbrd').value,sql:$('msql').value});
- if(r.error){$('mtk').textContent='';$('mpout').innerHTML='<div class="card fail">'+esc(r.error)+'</div>';return}M=r.rows;veMp()}
-function veMp(){const dem={};M.forEach(r=>dem[r.trang_thai]=(dem[r.trang_thai]||0)+1);
- $('mtk').innerHTML=Object.entries(dem).map(([k,v])=>'<span style="background:'+(MAU[k]||'#fff')+';padding:2px 6px;border-radius:3px">'+esc(k)+': '+v+'</span>').join(' ');
- const H=['STT','TRƯỜNG TRONG BRD','TÊN BẢNG','TÊN CỘT','CỘT TRONG SCRIPT (ALIAS)','BIỂU THỨC / CÔNG THỨC','KIỂU DỮ LIỆU','TRẠNG THÁI MAP','GHI CHÚ'];
- let h='<div class="card"><button onclick="duyetHet()">Duyệt tất cả = OK</button> &nbsp; Mã báo cáo <input id="mbc" size="8" value="BC05"> <button class="pri" onclick="luuMp()">Lưu dòng OK vào từ điển</button> <button onclick="xlMp()">Tải Excel MAP</button> <button onclick="xoaTd()">Xóa từ điển (làm lại demo)</button> <span id="mmsg"></span>'+
- '<table style="border-collapse:collapse;margin-top:8px;font-size:13px;width:100%"><tr>'+H.map(x=>'<th style="background:#305496;color:#fff;padding:4px;border:1px solid #ccc">'+x+'</th>').join('')+'</tr>';
- M.forEach((r,i)=>{const td=(v,k)=>'<td style="border:1px solid #ddd;padding:4px;vertical-align:top;white-space:pre-wrap"'+(k?' contenteditable oninput="M['+i+'].'+k+'=this.innerText"':'')+'>'+esc(v||'')+'</td>';
-  h+='<tr>'+td(i+1)+td(r.truong)+td(r.bang)+td(r.cot)+td(r.cot_bc01,'cot_bc01')+td(r.cong_thuc,'cong_thuc')+td(r.kieu)+
-  '<td style="border:1px solid #ddd;padding:4px;background:'+(MAU[r.trang_thai]||'#fff')+'"><select onchange="M['+i+'].trang_thai=this.value;veMp()">'+
-  (TT.includes(r.trang_thai)?TT:[r.trang_thai,...TT]).map(t=>'<option'+(t==r.trang_thai?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select></td>'+
-  td([r.cach_tinh?'BRD: '+r.cach_tinh:'',r.ghi_chu].filter(x=>x).join('; '))+'</tr>'});
- $('mpout').innerHTML=h+'</table><small>Sửa trực tiếp ô ALIAS / CÔNG THỨC nếu cần. Chọn OK cho dòng đúng rồi bấm Lưu: lần lập MAP sau các trường này tự điền "Đã xác nhận trước".</small></div>'}
+let M=[],BRDS=[],SJ={},GIA=false;const TT=['OK','Sai – sửa lại','Đã dò theo giá trị','Gợi ý theo tên – cần xác nhận','Không thấy giá trị','Chưa tìm được'];
+const MAU={'OK':'#a9d08e','Đã dò theo giá trị':'#e2efda','Gợi ý theo tên – cần xác nhận':'#fff2cc','Không thấy giá trị':'#fce4d6','Chưa tìm được':'#f8cbad','Sai – sửa lại':'#f4b6b6'};
+function cp(id){navigator.clipboard.writeText($(id).value)}
+function chonMau(){const b=BRDS[$('qmau').value];$('qbrd').value=b.truong.map(f=>f.ten+(f.vi_du?' | '+f.vi_du:'')).join('\\n')}
+async function chayGia(src,dst){const r=await api('/api/qt_gia',{sql:$(src).value});$(dst).value=r.error||r.text}
+async function qGoiY(){$('q1').textContent='Đang chấm điểm ~20.000 cột...';const r=await api('/api/qt_goiy',{brd:$('qbrd').value});$('q1').textContent='';
+ if(r.error)return alert(r.error);$('qb2').style.display='';$('qb3').style.display='none';$('mpout').innerHTML='';
+ $('qgy').innerHTML='<table class="t"><tr><th>Trường BRD</th><th>Giá trị trên ảnh</th><th>Ứng viên theo tên (top 3)</th></tr>'+r.goi_y.map(g=>'<tr><td>'+esc(g.ten)+'</td><td>'+esc(g.vi_du||'')+'</td><td>'+
+ g.ung_vien.map(x=>'<code>'+esc(x.ref)+'</code> <small>'+esc(x.why)+'</small>').join('<br>')+'</td></tr>').join('')+'</table>';
+ $('qsql').value=r.sql;$('qn').textContent=r.n+' cột cần dò (đã lọc theo kiểu/định dạng từ '+r.tong+' cột)';$('qkq').value=''}
+async function qKetQua(){const r=await api('/api/qt_ketqua',{text:$('qkq').value});if(r.error)return alert(r.error);
+ $('q3').textContent=r.so_cot+' cột có giá trị khớp';$('qb3').style.display='';$('qform').innerHTML='Bảng form: <b>'+esc(r.form||'?')+'</b> (chứa giá trị của '+r.so_truong+' trường)';
+ $('qsql2').value=r.sql_dong;$('qkq2').value='';if(!r.sql_dong)qChot()}
+async function qChot(){const r=await api('/api/qt_chot',{dong:$('qkq2').value});if(r.error)return alert(r.error);M=r.rows;window.J=r;veMp()}
+function veMp(){const dem={};M.forEach(r=>dem[r.trang_thai]=(dem[r.trang_thai]||0)+1);const J=window.J;
+ let h='<div class="card"><b>Bước 4 – Sheet MAP</b> '+Object.entries(dem).map(([k,v])=>'<span style="background:'+(MAU[k]||'#fff')+';padding:2px 6px;border-radius:3px">'+esc(k)+': '+v+'</span>').join(' ')+
+ '<br><button onclick="duyetHet()">Duyệt tất cả = OK</button> <button class="pri" onclick="luuMp()">Lưu dòng OK (lần sau tự nhận ra)</button> <button onclick="xlMp()">Tải Excel MAP</button> <span id="mmsg"></span>'+
+ '<table class="t"><tr>'+['STT','TRƯỜNG TRONG BRD','GIÁ TRỊ TRÊN ẢNH','TÊN BẢNG','TÊN CỘT','ALIAS','KIỂU','TRẠNG THÁI MAP','GHI CHÚ'].map(x=>'<th>'+x+'</th>').join('')+'</tr>';
+ M.forEach((r,i)=>{const td=(v,k)=>'<td'+(k?' contenteditable oninput="M['+i+'].'+k+'=this.innerText"':'')+'>'+esc(v||'')+'</td>';
+  h+='<tr>'+td(i+1)+td(r.truong)+td(r.vi_du)+td(r.bang,'bang')+td(r.cot,'cot')+td(r.cot_bc01,'cot_bc01')+td(r.kieu)+
+  '<td style="background:'+(MAU[r.trang_thai]||'#fff')+'"><select onchange="M['+i+'].trang_thai=this.value;veMp()">'+
+  (TT.includes(r.trang_thai)?TT:[r.trang_thai,...TT]).map(t=>'<option'+(t==r.trang_thai?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select></td>'+td(r.ghi_chu)+'</tr>'});
+ h+='</table><small>Sửa trực tiếp ô TÊN BẢNG / TÊN CỘT / ALIAS nếu cần.</small></div>';
+ h+='<div class="card"><b>Bước 5 – Bảng cần dùng &amp; JOIN</b><ul>'+J.dieu_kien.map(d=>'<li><code>'+esc(d[0])+'</code> <small>'+esc(d[2])+(d[1]?' ('+d[1]+' lần trong SQL cũ)':'')+'</small></li>').join('')+
+ (J.trung_gian.length?'<li>Bảng trung gian để nối: '+J.trung_gian.map(esc).join(', ')+'</li>':'')+J.khong_noi.map(t=>'<li class="fail">Chưa nối được '+esc(t)+'</li>').join('')+'</ul>'+
+ (J.ghi_chu.length?'<b>Bảng trùng</b><ul>'+J.ghi_chu.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+
+ '<b>Khung SQL</b> <button onclick="navigator.clipboard.writeText(window.J.sql)">Copy</button><pre>'+esc(J.sql)+'</pre></div>';
+ $('mpout').innerHTML=h}
 function duyetHet(){M.forEach(r=>r.trang_thai='OK');veMp()}
-async function luuMp(){const r=await api('/api/mapluu',{rows:M,bc:$('mbc').value});$('mmsg').textContent=r.error||r.msg}
-async function xoaTd(){const r=await api('/api/mapxoa',{});$('mmsg').textContent=r.error||r.msg}
-async function xlMp(){const r=await api('/api/mapexcel',{rows:M});if(r.error)return alert(r.error);
+async function luuMp(){const r=await api('/api/qt_luu',{rows:M});$('mmsg').textContent=r.error||r.msg}
+async function xlMp(){const r=await api('/api/mapexcel',{rows:M.map(x=>Object.assign({},x,{ghi_chu:(x.vi_du?'Ảnh BRD: '+x.vi_du+'. ':'')+x.ghi_chu}))});if(r.error)return alert(r.error);
  const a=document.createElement("a");a.href="data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,"+r.xlsx;a.download="map.xlsx";a.click()}
-fetch('/api/vidu').then(r=>r.json()).then(v=>{$('mbrd').value=v.brd;$('msql').value=v.bc01;$('tsql').value=v.sql;$('th').value=v.th;$('ct').value=v.ct});
+async function doSoat(){const r=await api('/api/qt_soat',{sql:$('sjsql').value});$('sjout').textContent=r.error||r.text}
+async function doNhom(){const r=await api('/api/qt_nhom',{});$('sjnhom').innerHTML=r.error||'<table class="t"><tr><th>Bảng gốc nên dùng</th><th>Số bảng trùng</th><th>Các bảng trùng</th></tr>'+
+ r.nhom.map(n=>'<tr><td><b>'+esc(n[0])+'</b></td><td>'+n[1].length+'</td><td>'+n[1].map(esc).join(', ')+'</td></tr>').join('')+'</table>'}
+fetch('/api/qt_info').then(r=>r.json()).then(v=>{BRDS=v.brds;GIA=v.gia;$('dl').textContent=v.mo_ta;
+ $('qmau').innerHTML=BRDS.map((b,i)=>'<option value="'+i+'">'+esc(b.ten)+'</option>').join('');if(BRDS.length)chonMau();
+ document.querySelectorAll('.gia').forEach(b=>b.style.display=GIA?'':'none');
+ SJ=v.sql_team;$('sjmau').innerHTML=Object.keys(SJ).map(k=>'<option>'+esc(k)+'</option>').join('');if(Object.keys(SJ).length)$('sjsql').value=SJ[Object.keys(SJ)[0]]});
+fetch('/api/vidu').then(r=>r.json()).then(v=>{$('tsql').value=v.sql;$('th').value=v.th;$('ct').value=v.ct});
 fetch('/api/reports').then(r=>r.json()).then(l=>$('bc').innerHTML=l.map(x=>'<option>'+x+'</option>').join(''));
 </script></body></html>"""
+
+
+QT, ST = {}, {}   # QuyTrinh theo catalog; trạng thái luồng mapping (tool 1 người dùng, chạy local)
+LAKE_DB = ROOT / "data" / "datalake" / "catalog.sqlite"
 
 
 class H(BaseHTTPRequestHandler):
@@ -174,6 +215,8 @@ class H(BaseHTTPRequestHandler):
                                "sql": (v / "vi_du_sql/bc_yeu_cau.sql").read_text(encoding="utf-8"),
                                "th": (v / "vi_du_doi_chieu/tong_hop.csv").read_text(encoding="utf-8"),
                                "ct": (v / "vi_du_doi_chieu/chi_tiet.csv").read_text(encoding="utf-8")})
+        if self.path == "/api/qt_info":
+            return self._send(self.qt_info())
         if self.path == "/api/reports":
             return self._send(list(load_config()))
         self._send(PAGE, "text/html")
@@ -329,6 +372,87 @@ class H(BaseHTTPRequestHandler):
         return {"facts_json": fb.to_json(), "facts_md": fb.to_markdown(), "pack": build_pack(spec, fb, q),
                 "auto": deterministic_brief(fb), "info": f"bộ lọc {fb.bo_loc or 'không'}, kỳ {fb.ky}"}
 
+    # ---------------- luồng mapping khi chỉ có BRD (colfinder/quytrinh.py)
+    def _qt(self):
+        from colfinder.quytrinh import QuyTrinh
+        if self.db_path not in QT:
+            QT[self.db_path] = QuyTrinh(self.db_path)
+        return QT[self.db_path]
+
+    def _lake(self):
+        p = Path(self.db_path).parent
+        return p if (p / "du_lieu.sqlite").exists() else None
+
+    def qt_info(self):
+        import yaml
+        q, lake = self._qt(), self._lake()
+        out = {"brds": [], "gia": bool(lake), "sql_team": {},
+               "mo_ta": f"Catalog: {len(q.by_tbl):,} bảng, {len(q.cols):,} cột" + (" (datalake giả)" if lake else "")}
+        if lake:
+            out["brds"] = [{"ten": b["ten"], "truong": [{"ten": f["ten"], "vi_du": f.get("vi_du")} for f in b["truong"]]}
+                           for b in yaml.safe_load((lake / "brd_mau.yaml").read_text(encoding="utf-8"))]
+            loi = json.loads((lake / "sql_team_loi.json").read_text(encoding="utf-8"))
+            ten = list(loi)[:8] + sorted(p.name for p in (lake / "sql_team").glob("*.sql") if p.name not in loi)[:2]
+            nhan = {"ban_sao": "dùng bảng bản sao", "duong_vong": "JOIN đường vòng", "trim": "TRIM trên khóa",
+                    "thua": "JOIN thừa", "sai_khoa": "sai khóa"}
+            out["sql_team"] = {f"{t} ({nhan.get(loi.get(t), 'chuẩn')})": (lake / "sql_team" / t).read_text(encoding="utf-8") for t in ten}
+        return out
+
+    def api_qt_goiy(self, d):
+        from colfinder.quytrinh import doc_brd
+        q = self._qt()
+        fields = doc_brd(d["brd"])
+        if not fields:
+            return {"error": "Nhập ít nhất một trường BRD."}
+        gy, _ = q.goi_y(fields)
+        sql, n = q.sql_do(fields, gy)
+        ST.clear()
+        ST.update(fields=fields, gy=gy)
+        return {"goi_y": [{"ten": f["ten"], "vi_du": f.get("vi_du"),
+                           "ung_vien": [{"ref": x["ref"], "why": "; ".join(x["why"][:2])} for x in gy.get(f["ten"], [])[:3]]}
+                          for f in fields], "sql": sql, "n": n, "tong": len(q.cols)}
+
+    def api_qt_gia(self, d):
+        from colfinder.quytrinh import chay_gia
+        if not self._lake():
+            return {"error": "Không có datalake giả. Trên máy công ty: chạy SQL trong Toad rồi dán kết quả."}
+        return {"text": chay_gia(d["sql"], self._lake())}
+
+    def api_qt_ketqua(self, d):
+        q = self._qt()
+        if "fields" not in ST:
+            return {"error": "Làm bước 2 trước."}
+        hits = q.doc_ket_qua(d["text"])
+        if not hits:
+            return {"error": "Không đọc được dòng nào có SO_DONG > 0. Dán cả lưới kết quả (có cột COT, TRUONG, SO_DONG)."}
+        form = q.chon_form(hits)
+        ST.update(hits=hits, form=form)
+        return {"form": form, "so_truong": len(q.tim_form(hits).get(form, [])), "so_cot": sum(len(v) for v in hits.values()),
+                "sql_dong": q.sql_dong(ST["fields"], hits, form)}
+
+    def api_qt_chot(self, d):
+        q = self._qt()
+        if "hits" not in ST:
+            return {"error": "Làm bước 3 trước."}
+        dong = q.doc_dong(d.get("dong") or "") or None
+        rows, form = q.chot(ST["fields"], ST["hits"], ST["gy"], ST["form"], dong)
+        j = q.ke_hoach_join(rows, ST["hits"], form)
+        mr = q.map_rows(rows)
+        return {"rows": [{k: v for k, v in r.items() if not k.startswith("_") and k != "ung_vien"} for r in mr],
+                "dieu_kien": j["dieu_kien"], "trung_gian": j["trung_gian"], "khong_noi": j["khong_noi"],
+                "ghi_chu": j["ghi_chu"], "sql": q.sql_khung(mr, j)}
+
+    def api_qt_luu(self, d):
+        rows = [dict(r, nguon=f"{r['bang']}.{r['cot']}" if r.get("bang") and r.get("cot") else "") for r in d["rows"]]
+        n = self._qt().luu(rows)
+        return {"msg": f"Đã lưu {n} trường. Lần sau BRD có trường cùng tên, cột này được ưu tiên ngay ở bước 2."}
+
+    def api_qt_soat(self, d):
+        return {"text": self._qt().soat(d["sql"])}
+
+    def api_qt_nhom(self, d):
+        return {"nhom": self._qt().nhom()}
+
     def api_verify(self, d):
         fb = FactBook.from_json(d["facts_json"])
         r = verify(d["answer"], fb, d.get("q") or "")
@@ -338,5 +462,7 @@ class H(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
+    if LAKE_DB.exists():   # có datalake giả (máy cá nhân) thì demo trên đó
+        H.db_path = str(LAKE_DB)
     print(f"Mở http://127.0.0.1:{port}  (Ctrl+C để dừng)")
     ThreadingHTTPServer(("127.0.0.1", port), H).serve_forever()
