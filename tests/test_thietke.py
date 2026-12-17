@@ -111,3 +111,15 @@ def test_doc_brd_excel(tmp_path):
     wb.save(p)
     t = thietke.doc_brd_excel(p)
     assert t[0] == "Mã yêu cầu" and "Mã khách hàng" in t
+
+
+def test_tim_bang_sinh_sql_khong_cur():
+    from colfinder import sqlgen
+    cols = [
+        {"owner": "APP", "tbl": "T1", "col": "ATTR1", "dtype": "VARCHAR2", "dlen": 20, "num_rows": 10},
+        {"owner": "APP", "tbl": "T2", "col": "D", "dtype": "DATE", "dlen": 7, "num_rows": 10},
+        {"owner": "APP", "tbl": "T3", "col": "X", "dtype": "VARCHAR2", "dlen": 20, "num_rows": 0},
+    ]
+    assert sqlgen.cot_vua_gia_tri("0974269722", cols) == ["APP.T1.ATTR1"]
+    out = sqlgen.tim_bang([{"ten": "Số điện thoại", "vi_du": "0974269722"}, {"ten": "Ghi chú"}], cols)
+    assert "ATTR1" in out and "T2" not in out and "Ghi chú" not in out

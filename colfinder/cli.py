@@ -46,6 +46,9 @@ def main(argv=None):
     p.add_argument("ten"), p.add_argument("ref", help="OWNER.TABLE.COLUMN"), p.add_argument("--note", default="")
     p = sub.add_parser("probe", help="Sinh SQL tìm 1 giá trị biết trước trong các cột ứng viên")
     p.add_argument("ten"), p.add_argument("vi_du"), p.add_argument("--top", type=int, default=10)
+    p.add_argument("--rong", action="store_true", help="dò mọi cột cùng kiểu/độ dài, không chỉ cột đứng đầu gợi ý")
+    p = sub.add_parser("tim-bang", help="Tìm bảng form thật bằng giá trị ví dụ trên ảnh BRD (dò mọi cột cùng định dạng)")
+    p.add_argument("brd"), p.add_argument("--dsn", default=""), p.add_argument("--user", default="")
     p = sub.add_parser("lineage", help="Sinh SQL truy vết qua V$SQL / ALL_SOURCE")
     p.add_argument("tu_khoa"), p.add_argument("--owner", action="append", required=True)
     p = sub.add_parser("changed", help="Sinh SQL xem bảng nào vừa thay đổi sau khi BU nhập thử 1 bản ghi")
@@ -146,7 +149,21 @@ def main(argv=None):
         res = m.rank(a.ten, cols, a.vi_du, _learned(db), a.top)
         print(f"Ứng viên cho '{a.ten}'" + (f" (ví dụ {a.vi_du})" if a.vi_du else "") + ":")
         _show(res) if res else print("  Không có ứng viên. Thử thêm --vi-du, hoặc dùng 'lineage'.")
+    elif a.cmd == "tim-bang":
+        fields = yaml.safe_load(open(a.brd, encoding="utf-8"))
+        if not a.dsn:
+            return print(sqlgen.tim_bang(fields, cols))
+        import oracledb
+        cur = oracledb.connect(user=a.user, password=getpass.getpass("Mật khẩu: "), dsn=a.dsn).cursor()
+        kq = sqlgen.tim_bang(fields, cols, cur)
+        print("Bảng chứa nhiều giá trị ví dụ nhất (nghi là nơi form lưu):")
+        for t, n, tong, cs in kq[:5]:
+            print(f"  {t}: {n}/{tong} giá trị  ->  " + ", ".join(f"{f}={c}" for f, c in cs))
     elif a.cmd == "probe":
+        if a.rong:
+            refs = sqlgen.cot_vua_gia_tri(a.vi_du, cols)
+            print(f"-- Dò {len(refs)} cột có thể chứa '{a.vi_du}'")
+            return print(sqlgen.probe_rong(a.vi_du, refs))
         rk = m.rank(a.ten, cols, a.vi_du, _learned(db), a.top)
         refs = [x["ref"] for x in rk]
         print(sqlgen.probe(a.vi_du, refs) if refs else "Không có ứng viên.")

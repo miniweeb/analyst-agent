@@ -49,7 +49,7 @@ AA_ORACLE_DSN=localhost:1521/FREEPDB1 python -m pytest tests/test_oracle_mau.py
 
 Kết quả với DB nhỏ (48 bảng): thu 255 cột; gợi ý cột đúng 7/7 trường ở lựa chọn đầu; SQL dò giá trị, SQL nháp, SQL form tổng hợp đều chạy được trên Oracle; đối chiếu tổng hợp/chi tiết khớp và bắt đúng chỗ lệch cài sẵn.
 
-Kết quả với DB lớn (`python scripts/oracle_mau.py --nhieu 3000`: 3.048 bảng, 15.154 cột, 3.000 bảng staging/backup đặt tên cột "đẹp" như CUSTOMER_ID, PHONE_NO và có dữ liệu cùng định dạng): thu từ điển 45 giây, gợi ý mất 2 giây, nhưng **chọn nhầm bảng bẫy ở 6/7 trường**. Bảng form thật dùng tên cột mơ hồ (ATTR1, CUST_REF), còn giá trị ví dụ trên ảnh không nằm trong 20 dòng mẫu đã lấy. SQL `probe` cũng chỉ dò trong các cột đứng đầu nên không tìm ra bảng đúng. Đây là điểm yếu lớn nhất hiện nay; hướng sửa: probe dò mọi cột cùng định dạng với giá trị ví dụ, và dùng `changed` (nhờ nghiệp vụ nhập thử một bản ghi) để xác định đúng bảng form.
+Kết quả với DB lớn (`python scripts/oracle_mau.py --nhieu 3000`: 3.048 bảng, 15.154 cột, 3.000 bảng staging/backup đặt tên cột "đẹp" như CUSTOMER_ID, PHONE_NO và có dữ liệu cùng định dạng): thu từ điển 45 giây, gợi ý mất 2 giây, nhưng **chọn nhầm bảng bẫy ở 6/7 trường**. Bảng form thật dùng tên cột mơ hồ (ATTR1, CUST_REF), còn giá trị ví dụ trên ảnh không nằm trong 20 dòng mẫu đã lấy. SQL `probe` cũng chỉ dò trong các cột đứng đầu nên không tìm ra bảng đúng. Đã sửa bằng lệnh `tim-bang brd.yaml --dsn ... --user ...`: dò giá trị ví dụ trên **mọi** cột cùng kiểu/độ dài (11.044 cột), xếp bảng theo số giá trị trúng → **APP.FRM_REQ_HDR đứng đầu, 3/3 giá trị** (Mã KH=CUST_REF, SĐT=ATTR1, Số thẻ=ATTR2), tổng 27 giây. Không có kết nối thì lệnh in SQL (chia mỗi câu 300 cột) để dán vào Toad.
 
 ## Không gửi dữ liệu ra ngoài
 

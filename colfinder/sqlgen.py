@@ -17,6 +17,28 @@ def probe(value: str, refs: list) -> str:
     return "\nUNION ALL\n".join(parts) + "\nORDER BY 2 DESC;"
 
 
+def cot_vua_gia_tri(value: str, cols: list) -> list:
+    """Mọi cột có thể chứa giá trị này theo kiểu/độ dài (bảng có dữ liệu). Dùng khi tên cột không đáng tin."""
+    v = value.strip()
+    so = v.replace(".", "").isdigit()
+    out = []
+    for c in cols:
+        dt, ln = (c.get("dtype") or "").upper(), c.get("dlen") or 0
+        if c.get("num_rows") == 0 or "DATE" in dt or "TIMESTAMP" in dt:
+            continue
+        if ("CHAR" in dt and (not ln or ln >= len(v))) or (dt == "NUMBER" and so):
+            out.append(f"{c['owner']}.{c['tbl']}.{c['col']}")
+    return out
+
+
+def probe_rong(value: str, refs: list, lo: int = 300) -> str:
+    """Probe trên rất nhiều cột: chia thành nhiều câu, mỗi câu tối đa `lo` cột, để chạy được trong Toad."""
+    out = []
+    for i in range(0, len(refs), lo):
+        out.append(f"-- Phần {i // lo + 1}/{(len(refs) - 1) // lo + 1}\n" + probe(value, refs[i:i + lo]))
+    return "\n\n".join(out)
+
+
 def lineage(keyword: str, owners: list) -> str:
     """Khi bên dev không hợp tác: dấu vết trong chính Oracle."""
     ow = ",".join(_q(o.upper()) for o in owners)
@@ -91,3 +113,25 @@ def cooccur(tables, fields, cols_by_tbl, cands_by_field) -> str:
                          f" WHERE " + "\n   AND ".join(conds))
     return ("-- Bảng nào trả so_dong > 0 với NHIỀU điều kiện nhất = bảng form\n"
             + "\nUNION ALL\n".join(parts) + ";") if parts else ""
+
+
+def tim_bang(fields: list, cols: list, cur=None, lo: int = 300):
+    """Tìm bảng form thật bằng dữ liệu: với mỗi giá trị ví dụ trên ảnh BRD, dò mọi cột cùng kiểu/độ dài;
+    bảng chứa nhiều giá trị ví dụ nhất là nơi form lưu. Có `cur` (kết nối Oracle) thì chạy luôn, không thì trả SQL."""
+    from collections import defaultdict
+    vd = [f for f in fields if f.get("vi_du")]
+    if cur is None:
+        return "\n\n".join(f"-- Trường '{f['ten']}' = {f['vi_du']}\n" + probe_rong(f["vi_du"], cot_vua_gia_tri(f["vi_du"], cols), lo)
+                           for f in vd)
+    bang, cot = defaultdict(set), defaultdict(list)
+    for f in vd:
+        refs = cot_vua_gia_tri(f["vi_du"], cols)
+        for i in range(0, len(refs), lo):
+            cur.execute(probe(f["vi_du"], refs[i:i + lo]).rstrip().rstrip(";"))
+            for ref, n in cur.fetchall():
+                if n:
+                    t = ref.rsplit(".", 1)[0]
+                    bang[t].add(f["ten"])
+                    cot[t].append((f["ten"], ref.rsplit(".", 1)[1]))
+    xep = sorted(bang, key=lambda t: -len(bang[t]))
+    return [(t, len(bang[t]), len(vd), cot[t]) for t in xep]
