@@ -10,6 +10,7 @@ if exist wheels (
 .venv\Scripts\python scripts\gen_data.py
 .venv\Scripts\python -m colfinder demo
 .venv\Scripts\python -m pytest -q
+.venv\Scripts\python -m analyst eval
 echo.
 echo Xong. Chay run.bat de mo giao dien.
 pause
