@@ -157,6 +157,7 @@ Câu hỏi phụ, nếu có thời gian:
 - [Lộ trình 30-60-90 và quyền theo mốc](docs_phuong_an/03_lo_trinh.md)
 - [Đối chiếu công cụ ngoài](docs_phuong_an/04_doi_chieu_cong_cu.md)
 - [Rủi ro tuân thủ](docs_phuong_an/05_tuan_thu.md)
+- [Trình bày khi chưa nắm nghiệp vụ](docs_phuong_an/07_trinh_bay_khi_chua_nam_nghiep_vu.md)
 
 ## 8. Nguồn tham khảo
 - Yêu cầu Copilot trong Power BI (capacity F2+/P1+, không hỗ trợ trial): [Microsoft Learn – Enable Copilot in Power BI](https://learn.microsoft.com/power-bi/create-reports/copilot-enable-power-bi), [Fabric Copilot capacity](https://learn.microsoft.com/fabric/enterprise/fabric-copilot-capacity)
