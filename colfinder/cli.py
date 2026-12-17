@@ -57,6 +57,11 @@ def main(argv=None):
     p.add_argument("folder")
     p = sub.add_parser("joins", help="Gợi ý khóa JOIN cho 1 bảng")
     p.add_argument("table")
+    p = sub.add_parser("mapping", help="Lập sheet MAP + TU_DIEN: trường BRD -> cột BC01 -> bảng.cột gốc, công thức")
+    p.add_argument("brd"), p.add_argument("sql_file")
+    p.add_argument("--xlsx", default=""), p.add_argument("--ten", default="Báo cáo")
+    p = sub.add_parser("mapping-luu", help="Lưu các dòng MAP đã duyệt (Trạng thái = OK) để báo cáo sau tự điền")
+    p.add_argument("xlsx"), p.add_argument("--bc", required=True, help="Mã báo cáo, vd BC05")
     p = sub.add_parser("trung-lap", help="Cặp bảng trùng nhiều cột (mặc định >=60%%) và bảng nên dùng làm gốc")
     p.add_argument("--nguong", type=float, default=0.6)
     p = sub.add_parser("duong-join", help="Đường JOIN ngắn nhất giữa các bảng, ưu tiên khóa team đã dùng")
@@ -142,6 +147,21 @@ def main(argv=None):
     if a.cmd == "learn-sql":
         n, (na, nj, nu, ne) = sqllearn.learn(db, a.folder)
         return print(f"Đã học {n} file: {na} alias, {nj} cặp join, {nu} lượt dùng cột, {ne} câu không parse được.")
+    if a.cmd in ("mapping", "mapping-luu"):
+        from . import mapping as mp
+        if a.cmd == "mapping-luu":
+            return print(f"Đã lưu {mp.luu_tu_dien(db, mp.doc_excel(a.xlsx), a.bc)} trường đã duyệt vào từ điển mapping.")
+        brd = yaml.safe_load(open(a.brd, encoding="utf-8"))
+        cols = catalog.load_all(db)
+        mt = Matcher() if cols else None
+        if mt:
+            mt.know = sqllearn.load_knowledge(db)
+        rows, td = mp.lap_map(brd, open(a.sql_file, encoding="utf-8").read(), mp.nap_tu_dien(db), cols, mt)
+        print(mp.text(rows))
+        if a.xlsx:
+            mp.xuat_excel(rows, td, a.xlsx, a.ten)
+            print(f"Đã ghi {a.xlsx} (sheet MAP, TU_DIEN). Duyệt cột Trạng thái = OK rồi chạy mapping-luu.")
+        return
     cols = catalog.load_all(db)
     if not cols:
         sys.exit("Catalog trống. Chạy 'demo', 'harvest' hoặc 'import-csv' trước.")

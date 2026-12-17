@@ -19,7 +19,7 @@ def strip_accents(s: str) -> str:
 VN_ABBR = {"kh": "khach hang", "cn": "chi nhanh", "gd": "giao dich", "dvcnt": "don vi chap nhan the",
            "tk": "tai khoan", "sdt": "so dien thoai", "hm": "han muc",  "ma": "ma", "so": "so",
            "ngay": "ngay", "ten": "ten", "dt": "dien thoai", "gttt": "giay to tuy than", "nv": "nhan vien", "dn": "du no de nghi", "tien": "tien", "the": "the",
-           "nguoi": "nguoi", "tao": "tao", "gt": "giay to"}
+           "nguoi": "nguoi", "tao": "tao", "gt": "giay to", "cif": "ma khach hang"}
 
 
 @lru_cache(maxsize=500_000)

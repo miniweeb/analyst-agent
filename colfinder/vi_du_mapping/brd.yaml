@@ -1,0 +1,14 @@
+# BRD giả: báo cáo khách hàng giao dịch thẻ theo chi nhánh. 1 dòng = 1 khách hàng / kỳ.
+- {ten: "Chi nhánh"}
+- {ten: "Tên chi nhánh"}
+- {ten: "Mã khách hàng"}
+- {ten: "Họ tên khách hàng"}
+- {ten: "Tổng số giao dịch", cach_tinh: "Đếm số giao dịch trong kỳ"}
+- {ten: "Số giao dịch thành công", cach_tinh: "Đếm số giao dịch có trạng thái 'THANH CONG'"}
+- {ten: "Tổng giá trị giao dịch", cach_tinh: "Tổng số tiền giao dịch"}
+- {ten: "Giao dịch lớn nhất", cach_tinh: "Số tiền giao dịch lớn nhất"}
+- {ten: "Ngày giao dịch gần nhất", cach_tinh: "Ngày giao dịch gần nhất"}
+- {ten: "Số thẻ đã giao dịch", cach_tinh: "Đếm số thẻ khác nhau"}
+- {ten: "Tỷ lệ thành công", cach_tinh: "Tỷ lệ giao dịch có trạng thái 'THANH CONG' trên tổng giao dịch"}
+- {ten: "Số điện thoại"}
+- {ten: "Hạn mức thẻ"}

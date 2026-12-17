@@ -340,7 +340,7 @@ def so_brd(truong, sql, goi_y=None):
     tu_viet = {w for k in m.syn for w in k.split()} | {w for x in VN_ABBR.values() for w in x.split()}
 
     def diem(t, c):
-        n, v = strip_accents(t), vn_expand(c)
+        n, v = vn_expand(t), vn_expand(c)
         if v == n or c.upper() in m.syn.get(n, []):
             return 1.0
         if f" {n} " in f" {v} " or f" {v} " in f" {n} ":

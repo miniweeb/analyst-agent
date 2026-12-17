@@ -9,6 +9,8 @@ BRD -> tìm cột trong datalake -> SQL -> thiết kế layout và spec -> Excel
 
 ```bash
 # Tìm cột cho BRD
+python -m colfinder mapping brd.yaml bc01.sql --xlsx map.xlsx   # sheet MAP + TU_DIEN từ BRD và SQL báo cáo general
+python -m colfinder mapping-luu map.xlsx --bc BC05      # lưu dòng đã duyệt (OK) -> báo cáo sau tự điền
 python -m colfinder anh form.png --sql                 # ảnh form BRD -> trường -> gợi ý cột -> SQL nháp
 python -m colfinder map brd.yaml --sql                 # hoặc danh sách trường tự gõ
 python -m colfinder probe "Mã khách hàng" 1810111      # SQL dò giá trị để xác nhận cột
@@ -39,7 +41,8 @@ Hướng phụ (AI viết nhận xét số liệu, có kiểm chứng từng con
 | Đối chiếu form trên dữ liệu cài lỗi | Bắt đúng 2/2 lỗi |
 | so-brd: ghép trường BRD với cột SQL (`python -m bench.so_brd_bench`) | Số đáng tin nhất là bộ độc lập 2 (viết trước khi chạy, không chỉnh luật theo): ghép đúng 65%, phát hiện trường thiếu 96%, cột thừa 95%. Bộ độc lập 1: 54% trước khi bổ sung từ điển viết tắt, 84% sau (đã nhìn thấy bộ này nên không còn khách quan). Các bộ dùng để chỉnh luật đạt 100%. Trường chưa ghép được vẫn hiện ra để người kiểm tra |
 | JOIN: `trung-lap`, `duong-join`, `soat-join` (sau `learn-sql` thư mục SQL cũ) | DB 3.048 bảng: gom bảng trùng 10 giây, nhận đúng bảng gốc FRM_REQ_HDR; SQL mẫu cài 5 lỗi JOIN bắt đủ 5. Hạn chế: bảng dimension nhỏ nằm gọn trong bảng fact (D_MERCHANT, F_TXN_DAILY) vẫn bị xếp chung nhóm |
-| Bộ test tự động (chạy trong chế độ chặn mạng) | 144/144 đạt (thêm 1 test Oracle chạy khi có DB mẫu) |
+| Mapping BRD → BC01 (`colfinder/vi_du_mapping`) | BRD mẫu 13 trường: đúng 11, 2 trường ngoài BC01 có gợi ý. BRD thứ hai viết trước khi chạy: đúng 10/12 lần đầu, 12/12 sau khi thêm viết tắt CN, CIF |
+| Bộ test tự động (chạy trong chế độ chặn mạng) | 147/147 đạt (thêm 1 test Oracle chạy khi có DB mẫu) |
 
 ## Thử trên Oracle mẫu (máy cá nhân, không cần quyền công ty)
 

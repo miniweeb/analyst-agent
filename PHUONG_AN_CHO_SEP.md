@@ -21,6 +21,7 @@ Em nghĩ hai bước tốn thời gian nhất là tìm cột (dev ít hỗ trợ
 | Bước | Công cụ làm gì | Kết quả thử trên dữ liệu giả lập |
 |---|---|---|
 | Đọc BRD | Đọc ảnh chụp form bằng OCR, tách danh sách trường | Đọc đúng 8/8 trường; bảng đúng 99–100% ô |
+| **Mapping (ưu tiên số 1)** | Đầu vào: danh sách trường BRD kèm cách tính, và SQL báo cáo general (BC01) team đã có. Công cụ tự điền sheet **MAP** (trường BRD → cột BC01 → bảng.cột gốc → công thức SQL, có trạng thái) và **TU_DIEN** (mọi cột BC01, nguồn, công thức, dùng cho trường nào). Cách tính viết bằng tiếng Việt ("Đếm giao dịch có trạng thái 'THANH CONG'", "Tỷ lệ … trên tổng …") được dựng thành công thức nháp COUNT/SUM/MAX/CASE WHEN. Trường BC01 không có thì gợi ý bảng.cột cần JOIN thêm. Người chỉ duyệt cột Trạng thái; trường đã duyệt được lưu lại, **báo cáo sau tự điền** | BRD mẫu 13 trường: điền đủ 13, đúng 11, 2 trường ngoài BC01 có gợi ý cần kiểm tra. BRD thứ hai viết khác chữ (12 trường, viết trước khi chạy): đúng 10/12 lần đầu; sau khi bổ sung viết tắt "CN", "CIF" đúng 12/12 |
 | Tìm cột | Gợi ý bảng.cột khớp với từng trường, dựa trên tên cột, từ đồng nghĩa tiếng Việt và giá trị mẫu | Đúng ở lựa chọn đầu 83–92%, trong 3 lựa chọn đầu 94–97% |
 | Viết SQL | Sinh SQL nháp và SQL dò giá trị để xác nhận cột | Chạy được |
 | Soát SQL với BRD | So danh sách trường BRD với cột ra của SQL: trường BRD yêu cầu mà SQL còn thiếu, cột SQL thừa | Trên bộ đo độc lập: ghép đúng 65%, phát hiện trường thiếu 96%. Phần chưa ghép được vẫn hiện ra để người kiểm tra |
@@ -85,7 +86,8 @@ Toàn bộ chạy trên laptop cá nhân với dữ liệu giả lập, không c
 | Phút | Bước | Thao tác | Điều muốn sếp thấy |
 |---|---|---|---|
 | 0–1 | Đặt vấn đề | Nói ngắn: một báo cáo mới đi qua BRD -> tìm cột -> SQL -> layout -> kiểm tra -> spec | Team tốn thời gian nhất ở tìm cột và kiểm tra |
-| 1–3 | Tìm cột | Tab "Tìm cột cho BRD", danh sách trường đã điền sẵn, bấm **Tìm** | Mỗi trường có 3 gợi ý bảng.cột kèm lý do (từ điển, SQL cũ, giá trị mẫu), có SQL nháp để tải |
+| 1–3 | Mapping | `python -m colfinder mapping colfinder/vi_du_mapping/brd.yaml colfinder/vi_du_mapping/bc01_general.sql --xlsx map.xlsx`, mở file | Sheet MAP và TU_DIEN được điền sẵn, có màu theo trạng thái; duyệt OK rồi lưu, chạy lại thì các trường đã duyệt tự điền |
+| (phụ) | Tìm cột | Tab "Tìm cột cho BRD", danh sách trường đã điền sẵn, bấm **Tìm** | Mỗi trường có 3 gợi ý bảng.cột kèm lý do (từ điển, SQL cũ, giá trị mẫu), có SQL nháp để tải |
 | 3–4 | Đọc ảnh BRD | Chọn ảnh `colfinder/vi_du_anh/form_tang_hm.png` | Chụp form từ BRD cũng ra được danh sách trường |
 | 4–5 | Thiết kế | Tab "Thiết kế báo cáo", SQL mẫu đã điền sẵn, bấm **Thiết kế từ SQL** | Spec trường, layout tổng hợp/chi tiết, SQL form tổng hợp, luật kiểm tra, measure DAX được sinh tự động |
 | 5–6 | Soát SQL với BRD | Bấm **So với BRD** | Trường nào BRD yêu cầu đã có trong SQL, trường nào còn thiếu, cột nào thừa |
