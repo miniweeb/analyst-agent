@@ -316,7 +316,9 @@ def danh_muc(thu_muc):
     return "\n".join(L)
 
 
-CHUNG = {"id", "code", "number", "no", "reference", "ref", "key", "nm"}
+CHUNG = {"id", "code", "number", "no", "reference", "ref", "key"}
+# Loại dữ liệu bắt buộc theo đầu nhãn BRD: "Ngày …" phải là cột ngày, "Tên …" phải là cột tên
+CAN = {"ngay": {"date", "dt", "time"}, "ten": {"name"}}
 
 
 def so_brd(truong, sql):
@@ -350,7 +352,8 @@ def so_brd(truong, sql):
             best = 0.0
             for x in [c] + goc.get(c, []):
                 tc = set(m._expand(x).split()) - CHUNG
-                if tc:
+                can = CAN.get(n.split()[0])
+                if tc and (not can or tc & can):
                     best = max([best] + [len(tc & set(m._expand(y).split())) / len(tc) for y in syn])
             if best >= 0.5:
                 r = max(r, 0.8 + 0.15 * best)

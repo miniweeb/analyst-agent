@@ -25,3 +25,5 @@
 "STS": status
 "NM": name
 "REF": reference
+"VAL": value
+"MSK": mask
