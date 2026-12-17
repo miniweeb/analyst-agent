@@ -29,6 +29,7 @@ Em nghĩ hai bước tốn thời gian nhất là tìm cột (dev ít hỗ trợ
 | Kiểm tra | Đối chiếu tổng hợp với chi tiết, chỉ ra mã lệch số và mã chỉ có ở một phía; nhắc luật tỷ lệ, nhóm CASE WHEN, kỳ báo cáo rút từ SQL | Bắt đúng 2/2 lỗi cài sẵn |
 | Viết spec | Từ SQL gốc sinh bảng spec: trường lấy từ bảng.cột nào, công thức, điều kiện lọc, join | Chạy được |
 | Dựng báo cáo Power BI | Từ SQL sinh sẵn measure DAX: đếm dòng, tổng chỉ tiêu, tỷ lệ dùng DIVIDE(tổng tử, tổng mẫu) | Chạy được, nằm trong tài liệu thiết kế |
+| Chuẩn hóa JOIN | Học cách team đã nối bảng từ kho SQL cũ. Ba việc: (1) gom các bảng trùng nhiều cột thành nhóm và chọn một bảng gốc; (2) cho danh sách bảng cần dùng, đề xuất đường nối ngắn nhất theo khóa team dùng nhiều nhất; (3) soát một câu SQL: bảng thiếu điều kiện nối, cột nối bọc hàm (TRIM, TO_CHAR làm mất index), nối khác cách team thường nối, nguy cơ nhân dòng, bảng nối thừa | Trên DB mẫu 3.048 bảng, gom bảng trùng mất 10 giây, nhận đúng FRM_REQ_HDR là bảng gốc của bản backup. Soát SQL mẫu cài 5 lỗi thì bắt đủ 5. Kinh nghiệm join của từng người thành quy tắc chung cho cả team |
 | Kiểm kê 100 báo cáo | Đọc cả thư mục SQL của team, lập danh mục: mỗi báo cáo dùng bảng nào, chỉ tiêu nào, và bảng nào dùng chung cho nhiều báo cáo | Chạy được. Bảng dùng chung nên xác nhận cột trước, một lần dùng cho nhiều báo cáo |
 
 Điểm chung của các bước trên là không cần hiểu sâu nghiệp vụ của từng báo cáo, vì nghiệp vụ đã nằm trong BRD và SQL. Do đó cách làm này áp dụng được cho cả 100 báo cáo, không phải cấu hình tay từng cái.

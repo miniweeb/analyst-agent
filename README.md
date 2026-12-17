@@ -14,6 +14,9 @@ python -m colfinder map brd.yaml --sql                 # hoặc danh sách trư�
 python -m colfinder probe "Mã khách hàng" 1810111      # SQL dò giá trị để xác nhận cột
 python -m colfinder confirm "Số điện thoại" APP.FRM_REQ_HDR.ATTR1   # lưu kết quả đúng, tool tự học
 python -m colfinder learn-sql D:\sql_cu                # học alias, join từ SQL cũ của team
+python -m colfinder trung-lap                         # nhóm bảng trùng >=60% cột, bảng nào nên dùng làm gốc
+python -m colfinder duong-join KH_MASTER BRANCH       # đường JOIN ngắn nhất theo khóa team đã dùng
+python -m colfinder soat-join bao_cao.sql             # soát JOIN: thiếu điều kiện, bọc hàm, khóa lạ, nhân dòng, bảng thừa
 
 # Thiết kế và kiểm tra
 python -m colfinder thiet-ke bc.sql --out spec.md --xlsx mau.xlsx --brd brd.xlsx   # spec, layout, Excel mẫu, mẫu BRD
@@ -35,7 +38,8 @@ Hướng phụ (AI viết nhận xét số liệu, có kiểm chứng từng con
 | OCR ảnh form BRD / ảnh bảng | 8/8 trường / 99–100% ô |
 | Đối chiếu form trên dữ liệu cài lỗi | Bắt đúng 2/2 lỗi |
 | so-brd: ghép trường BRD với cột SQL (`python -m bench.so_brd_bench`) | Số đáng tin nhất là bộ độc lập 2 (viết trước khi chạy, không chỉnh luật theo): ghép đúng 65%, phát hiện trường thiếu 96%, cột thừa 95%. Bộ độc lập 1: 54% trước khi bổ sung từ điển viết tắt, 84% sau (đã nhìn thấy bộ này nên không còn khách quan). Các bộ dùng để chỉnh luật đạt 100%. Trường chưa ghép được vẫn hiện ra để người kiểm tra |
-| Bộ test tự động (chạy trong chế độ chặn mạng) | 139/139 đạt (thêm 1 test Oracle chạy khi có DB mẫu) |
+| JOIN: `trung-lap`, `duong-join`, `soat-join` (sau `learn-sql` thư mục SQL cũ) | DB 3.048 bảng: gom bảng trùng 10 giây, nhận đúng bảng gốc FRM_REQ_HDR; SQL mẫu cài 5 lỗi JOIN bắt đủ 5. Hạn chế: bảng dimension nhỏ nằm gọn trong bảng fact (D_MERCHANT, F_TXN_DAILY) vẫn bị xếp chung nhóm |
+| Bộ test tự động (chạy trong chế độ chặn mạng) | 144/144 đạt (thêm 1 test Oracle chạy khi có DB mẫu) |
 
 ## Thử trên Oracle mẫu (máy cá nhân, không cần quyền công ty)
 

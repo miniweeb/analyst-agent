@@ -57,6 +57,12 @@ def main(argv=None):
     p.add_argument("folder")
     p = sub.add_parser("joins", help="Gợi ý khóa JOIN cho 1 bảng")
     p.add_argument("table")
+    p = sub.add_parser("trung-lap", help="Cặp bảng trùng nhiều cột (mặc định >=60%%) và bảng nên dùng làm gốc")
+    p.add_argument("--nguong", type=float, default=0.6)
+    p = sub.add_parser("duong-join", help="Đường JOIN ngắn nhất giữa các bảng, ưu tiên khóa team đã dùng")
+    p.add_argument("bang", nargs="+")
+    p = sub.add_parser("soat-join", help="Soát JOIN trong 1 file SQL: thiếu điều kiện, bọc hàm, khóa lạ, bảng thừa")
+    p.add_argument("sql_file")
     p = sub.add_parser("thiet-ke", help="Từ SQL gốc sinh spec + layout tổng hợp/chi tiết + luật kiểm tra (không AI)")
     p.add_argument("sql_file")
     p.add_argument("--ten", default="Báo cáo")
@@ -141,6 +147,20 @@ def main(argv=None):
         sys.exit("Catalog trống. Chạy 'demo', 'harvest' hoặc 'import-csv' trước.")
     m = Matcher()
     m.know = sqllearn.load_knowledge(db)
+    if a.cmd in ("trung-lap", "duong-join", "soat-join"):
+        from . import toiuu_join as tj
+        if a.cmd == "trung-lap":
+            return print(tj.text_trung_lap(tj.nhom_trung_lap(cols, a.nguong)))
+        if a.cmd == "soat-join":
+            return print(tj.text_soat(tj.soat_join(open(a.sql_file, encoding="utf-8").read(), m.know, cols)))
+        dk, tg, khong = tj.duong_join(a.bang, m.know, cols)
+        for j, n in dk:
+            print(f"  JOIN ON {j}" + (f"   (team đã dùng {n} lần)" if n else "   (khóa ngoại)"))
+        if tg:
+            print("  Bảng trung gian cần thêm: " + ", ".join(tg))
+        if khong:
+            print("  Không tìm được đường nối tới: " + ", ".join(khong) + " (chưa có trong SQL cũ/khóa ngoại)")
+        return
     if a.cmd == "joins":
         for j, why in joins.suggest(cols, a.table, m.know):
             print(f"  {j:<60} {why}")

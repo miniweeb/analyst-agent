@@ -1,0 +1,246 @@
+"""Tối ưu JOIN dựa trên kho SQL cũ của team và từ điển Oracle (chạy local, không gọi API).
+1) trung_lap: bảng nào giống nhau 60-70% cột -> chọn một bảng gốc, tránh mỗi người join một kiểu.
+2) duong_join: cho danh sách bảng cần dùng -> đường nối ngắn nhất, ưu tiên khóa team đã dùng nhiều.
+3) soat_join: soát một câu SQL: thiếu điều kiện nối, bọc hàm trên cột nối, khóa lạ, bảng thừa, nguy cơ nhân dòng."""
+import heapq
+from collections import defaultdict
+
+import sqlglot
+from sqlglot import exp
+
+HAM_CHAN_INDEX = {"TRIM", "UPPER", "LOWER", "TO_CHAR", "TO_NUMBER", "NVL", "SUBSTR", "LTRIM", "RTRIM", "TO_DATE"}
+
+
+def _bang(cols):
+    b = defaultdict(dict)
+    for c in cols:
+        b[c["tbl"].upper()][c["col"].upper()] = c
+    return b
+
+
+def trung_lap(cols, nguong=0.6, toi_thieu=2):
+    """Cặp bảng có tỉ lệ cột trùng tên >= nguong (so với bảng nhỏ hơn). Trả (a, b, tỉ lệ, gợi ý bảng gốc)."""
+    b = _bang(cols)
+    theo_cot = defaultdict(set)
+    for t, cs in b.items():
+        for c in cs:
+            theo_cot[c].add(t)
+    chung = defaultdict(int)
+    for c, ts in theo_cot.items():
+        if len(ts) > max(len(b) // 2, 50):    # cột có ở quá nửa số bảng: không nói lên gì
+            continue
+        ts = sorted(ts)
+        for i in range(len(ts)):
+            for j in range(i + 1, len(ts)):
+                chung[(ts[i], ts[j])] += 1
+    out = []
+    for (x, y), n in chung.items():
+        nho = min(len(b[x]), len(b[y]))
+        if n < toi_thieu or n / nho < nguong:
+            continue
+        out.append((x, y, round(n / nho, 2), _chon_goc(x, y, b)))
+    return sorted(out, key=lambda r: -r[2])
+
+
+def nhom_trung_lap(cols, nguong=0.6):
+    """Gom các cặp trùng thành nhóm (union-find); mỗi nhóm một bảng gốc. Bảng gốc 'thật' (không phải STG/BK/TMP) lên trước."""
+    b = _bang(cols)
+    cha = {}
+
+    def goc(x):
+        cha.setdefault(x, x)
+        while cha[x] != x:
+            cha[x] = cha[cha[x]]
+            x = cha[x]
+        return x
+    for x, y, _, _ in trung_lap(cols, nguong):
+        cha[goc(x)] = goc(y)
+    nhom = defaultdict(list)
+    for t in cha:
+        nhom[goc(t)].append(t)
+    out = []
+    for ts in nhom.values():
+        g = max(ts, key=lambda t: _diem_goc(t, b[t]))
+        out.append((g, sorted(t for t in ts if t != g)))
+    return sorted(out, key=lambda r: (not _diem_goc(r[0], b[r[0]])[0], -len(r[1])))
+
+
+def _diem_goc(t, cs):
+    c0 = next(iter(cs.values()))
+    ten_tam = any(k in t for k in ("STG", "TMP", "BK", "BAK", "HIS", "OLD", "TEST", "COPY")) or t[-4:].isdigit()
+    return (not ten_tam, any(c.get("is_pk") for c in cs.values()), c0.get("last_analyzed") or "", c0.get("num_rows") or 0)
+
+
+def _chon_goc(x, y, b):
+    return x if _diem_goc(x, b[x]) >= _diem_goc(y, b[y]) else y
+
+
+def _do_thi(know, cols=None):
+    g = defaultdict(list)
+    for a, bb, n in (know or {}).get("joins", []):
+        ta, tb = a.rsplit(".", 1)[0], bb.rsplit(".", 1)[0]
+        w = 1 / (1 + n)                       # dùng càng nhiều càng "rẻ"
+        g[ta].append((tb, w, f"{a} = {bb}", n))
+        g[tb].append((ta, w, f"{a} = {bb}", n))
+    for c in cols or []:
+        if c.get("fk_to"):
+            ta = c["tbl"].upper()
+            tb = c["fk_to"].upper().split(".")[-2]
+            j = f"{ta}.{c['col'].upper()} = {c['fk_to'].upper().split('.', 1)[-1] if c['fk_to'].count('.') > 1 else c['fk_to'].upper()}"
+            g[ta].append((tb, 0.6, j, 0))
+            g[tb].append((ta, 0.6, j, 0))
+    return g
+
+
+def _dijkstra(g, src):
+    d, tr, pq = {src: 0}, {}, [(0, src)]
+    while pq:
+        w, u = heapq.heappop(pq)
+        if w > d.get(u, 9e9):
+            continue
+        for v, ww, j, n in g[u]:
+            if w + ww < d.get(v, 9e9):
+                d[v], tr[v] = w + ww, (u, j, n)
+                heapq.heappush(pq, (w + ww, v))
+    return d, tr
+
+
+def duong_join(bang, know, cols=None):
+    """Nối các bảng cần dùng bằng ít bước nhất (xấp xỉ Steiner). Trả (danh sách điều kiện, bảng trung gian, bảng không nối được)."""
+    g = _do_thi(know, cols)
+    bang = [t.upper().split(".")[-1] for t in bang]
+    da = {bang[0]}
+    dk, trung_gian, khong = [], [], []
+    for t in bang[1:]:
+        if t in da:
+            continue
+        best = None
+        for s in da:
+            d, tr = _dijkstra(g, s)
+            if t in d and (best is None or d[t] < best[0]):
+                best = (d[t], tr, s)
+        if not best:
+            khong.append(t)
+            continue
+        _, tr, s = best
+        v = t
+        while v != s:
+            u, j, n = tr[v]
+            dk.append((j, n))
+            if v not in bang and v not in trung_gian:
+                trung_gian.append(v)
+            da.add(v)
+            v = u
+    return dk, trung_gian, khong
+
+
+def _cot_ham(e):
+    """Cột nối bị bọc hàm -> Oracle không dùng được index."""
+    if isinstance(e, exp.Func):
+        ten = (e.sql_name() if hasattr(e, "sql_name") else type(e).__name__).upper()
+        if ten in HAM_CHAN_INDEX or type(e).__name__.upper() in HAM_CHAN_INDEX | {"COALESCE", "TRIM", "UPPER", "LOWER", "SUBSTRING"}:
+            return e.find(exp.Column)
+    return None
+
+
+def soat_join(sql, know=None, cols=None):
+    """Trả danh sách (mức, nội dung). mức: LOI / CANH_BAO / GOI_Y."""
+    out = []
+    da_hoc = {(a, b) for a, b, _ in (know or {}).get("joins", [])}
+    hoc_theo_cap = defaultdict(list)
+    for a, b, n in (know or {}).get("joins", []):
+        hoc_theo_cap[frozenset((a.rsplit(".", 1)[0], b.rsplit(".", 1)[0]))].append((n, f"{a} = {b}"))
+    bmeta = _bang(cols or [])
+    try:
+        trees = sqlglot.parse(sql, read="oracle")
+    except Exception as e:
+        return [("LOI", f"Không đọc được SQL: {e}")]
+    for tree in trees:
+        if tree is None:
+            continue
+        cte = {c.alias_or_name.upper() for c in tree.find_all(exp.CTE)}
+        for sel in tree.find_all(exp.Select):
+            tmap = {}
+            for t in sel.find_all(exp.Table):
+                if t.find_ancestor(exp.Select) is sel and t.name.upper() not in cte:
+                    tmap[(t.alias or t.name).upper()] = t.name.upper()
+            if len(tmap) < 2:
+                continue
+            noi = defaultdict(set)          # bảng -> bảng đã có điều kiện nối
+            cot_noi = defaultdict(set)       # bảng -> cột dùng để nối
+            for eq in sel.find_all(exp.EQ):
+                if eq.find_ancestor(exp.Select) is not sel:
+                    continue
+                l, r = eq.left, eq.right
+                for side in (l, r):
+                    c = _cot_ham(side)
+                    if c is not None and c.table and (l.find(exp.Column) and r.find(exp.Column)):
+                        out.append(("CANH_BAO", f"Cột nối {c.sql()} bị bọc trong hàm {side.sql()[:40]}: Oracle bỏ qua index, chạy chậm trên bảng lớn. "
+                                    "Nên chuẩn hóa dữ liệu một lần ở bảng trung gian."))
+                lc, rc = l.find(exp.Column), r.find(exp.Column)
+                if not (lc and rc and lc.table and rc.table):
+                    continue
+                ta, tb = tmap.get(lc.table.upper()), tmap.get(rc.table.upper())
+                if not ta or not tb or ta == tb:
+                    continue
+                noi[ta].add(tb), noi[tb].add(ta)
+                cot_noi[ta].add(lc.name.upper()), cot_noi[tb].add(rc.name.upper())
+                a, b = sorted([f"{ta}.{lc.name.upper()}", f"{tb}.{rc.name.upper()}"])
+                cap = frozenset((ta, tb))
+                if da_hoc and (a, b) not in da_hoc:
+                    quen = sorted(hoc_theo_cap.get(cap, []), reverse=True)
+                    if quen:
+                        out.append(("CANH_BAO", f"Nối {ta}-{tb} bằng {a} = {b}, khác cách team thường nối: "
+                                    f"{quen[0][1]} (dùng {quen[0][0]} lần)."))
+                    else:
+                        out.append(("GOI_Y", f"Khóa {a} = {b} chưa thấy trong SQL cũ, nên nhờ người nắm nghiệp vụ xác nhận."))
+                # nguy cơ nhân dòng: cả 2 phía không phải khóa chính
+                ma, mb = bmeta.get(ta, {}).get(lc.name.upper()), bmeta.get(tb, {}).get(rc.name.upper())
+                if ma and mb and not ma.get("is_pk") and not mb.get("is_pk") and \
+                        any(x.get("is_pk") for x in bmeta[ta].values()) and any(x.get("is_pk") for x in bmeta[tb].values()):
+                    out.append(("CANH_BAO", f"{a} = {b}: cả hai cột đều không phải khóa chính, dễ nhân dòng làm SUM/COUNT bị phình. "
+                                "Kiểm tra COUNT(*) trước và sau khi nối."))
+            # thiếu điều kiện nối
+            ten = list(dict.fromkeys(tmap.values()))
+            for t in ten:
+                if not noi[t] and len(ten) > 1:
+                    out.append(("LOI", f"Bảng {t} không có điều kiện nối với bảng nào: tích Descartes, số dòng nhân lên."))
+            # bảng chỉ dùng để nối, không lấy cột nào
+            dung = defaultdict(set)
+            for c in sel.find_all(exp.Column):
+                if c.table and c.table.upper() in tmap and not c.find_ancestor(exp.Join):
+                    dung[tmap[c.table.upper()]].add(c.name.upper())
+            for t in ten:
+                if noi[t] and not dung[t] and len(noi[t]) == 1:
+                    out.append(("GOI_Y", f"Bảng {t} chỉ dùng để nối, không lấy cột nào. Nếu chỉ để lọc tồn tại, "
+                                "dùng EXISTS hoặc bỏ hẳn để giảm một lần JOIN."))
+            # cột lấy được từ bảng đã có sẵn
+            for t in ten:
+                lay = dung[t] - cot_noi[t]
+                if not lay or not bmeta.get(t):
+                    continue
+                for u in ten:
+                    if u != t and bmeta.get(u) and lay <= set(bmeta[u]):
+                        out.append(("GOI_Y", f"Các cột {', '.join(sorted(lay))} lấy từ {t} cũng có ở {u}: "
+                                    f"có thể bỏ JOIN {t} (cần đối chiếu số liệu trước khi bỏ)."))
+                        break
+    seen, res = set(), []
+    for x in out:
+        if x not in seen:
+            seen.add(x), res.append(x)
+    return res
+
+
+def text_trung_lap(nhom, top=30):
+    if not nhom:
+        return "Không thấy nhóm bảng nào trùng cột vượt ngưỡng."
+    l = [f"{len(nhom)} nhóm bảng trùng cột.", "| Nên dùng làm gốc | Số bảng trùng | Ví dụ bảng trùng |", "|---|---|---|"]
+    l += [f"| {g} | {len(ds)} | {', '.join(ds[:4])}{' ...' if len(ds) > 4 else ''} |" for g, ds in nhom[:top]]
+    return "\n".join(l)
+
+
+def text_soat(ds):
+    if not ds:
+        return "Không phát hiện vấn đề JOIN."
+    nhan = {"LOI": "LỖI", "CANH_BAO": "CẢNH BÁO", "GOI_Y": "GỢI Ý"}
+    return "\n".join(f"- [{nhan[m]}] {t}" for m, t in sorted(ds, key=lambda x: ["LOI", "CANH_BAO", "GOI_Y"].index(x[0])))
