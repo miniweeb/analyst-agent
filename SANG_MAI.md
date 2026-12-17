@@ -11,7 +11,7 @@ Công cụ hỗ trợ team viết và thiết kế báo cáo, chạy hoàn toàn
 | OCR | Đọc ảnh chụp form BRD hoặc bảng báo cáo, tự sửa nhãn đọc sai dấu | Form 8/8 trường, bảng đúng 99–100% ô |
 | `colfinder map` | Gợi ý bảng.cột trong Oracle cho từng trường BRD | Đúng ở lựa chọn đầu 83–92%, trong 3 lựa chọn đầu 94–97% |
 | `colfinder thiet-ke` | Từ SQL gốc sinh spec, layout tổng hợp/chi tiết, SQL form tổng hợp, luật kiểm tra, measure DAX, Excel mẫu có công thức | Đọc được cả WITH, UNION, subquery |
-| `colfinder so-brd` | So trường BRD với cột SQL: thiếu, thừa | 100% trên bộ đo tự tạo (đã chỉnh luật theo bộ này, dữ liệu thật sẽ thấp hơn) |
+| `colfinder so-brd` | So trường BRD với cột SQL: thiếu, thừa | Bộ đo độc lập: ghép đúng 54%, phát hiện trường thiếu 90% |
 | `colfinder doi-chieu` | Đối chiếu form tổng hợp với form chi tiết | Bắt đúng 2/2 lỗi cài sẵn |
 | `colfinder danh-muc` | Kiểm kê cả thư mục SQL: bảng, chỉ tiêu, bảng dùng chung | Chạy được, file lỗi cú pháp không làm dừng |
 | Web UI | `run.bat`, mở http://127.0.0.1:8765, có tab Thiết kế báo cáo | Đã chạy trọn kịch bản demo trên trình duyệt |

@@ -17,6 +17,14 @@ KHO = [("Mã khách hàng", ["CUST_REF"]), ("Tên khách hàng", ["CLI_NM"]), ("
        ("Số tài khoản", ["ACC_REF"]), ("Hạn mức", ["CR_LMT"]), ("Người tạo", ["MAKER"]),
        ("Trạng thái", ["STS"]), ("Mã đơn vị chấp nhận thẻ", ["MER_REF"])]
 
+# Bộ độc lập: viết sau khi đã chỉnh luật, KHÔNG dùng để chỉnh luật. Chỉ để đo trung thực.
+DOC_LAP = [("Mã khách hàng", ["CUSTOMER_KEY", "CLNT_CD"]), ("Tên khách hàng", ["CUSTOMER_FULLNM", "HO_TEN"]),
+           ("Số điện thoại", ["PHONE_NUM", "TEL"]), ("Số thẻ", ["CARD_NBR", "MASKED_CARD"]),
+           ("Chi nhánh", ["BRANCH", "DEPT_CD"]), ("Số tiền", ["TRX_AMOUNT", "GIA_TRI"]),
+           ("Ngày giao dịch", ["TRX_DT", "BUSINESS_DAY"]), ("Số tài khoản", ["ACCOUNT_NBR", "TK"]),
+           ("Hạn mức", ["CREDIT_LIMIT", "LIMIT_AMT"]), ("Người tạo", ["CREATED_BY", "USER_ID"]),
+           ("Trạng thái", ["STATE", "STAT_CD"]), ("Mã đơn vị chấp nhận thẻ", ["MERCH_CD", "TERMINAL_OWNER"])]
+
 
 def chay(n=30, seed=1, mau=MAU):
     r = random.Random(seed)
@@ -38,6 +46,6 @@ def chay(n=30, seed=1, mau=MAU):
 
 
 if __name__ == "__main__":
-    for ten, mau in (("Tên cột có trong từ điển", MAU), ("Tên cột lạ (bộ khó)", KHO)):
+    for ten, mau in (("Tên cột có trong từ điển", MAU), ("Tên cột lạ (bộ khó)", KHO), ("Bộ độc lập", DOC_LAP)):
         g, t, h = chay(mau=mau)
         print(f"{ten}: ghép đúng {g:.0%} · phát hiện trường thiếu {t:.0%} · phát hiện cột thừa {h:.0%}")
