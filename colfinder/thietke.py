@@ -1,0 +1,118 @@
+"""Hỗ trợ VIẾT/THIẾT KẾ báo cáo từ SQL gốc – chạy 100% trên máy, không AI, không mạng.
+SQL -> (1) spec: mỗi cột ra lấy từ bảng.cột nào, công thức, điều kiện lọc, join;
+       (2) layout đề xuất: form TỔNG HỢP (theo chiều, cộng chỉ tiêu) + form CHI TIẾT;
+       (3) SQL form tổng hợp + luật đối chiếu tổng hợp ↔ chi tiết."""
+import re
+
+import sqlglot
+from sqlglot import exp
+
+from .matcher import strip_accents
+
+DO_LUONG = ("so tien", "tien", "amt", "gia tri", "doanh so", "han muc", "du no", "so luong", "sl", "bal", "lmt")
+CHIEU = ("chi nhanh", "ma cn", "cn", "br", "mcc", "trang thai", "loai", "kenh", "nguoi tao", "maker", "san pham")
+KY = ("ngay", "dt", "date", "ky", "thang")
+THONG_TIN = ("ten", "nm", "name", "dia chi", "sdt", "dien thoai", "so the", "pan")
+
+
+def _norm(s):
+    s = re.sub(r"([a-z])([A-Z])", r"\1 \2", s)
+    return strip_accents(s).lower().replace("_", " ").strip()
+
+
+def _has(n, keys):
+    w = n.split()
+    return any((k in w) if " " not in k else (k in n) for k in keys)
+
+
+def vai_tro(ten):
+    n = _norm(ten)
+    if _has(n, THONG_TIN):
+        return "thong_tin"
+    if _has(n, KY):
+        return "ky"
+    if _has(n, DO_LUONG):
+        return "do_luong"
+    if _has(n, CHIEU):
+        return "chieu"
+    if n.startswith("ma ") or n.endswith(" id") or n.startswith("so "):
+        return "khoa"
+    return "thong_tin"
+
+
+def phan_tich(sql):
+    """Trả list spec cho từng câu SELECT trong file SQL."""
+    out = []
+    for st in sqlglot.parse(sql, read="oracle"):
+        if not isinstance(st, exp.Select):
+            continue
+        alias = {t.alias_or_name: f"{t.db + '.' if t.db else ''}{t.name}" for t in st.find_all(exp.Table)}
+        st = st.copy()
+        st.comments = None
+        cot = []
+        for e in st.expressions:
+            ten = e.alias_or_name
+            nguon = [f"{alias.get(c.table, c.table)}.{c.name}" if c.table else c.name for c in e.find_all(exp.Column)]
+            inner = e.this if isinstance(e, exp.Alias) else e
+            cong_thuc = "" if isinstance(inner, exp.Column) else inner.sql("oracle")
+            cot.append({"ten": ten, "nguon": nguon, "cong_thuc": cong_thuc, "vai_tro": vai_tro(ten)})
+        w = st.args.get("where")
+        joins = [j.args["on"].sql("oracle") for j in st.args.get("joins") or [] if j.args.get("on")]
+        out.append({"bang": list(alias.values()), "cot": cot, "loc": w.this.sql("oracle") if w else "",
+                    "join": joins, "select": st})
+    return out
+
+
+def _chieu(sp):
+    """Chiều chính lên trước: chi nhánh > loại/sản phẩm > còn lại."""
+    ch = [c["ten"] for c in sp["cot"] if c["vai_tro"] == "chieu"]
+    return sorted(ch, key=lambda t: 0 if _has(_norm(t), ("chi nhanh", "cn", "br")) else 1)
+
+
+def sql_tong_hop(sp):
+    chieu = _chieu(sp)
+    dl = [c["ten"] for c in sp["cot"] if c["vai_tro"] == "do_luong"]
+    if not chieu:
+        return ""
+    sel = chieu + ["COUNT(*) AS SO_DONG"] + [f"SUM({d}) AS TONG_{d.upper()}" for d in dl]
+    return (f"SELECT {', '.join(sel)}\nFROM (\n{sp['select'].sql('oracle', pretty=True)}\n) ct\n"
+            f"GROUP BY {', '.join(chieu)}\nORDER BY {', '.join(chieu)}")
+
+
+def markdown(sql, ten_bc="Báo cáo"):
+    L = [f"# Thiết kế: {ten_bc}", "", "_Sinh tự động từ SQL gốc, chạy trên máy. Team xác nhận trước khi dùng._", ""]
+    for i, sp in enumerate(phan_tich(sql), 1):
+        L += [f"## Truy vấn {i}", "", f"**Bảng nguồn:** {', '.join(sp['bang'])}", ""]
+        if sp["join"]:
+            L += ["**Join:** " + "; ".join(f"`{j}`" for j in sp["join"]), ""]
+        L += [f"**Điều kiện lọc:** `{sp['loc']}`" if sp["loc"] else "**Điều kiện lọc:** (không có)", "",
+              "### Spec trường", "", "| Trường | Nguồn | Công thức | Vai trò |", "|---|---|---|---|"]
+        L += [f"| {c['ten']} | {', '.join(c['nguon'])} | {c['cong_thuc'] or '-'} | {c['vai_tro']} |" for c in sp["cot"]]
+        chieu = _chieu(sp)
+        dl = [c["ten"] for c in sp["cot"] if c["vai_tro"] == "do_luong"]
+        L += ["", "### Layout đề xuất", ""]
+        if chieu:
+            L += [f"- **Form tổng hợp:** dòng theo {', '.join(chieu)}; cột: số dòng"
+                  + (f", tổng {', '.join(dl)}" if dl else "") + "; dòng TỔNG CỘNG cuối bảng.",
+                  f"- **Biểu đồ:** cột ngang theo {chieu[0]}" + (f" (giá trị: tổng {dl[0]})" if dl else "") + ", sắp giảm dần."]
+        else:
+            L += ["- Không thấy cột chiều (chi nhánh, loại, trạng thái…) → chỉ có form chi tiết."]
+        L += [f"- **Form chi tiết:** toàn bộ {len(sp['cot'])} trường, sắp theo "
+              + (chieu[0] if chieu else sp["cot"][0]["ten"]) + ".",
+              "", "### Luật kiểm tra trước khi gửi", ""]
+        if chieu:
+            L += [f"- Số dòng và tổng {', '.join(dl) or 'chỉ tiêu'} ở form tổng hợp = tổng form chi tiết theo từng {chieu[0]}.",
+                  f"- Mỗi {chieu[0]} có ở chi tiết phải có ở tổng hợp và ngược lại."]
+        khoa = [c["ten"] for c in sp["cot"] if c["vai_tro"] == "khoa"]
+        if khoa:
+            L += [f"- Không trùng, không rỗng ở {', '.join(khoa)}."]
+        pan = [c["ten"] for c in sp["cot"] if _has(_norm(c["ten"]), ("so the", "pan"))]
+        if pan:
+            L += [f"- {', '.join(pan)}: chỉ hiển thị 6 số đầu + 4 số cuối (PCI DSS 3.4.1)."]
+        if dl:
+            L += [f"- Không âm ở {', '.join(dl)} (trừ khi nghiệp vụ cho phép)."]
+        tq = sql_tong_hop(sp)
+        if tq:
+            L += ["", "### SQL form tổng hợp (sinh từ SQL chi tiết)", "", "```sql", tq, "```"]
+        L += [""]
+    return "\n".join(L)

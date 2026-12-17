@@ -91,3 +91,6 @@ Dòng sai được tô đỏ, kèm số đúng gần nhất trong FACT:
 - Mọi test chạy với kết nối mạng ngoài bị chặn (`tests/conftest.py`), test vẫn 100% → công cụ không cần mạng.
 - `analyst/llm.py` chỉ cho gọi AI trên localhost (Ollama); endpoint ngoài bị chặn trừ khi đặt `AA_LLM_ALLOW_REMOTE=1` sau khi được duyệt.
 - Web UI chỉ mở ở 127.0.0.1.
+
+## Hỗ trợ thiết kế báo cáo từ SQL (không AI)
+`python -m colfinder thiet-ke file.sql --ten "Tên BC" --out spec.md` → spec trường (nguồn bảng.cột, công thức, lọc, join), layout form tổng hợp/chi tiết, SQL form tổng hợp, luật kiểm tra. Ví dụ: docs_phuong_an/08_vi_du_thiet_ke.md

@@ -54,7 +54,20 @@ def main(argv=None):
     p.add_argument("folder")
     p = sub.add_parser("joins", help="Gợi ý khóa JOIN cho 1 bảng")
     p.add_argument("table")
+    p = sub.add_parser("thiet-ke", help="Từ SQL gốc sinh spec + layout tổng hợp/chi tiết + luật kiểm tra (không AI)")
+    p.add_argument("sql_file")
+    p.add_argument("--ten", default="Báo cáo")
+    p.add_argument("--out", default="")
     a = ap.parse_args(argv)
+
+    if a.cmd == "thiet-ke":
+        from pathlib import Path
+        from . import thietke
+        md = thietke.markdown(Path(a.sql_file).read_text(encoding="utf-8"), a.ten)
+        if a.out:
+            Path(a.out).write_text(md, encoding="utf-8")
+            return print(f"Đã ghi {a.out}")
+        return print(md)
 
     if a.cmd == "lineage":
         return print(sqlgen.lineage(a.tu_khoa, a.owner))
