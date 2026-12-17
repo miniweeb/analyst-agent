@@ -18,6 +18,7 @@ python -m colfinder learn-sql D:\sql_cu                # học alias, join từ 
 # Thiết kế và kiểm tra
 python -m colfinder thiet-ke bc.sql --out spec.md --xlsx mau.xlsx   # spec, layout, SQL tổng hợp, Excel mẫu
 python -m colfinder doi-chieu tong_hop.csv chi_tiet.csv             # đối chiếu form tổng hợp với chi tiết
+python -m colfinder danh-muc D:\sql_bao_cao --out danh_muc.md         # kiểm kê cả thư mục SQL: bảng, chỉ tiêu, bảng dùng chung
 ```
 
 - `thiet-ke`: đọc SQL gốc, sinh spec từng trường (lấy từ bảng.cột nào, công thức, lọc, join), đề xuất layout form tổng hợp và chi tiết, SQL form tổng hợp, luật kiểm tra. Excel mẫu có form tổng hợp dùng COUNTIFS/SUMIFS trỏ về form chi tiết, dòng TỔNG CỘNG và ô tự kiểm KHỚP/LỆCH. Ví dụ đầu ra: [docs_phuong_an/08_vi_du_thiet_ke.md](docs_phuong_an/08_vi_du_thiet_ke.md).
