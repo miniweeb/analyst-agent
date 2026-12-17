@@ -28,4 +28,3 @@ Toàn bộ 124 test chạy trong chế độ chặn mạng ra ngoài và đều 
 2. Thay dữ liệu giả lập hiện tại bằng dữ liệu giả lập do team tạo, có cấu trúc giống dữ liệu thật.
 3. Chỉ đưa vào dùng khi bộ test và `python -m analyst eval` đều đạt 100%.
 
-Chi tiết từng thử nghiệm ở docs_NGHIEN_CUU.md.

@@ -1,6 +1,6 @@
 # Đề xuất: dùng AI hỗ trợ team viết và thiết kế báo cáo
 
-_Bản nháp để trình bày với anh/chị quản lý. Bản phân tích các hướng cũ (AI đọc và nhận xét báo cáo) em để ở docs_phuong_an/00_ban_cu_phan_tich_bao_cao.md._
+_Bản nháp để trình bày với anh/chị quản lý._
 
 ## 1. Em hiểu yêu cầu như thế nào
 

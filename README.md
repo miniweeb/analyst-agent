@@ -61,7 +61,7 @@ python -m analyst eval                                 # bộ test chuẩn, ph�
 | analyst: verifier bắt số bịa / tự tính / sai nguồn / ngược hướng | 6/6 lỗi cài sẵn |
 | Bộ test tự động | 41 test |
 
-Chi tiết analyst: [analyst/README.md](analyst/README.md) · colfinder: [colfinder/README.md](colfinder/README.md). Chi tiết từng thử nghiệm và repo tham khảo: [docs_NGHIEN_CUU.md](docs_NGHIEN_CUU.md). Cấu hình báo cáo: [config/reports.yaml](config/reports.yaml).
+Chi tiết analyst: [analyst/README.md](analyst/README.md) · colfinder: [colfinder/README.md](colfinder/README.md). Cấu hình báo cáo: [config/reports.yaml](config/reports.yaml).
 
 ## Cấu trúc
 ```

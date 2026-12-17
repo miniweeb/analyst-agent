@@ -4,7 +4,7 @@
 
 ## Mốc 0 (tuần 0): xác nhận target, chưa cần quyền
 - Trình bày one-pager + demo 10 phút trên dữ liệu giả lập.
-- Thu số thật để ước lượng giá trị (xem `01_uoc_luong_gia_tri.md`): giờ dò cột/BRD, số lần đính chính, danh sách báo cáo định kỳ.
+- Thu số thật để ước lượng giá trị: giờ dò cột/BRD, số lần đính chính, danh sách báo cáo định kỳ.
 - **Đầu ra:** sếp chọn hướng + chọn 1 báo cáo + 1 BRD để thí điểm.
 
 ## Ngày 1–30: thí điểm trên 1 báo cáo, 1 BRD
