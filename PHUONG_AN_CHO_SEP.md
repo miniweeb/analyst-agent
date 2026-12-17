@@ -139,6 +139,7 @@ Câu hỏi phụ, nếu có thời gian:
 
 ## Tài liệu bổ sung
 - [Ước lượng giá trị (điền số)](docs_phuong_an/01_uoc_luong_gia_tri.md)
+- [Bản 1 trang gửi sếp](docs_phuong_an/02_one_pager.md)
 
 ## 8. Nguồn tham khảo
 - Yêu cầu Copilot trong Power BI (capacity F2+/P1+, không hỗ trợ trial): [Microsoft Learn – Enable Copilot in Power BI](https://learn.microsoft.com/power-bi/create-reports/copilot-enable-power-bi), [Fabric Copilot capacity](https://learn.microsoft.com/fabric/enterprise/fabric-copilot-capacity)
