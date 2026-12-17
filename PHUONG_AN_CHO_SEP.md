@@ -14,35 +14,35 @@ Phòng mình làm khoảng 100 loại báo cáo, mỗi báo cáo có nhiều for
 
 BRD từ nghiệp vụ -> tìm bảng, cột trong datalake -> viết SQL -> dựng layout form tổng hợp và chi tiết -> kiểm tra số liệu -> viết spec, bàn giao
 
-Theo em quan sát, thời gian tốn nhiều nhất là ở bước tìm cột (dev ít hỗ trợ, tên cột trong Oracle khó đoán) và bước kiểm tra (đối chiếu tổng hợp với chi tiết vẫn làm thủ công).
+Em nghĩ hai bước tốn thời gian nhất là tìm cột (dev ít hỗ trợ, tên cột trong Oracle khó đoán) và kiểm tra (đối chiếu tổng hợp với chi tiết vẫn làm tay). Tuy nhiên, đây là nhận định của em, cần anh/chị và các anh chị đã làm lâu xác nhận lại.
 
 ## 3. Công cụ em đề xuất hỗ trợ từng bước
 
-| Bước | Công cụ làm gì | Trạng thái |
+| Bước | Công cụ làm gì | Kết quả thử trên dữ liệu giả lập |
 |---|---|---|
-| Đọc BRD | Đọc ảnh chụp form bằng OCR, tách danh sách trường | Đã chạy thử, độ chính xác OCR 99–100% trên dữ liệu giả |
-| Tìm cột | Gợi ý bảng.cột khớp với từng trường, dựa trên tên cột, từ đồng nghĩa tiếng Việt và giá trị mẫu | Đã chạy thử, đúng ở lựa chọn đầu tiên khoảng 83–92% |
-| Viết SQL | Sinh SQL nháp và SQL dò giá trị để xác nhận cột | Đã chạy thử |
-| Thiết kế layout | Từ SQL chi tiết, đề xuất form tổng hợp (nhóm theo chiều phân tích nào, cộng chỉ tiêu nào), biểu đồ, và sinh luôn SQL form tổng hợp | Mới xong, ví dụ ở docs_phuong_an/08_vi_du_thiet_ke.md |
-| Kiểm tra | Đối chiếu tổng hợp với chi tiết, mã thiếu ở một phía, trùng khóa, rỗng, âm | Đang làm |
-| Viết spec | Từ SQL gốc sinh bảng spec: trường lấy từ bảng.cột nào, công thức, điều kiện lọc, join | Mới xong |
-| Dựng báo cáo Power BI | Từ SQL sinh sẵn measure DAX: đếm dòng, tổng chỉ tiêu, tỷ lệ dùng DIVIDE(tổng tử, tổng mẫu) | Mới xong, nằm trong tài liệu thiết kế |
-| Kiểm kê 100 báo cáo | Đọc cả thư mục SQL của team, lập danh mục: mỗi báo cáo dùng bảng nào, chỉ tiêu nào, và bảng nào dùng chung cho nhiều báo cáo | Mới xong. Bảng dùng chung được xác nhận cột trước, một lần dùng cho nhiều báo cáo |
+| Đọc BRD | Đọc ảnh chụp form bằng OCR, tách danh sách trường | Đọc đúng 8/8 trường; bảng đúng 99–100% ô |
+| Tìm cột | Gợi ý bảng.cột khớp với từng trường, dựa trên tên cột, từ đồng nghĩa tiếng Việt và giá trị mẫu | Đúng ở lựa chọn đầu 83–92%, trong 3 lựa chọn đầu 94–97% |
+| Viết SQL | Sinh SQL nháp và SQL dò giá trị để xác nhận cột | Chạy được |
+| Thiết kế layout | Từ SQL chi tiết, đề xuất form tổng hợp (nhóm theo chiều phân tích nào, cộng chỉ tiêu nào), biểu đồ, và sinh luôn SQL form tổng hợp | Chạy được, ví dụ ở docs_phuong_an/08_vi_du_thiet_ke.md; có xuất Excel mẫu với công thức sẵn |
+| Kiểm tra | Đối chiếu tổng hợp với chi tiết, chỉ ra mã lệch số và mã chỉ có ở một phía; nhắc luật tỷ lệ, nhóm CASE WHEN, kỳ báo cáo rút từ SQL | Bắt đúng 2/2 lỗi cài sẵn |
+| Viết spec | Từ SQL gốc sinh bảng spec: trường lấy từ bảng.cột nào, công thức, điều kiện lọc, join | Chạy được |
+| Dựng báo cáo Power BI | Từ SQL sinh sẵn measure DAX: đếm dòng, tổng chỉ tiêu, tỷ lệ dùng DIVIDE(tổng tử, tổng mẫu) | Chạy được, nằm trong tài liệu thiết kế |
+| Kiểm kê 100 báo cáo | Đọc cả thư mục SQL của team, lập danh mục: mỗi báo cáo dùng bảng nào, chỉ tiêu nào, và bảng nào dùng chung cho nhiều báo cáo | Chạy được. Bảng dùng chung nên xác nhận cột trước, một lần dùng cho nhiều báo cáo |
 
 Điểm chung của các bước trên là không cần hiểu sâu nghiệp vụ của từng báo cáo, vì nghiệp vụ đã nằm trong BRD và SQL. Do đó cách làm này áp dụng được cho cả 100 báo cáo, không phải cấu hình tay từng cái.
 
 ## 4. Về bảo mật dữ liệu
 
-- Toàn bộ công cụ chạy trên máy, không gọi API ra ngoài. Em đã thêm test chặn mọi kết nối mạng khi chạy, kết quả vẫn đạt 100%.
+- Toàn bộ công cụ chạy trên máy, không gọi API ra ngoài. Em đã cho toàn bộ 133 test chạy trong chế độ chặn kết nối mạng, kết quả vẫn đạt 100%.
 - Phần "AI" ở đây chủ yếu là luật và thuật toán chấm điểm, không phải mô hình ngôn ngữ. Nếu sau này cần mô hình ngôn ngữ thì chỉ chạy trên máy (local), hoặc dùng endpoint công ty đã duyệt.
 - Công cụ chỉ cần metadata (tên bảng, tên cột) và quyền SELECT để dò giá trị. Số thẻ được nhắc che theo PCI DSS 3.4.1.
 - Em chỉ thử nghiệm trên máy cá nhân với dữ liệu giả lập.
 
 ## 5. Đề xuất triển khai
 
-1. **Tuần 1–2:** anh/chị chọn giúp em 2–3 báo cáo đang làm, em chạy thử trên metadata thật (không cần dữ liệu thật), đo thời gian tìm cột và viết spec so với cách làm hiện tại.
-2. **Tuần 3–4:** nếu kết quả tốt, xin quyền đọc dictionary Oracle (ALL_TAB_COLUMNS) để công cụ có catalog đầy đủ.
-3. **Sau 1 tháng:** báo cáo lại số liệu thực tế, quyết định có mở rộng cho cả team hay không.
+1. **Tuần 1–4:** anh/chị chọn giúp em 2–3 báo cáo đang làm. Em xin quyền đọc từ điển dữ liệu Oracle (`ALL_TAB_COLUMNS`, `ALL_COL_COMMENTS`, không đọc dữ liệu khách hàng), chạy thử và đo thời gian so với cách làm hiện tại.
+2. **Tuần 5–8:** nếu kết quả tốt, dùng cho các báo cáo mới của team.
+3. **Sau tuần 8:** báo cáo lại số liệu thực tế, quyết định có đưa vào quy trình hay dừng. Chi tiết tiêu chí và điểm dừng ở docs_phuong_an/03_lo_trinh.md.
 
 Em chỉ đưa vào dùng khi mọi chức năng đã chạy ổn định.
 
@@ -56,7 +56,7 @@ Em chỉ đưa vào dùng khi mọi chức năng đã chạy ổn định.
 
 1. Hướng hỗ trợ team làm báo cáo (mục 3) có đúng ý anh/chị không, hay anh/chị muốn thiên về AI đọc báo cáo cho người dùng?
 2. Anh/chị có thể chọn 2–3 báo cáo để em thử không?
-3. Em có được xin quyền đọc metadata Oracle cho giai đoạn thử không?
+3. Em có được xin quyền đọc từ điển dữ liệu Oracle cho giai đoạn thử không?
 
 Phần em vẫn chưa rõ là mỗi bên nghiệp vụ có quy tắc kiểm tra riêng nào. Em nghĩ phần này cần người đã làm trực tiếp từng nhóm báo cáo cùng tham gia khi thử nghiệm.
 
@@ -81,6 +81,6 @@ Nếu sếp hỏi "chạy trên dữ liệu thật thì sao", em trả lời th�
 1. **Bối cảnh:** team làm khoảng 100 loại báo cáo, mỗi báo cáo nhiều form; các bước làm một báo cáo mới.
 2. **Cách em hiểu yêu cầu:** AI hỗ trợ team làm báo cáo nhanh và ít sai hơn.
 3. **Công cụ theo từng bước:** bảng ở mục 3, kèm kết quả đo trên dữ liệu giả lập.
-4. **Bảo mật:** chạy trên máy, không gọi API, test chặn mạng vẫn đạt 100%, chỉ cần metadata.
+4. **Bảo mật:** chạy trên máy, không gọi API, test chặn mạng vẫn đạt 100%, chỉ cần từ điển dữ liệu.
 5. **Lộ trình và quyền cần xin:** 3 giai đoạn, điểm dừng (docs_phuong_an/03_lo_trinh.md).
 6. **Đề nghị:** 3 câu cần anh/chị xác nhận.
