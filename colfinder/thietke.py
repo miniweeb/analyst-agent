@@ -79,24 +79,27 @@ def sql_tong_hop(sp):
             f"GROUP BY {', '.join(chieu)}\nORDER BY {', '.join(chieu)}")
 
 
+NHAN = {"chieu": "Chiều phân tích", "do_luong": "Chỉ tiêu", "khoa": "Khóa", "ky": "Kỳ", "thong_tin": "Thông tin"}
+
+
 def markdown(sql, ten_bc="Báo cáo"):
-    L = [f"# Thiết kế: {ten_bc}", "", "_Sinh tự động từ SQL gốc, chạy trên máy. Team xác nhận trước khi dùng._", ""]
+    L = [f"# Thiết kế: {ten_bc}", "", "_Tài liệu này được sinh tự động từ SQL gốc, chạy hoàn toàn trên máy. Team cần rà lại trước khi dùng._", ""]
     for i, sp in enumerate(phan_tich(sql), 1):
         L += [f"## Truy vấn {i}", "", f"**Bảng nguồn:** {', '.join(sp['bang'])}", ""]
         if sp["join"]:
             L += ["**Join:** " + "; ".join(f"`{j}`" for j in sp["join"]), ""]
-        L += [f"**Điều kiện lọc:** `{sp['loc']}`" if sp["loc"] else "**Điều kiện lọc:** (không có)", "",
+        L += [f"**Điều kiện lọc:** `{sp['loc']}`" if sp["loc"] else "**Điều kiện lọc:** không có", "",
               "### Spec trường", "", "| Trường | Nguồn | Công thức | Vai trò |", "|---|---|---|---|"]
-        L += [f"| {c['ten']} | {', '.join(c['nguon'])} | {c['cong_thuc'] or '-'} | {c['vai_tro']} |" for c in sp["cot"]]
+        L += [f"| {c['ten']} | {', '.join(c['nguon'])} | {c['cong_thuc'] or '-'} | {NHAN[c['vai_tro']]} |" for c in sp["cot"]]
         chieu = _chieu(sp)
         dl = [c["ten"] for c in sp["cot"] if c["vai_tro"] == "do_luong"]
         L += ["", "### Layout đề xuất", ""]
         if chieu:
-            L += [f"- **Form tổng hợp:** dòng theo {', '.join(chieu)}; cột: số dòng"
+            L += [f"- **Form tổng hợp:** nhóm theo {', '.join(chieu)}, mỗi nhóm một dòng; các cột gồm số dòng"
                   + (f", tổng {', '.join(dl)}" if dl else "") + "; dòng TỔNG CỘNG cuối bảng.",
                   f"- **Biểu đồ:** cột ngang theo {chieu[0]}" + (f" (giá trị: tổng {dl[0]})" if dl else "") + ", sắp giảm dần."]
         else:
-            L += ["- Không thấy cột chiều (chi nhánh, loại, trạng thái…) → chỉ có form chi tiết."]
+            L += ["- SQL không có cột nào để nhóm (chi nhánh, loại, trạng thái…), nên báo cáo chỉ cần form chi tiết."]
         L += [f"- **Form chi tiết:** toàn bộ {len(sp['cot'])} trường, sắp theo "
               + (chieu[0] if chieu else sp["cot"][0]["ten"]) + ".",
               "", "### Luật kiểm tra trước khi gửi", ""]
@@ -110,7 +113,7 @@ def markdown(sql, ten_bc="Báo cáo"):
         if pan:
             L += [f"- {', '.join(pan)}: chỉ hiển thị 6 số đầu + 4 số cuối (PCI DSS 3.4.1)."]
         if dl:
-            L += [f"- Không âm ở {', '.join(dl)} (trừ khi nghiệp vụ cho phép)."]
+            L += [f"- Không âm ở {', '.join(dl)} (trừ khi bên nghiệp vụ xác nhận được phép âm)."]
         tq = sql_tong_hop(sp)
         if tq:
             L += ["", "### SQL form tổng hợp (sinh từ SQL chi tiết)", "", "```sql", tq, "```"]

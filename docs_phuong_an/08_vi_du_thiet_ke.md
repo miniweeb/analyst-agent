@@ -1,6 +1,6 @@
 # Thiết kế: Yêu cầu đề nghị (giả lập)
 
-_Sinh tự động từ SQL gốc, chạy trên máy. Team xác nhận trước khi dùng._
+_Tài liệu này được sinh tự động từ SQL gốc, chạy hoàn toàn trên máy. Team cần rà lại trước khi dùng._
 
 ## Truy vấn 1
 
@@ -14,18 +14,18 @@ _Sinh tự động từ SQL gốc, chạy trên máy. Team xác nhận trước 
 
 | Trường | Nguồn | Công thức | Vai trò |
 |---|---|---|---|
-| REQ_ID | APP.FRM_REQ_HDR.REQ_ID | - | khoa |
-| MA_KH | APP.FRM_REQ_HDR.CUST_REF | - | khoa |
-| TEN_KH | CORE.CLIENT_MASTER.CLI_NM | - | thong_tin |
-| SDT | APP.FRM_REQ_HDR.ATTR1 | - | thong_tin |
-| SO_THE | APP.FRM_REQ_HDR.ATTR2 | - | thong_tin |
-| SO_TIEN_DE_NGHI | APP.FRM_REQ_HDR.AMT | - | do_luong |
-| NGUOI_TAO | APP.FRM_REQ_HDR.MAKER | - | chieu |
-| MA_CN | APP.FRM_REQ_HDR.BR | - | chieu |
+| REQ_ID | APP.FRM_REQ_HDR.REQ_ID | - | Khóa |
+| MA_KH | APP.FRM_REQ_HDR.CUST_REF | - | Khóa |
+| TEN_KH | CORE.CLIENT_MASTER.CLI_NM | - | Thông tin |
+| SDT | APP.FRM_REQ_HDR.ATTR1 | - | Thông tin |
+| SO_THE | APP.FRM_REQ_HDR.ATTR2 | - | Thông tin |
+| SO_TIEN_DE_NGHI | APP.FRM_REQ_HDR.AMT | - | Chỉ tiêu |
+| NGUOI_TAO | APP.FRM_REQ_HDR.MAKER | - | Chiều phân tích |
+| MA_CN | APP.FRM_REQ_HDR.BR | - | Chiều phân tích |
 
 ### Layout đề xuất
 
-- **Form tổng hợp:** dòng theo MA_CN, NGUOI_TAO; cột: số dòng, tổng SO_TIEN_DE_NGHI; dòng TỔNG CỘNG cuối bảng.
+- **Form tổng hợp:** nhóm theo MA_CN, NGUOI_TAO, mỗi nhóm một dòng; các cột gồm số dòng, tổng SO_TIEN_DE_NGHI; dòng TỔNG CỘNG cuối bảng.
 - **Biểu đồ:** cột ngang theo MA_CN (giá trị: tổng SO_TIEN_DE_NGHI), sắp giảm dần.
 - **Form chi tiết:** toàn bộ 8 trường, sắp theo MA_CN.
 
@@ -35,7 +35,7 @@ _Sinh tự động từ SQL gốc, chạy trên máy. Team xác nhận trước 
 - Mỗi MA_CN có ở chi tiết phải có ở tổng hợp và ngược lại.
 - Không trùng, không rỗng ở REQ_ID, MA_KH.
 - SO_THE: chỉ hiển thị 6 số đầu + 4 số cuối (PCI DSS 3.4.1).
-- Không âm ở SO_TIEN_DE_NGHI (trừ khi nghiệp vụ cho phép).
+- Không âm ở SO_TIEN_DE_NGHI (trừ khi bên nghiệp vụ xác nhận được phép âm).
 
 ### SQL form tổng hợp (sinh từ SQL chi tiết)
 
@@ -67,24 +67,24 @@ ORDER BY MA_CN, NGUOI_TAO
 
 **Join:** `m.CLIENT_NO = k.CIF`
 
-**Điều kiện lọc:** (không có)
+**Điều kiện lọc:** không có
 
 ### Spec trường
 
 | Trường | Nguồn | Công thức | Vai trò |
 |---|---|---|---|
-| MaKH | CARD.CRD_CARD.CIF | - | khoa |
-| so_the | CARD.CRD_CARD.PAN_MASK | - | thong_tin |
-| han_muc | CARD.CRD_CARD.CR_LMT | - | do_luong |
-| du_no | CARD.CRD_CARD.OS_BAL | - | do_luong |
+| MaKH | CARD.CRD_CARD.CIF | - | Khóa |
+| so_the | CARD.CRD_CARD.PAN_MASK | - | Thông tin |
+| han_muc | CARD.CRD_CARD.CR_LMT | - | Chỉ tiêu |
+| du_no | CARD.CRD_CARD.OS_BAL | - | Chỉ tiêu |
 
 ### Layout đề xuất
 
-- Không thấy cột chiều (chi nhánh, loại, trạng thái…) → chỉ có form chi tiết.
+- SQL không có cột nào để nhóm (chi nhánh, loại, trạng thái…), nên báo cáo chỉ cần form chi tiết.
 - **Form chi tiết:** toàn bộ 4 trường, sắp theo MaKH.
 
 ### Luật kiểm tra trước khi gửi
 
 - Không trùng, không rỗng ở MaKH.
 - so_the: chỉ hiển thị 6 số đầu + 4 số cuối (PCI DSS 3.4.1).
-- Không âm ở han_muc, du_no (trừ khi nghiệp vụ cho phép).
+- Không âm ở han_muc, du_no (trừ khi bên nghiệp vụ xác nhận được phép âm).
