@@ -86,3 +86,8 @@ tests/        test tự động + golden (câu hỏi chuẩn)
 Dòng sai được tô đỏ, kèm số đúng gần nhất trong FACT:
 
 ![Kiểm chứng](docs_ui_kiem_chung.png)
+
+## Không gửi dữ liệu ra ngoài
+- Mọi test chạy với kết nối mạng ngoài bị chặn (`tests/conftest.py`), test vẫn 100% → công cụ không cần mạng.
+- `analyst/llm.py` chỉ cho gọi AI trên localhost (Ollama); endpoint ngoài bị chặn trừ khi đặt `AA_LLM_ALLOW_REMOTE=1` sau khi được duyệt.
+- Web UI chỉ mở ở 127.0.0.1.
