@@ -17,7 +17,7 @@ Công cụ hỗ trợ team viết và thiết kế báo cáo, chạy hoàn toàn
 | Web UI | `run.bat`, mở http://127.0.0.1:8765, có tab Thiết kế báo cáo | Đã chạy trọn kịch bản demo trên trình duyệt |
 | `analyst` (hướng phụ) | AI viết nhận xét số liệu, máy kiểm chứng từng con số | 17/17 câu chuẩn đạt |
 
-Toàn bộ 136 test chạy trong chế độ chặn mạng ra ngoài và đều đạt.
+Toàn bộ 138 test chạy trong chế độ chặn mạng ra ngoài và đều đạt.
 
 ## 3. Tổng kết
 

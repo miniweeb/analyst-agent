@@ -101,3 +101,13 @@ def test_mau_brd(tmp_path):
     assert ws["B6"].value == "Tên trường (nghiệp vụ)"
     hang = {ws.cell(r, 3).value: ws.cell(r, 2).value for r in range(7, ws.max_row + 1)}
     assert hang["MA_KH"] == "Mã khách hàng" and not hang["REQ_ID"] and "MAKER_DT" in ws["B3"].value
+
+
+def test_doc_brd_excel(tmp_path):
+    from openpyxl import load_workbook
+    p = thietke.mau_brd(SQL, tmp_path / "b.xlsx")
+    wb = load_workbook(p)
+    wb["BRD"]["B7"] = "Mã yêu cầu"  # nghiệp vụ điền tên cho trường còn trống
+    wb.save(p)
+    t = thietke.doc_brd_excel(p)
+    assert t[0] == "Mã yêu cầu" and "Mã khách hàng" in t

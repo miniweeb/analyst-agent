@@ -425,3 +425,15 @@ def mau_brd(sql, path):
     ws["B1"].alignment = Alignment(wrap_text=True)
     wb.save(path)
     return path
+
+
+def doc_brd_excel(path):
+    """Đọc danh sách trường từ file BRD Excel (mẫu do --brd sinh ra hoặc bảng có cột 'Tên trường')."""
+    from openpyxl import load_workbook
+    ws = load_workbook(path, read_only=True, data_only=True).worksheets[0]
+    rows = list(ws.iter_rows(values_only=True))
+    for i, r in enumerate(rows):
+        for j, v in enumerate(r):
+            if v and strip_accents(str(v)).startswith("ten truong"):
+                return [str(x[j]).strip() for x in rows[i + 1:] if j < len(x) and x[j] and str(x[j]).strip()]
+    raise ValueError("Không thấy cột 'Tên trường' trong file BRD.")

@@ -19,7 +19,7 @@ python -m colfinder learn-sql D:\sql_cu                # học alias, join từ 
 python -m colfinder thiet-ke bc.sql --out spec.md --xlsx mau.xlsx --brd brd.xlsx   # spec, layout, Excel mẫu, mẫu BRD
 python -m colfinder doi-chieu tong_hop.csv chi_tiet.csv             # đối chiếu form tổng hợp với chi tiết
 python -m colfinder danh-muc D:\sql_bao_cao --out danh_muc.md         # kiểm kê cả thư mục SQL: bảng, chỉ tiêu, bảng dùng chung
-python -m colfinder so-brd brd.yaml bc.sql                         # trường BRD chưa có trong SQL, cột SQL thừa
+python -m colfinder so-brd brd.xlsx bc.sql                         # trường BRD chưa có trong SQL, cột SQL thừa
 ```
 
 - `thiet-ke`: đọc SQL gốc, sinh spec từng trường (lấy từ bảng.cột nào, công thức, lọc, join), đề xuất layout form tổng hợp và chi tiết, SQL form tổng hợp, luật kiểm tra. Excel mẫu có form tổng hợp dùng COUNTIFS/SUMIFS trỏ về form chi tiết, dòng TỔNG CỘNG và ô tự kiểm KHỚP/LỆCH. Ví dụ đầu ra: [docs_phuong_an/08_vi_du_thiet_ke.md](docs_phuong_an/08_vi_du_thiet_ke.md).
@@ -35,7 +35,7 @@ Hướng phụ (AI viết nhận xét số liệu, có kiểm chứng từng con
 | OCR ảnh form BRD / ảnh bảng | 8/8 trường / 99–100% ô |
 | Đối chiếu form trên dữ liệu cài lỗi | Bắt đúng 2/2 lỗi |
 | so-brd: ghép trường BRD với cột SQL (`python -m bench.so_brd_bench`) | Số đáng tin nhất là bộ độc lập 2 (viết trước khi chạy, không chỉnh luật theo): ghép đúng 65%, phát hiện trường thiếu 96%, cột thừa 95%. Bộ độc lập 1: 54% trước khi bổ sung từ điển viết tắt, 84% sau (đã nhìn thấy bộ này nên không còn khách quan). Các bộ dùng để chỉnh luật đạt 100%. Trường chưa ghép được vẫn hiện ra để người kiểm tra |
-| Bộ test tự động (chạy trong chế độ chặn mạng) | 136/136 đạt |
+| Bộ test tự động (chạy trong chế độ chặn mạng) | 138/138 đạt |
 
 ## Không gửi dữ liệu ra ngoài
 

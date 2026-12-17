@@ -84,7 +84,10 @@ def main(argv=None):
 
         import yaml
         from . import thietke
-        t = [x["ten"] if isinstance(x, dict) else str(x) for x in yaml.safe_load(open(a.brd, encoding="utf-8"))]
+        if a.brd.lower().endswith(".xlsx"):
+            t = thietke.doc_brd_excel(a.brd)
+        else:
+            t = [x["ten"] if isinstance(x, dict) else str(x) for x in yaml.safe_load(open(a.brd, encoding="utf-8"))]
         gy = {}
         kq = thietke.so_brd(t, Path(a.sql_file).read_text(encoding="utf-8"), gy)
         print(thietke.so_brd_text(*kq, gy))

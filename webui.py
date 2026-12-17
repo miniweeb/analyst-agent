@@ -109,11 +109,12 @@ async function doVerify(){if(!FB)return alert('Tạo FACTS trước');const r=aw
  const L=$('ans').value.split('\\n').map((x,i)=>(r.bad_lines.includes(i+1)?'<mark style="background:#fcc">'+esc(x)+'</mark>':esc(x))).join('\\n');
  $('vout').innerHTML='<span class="'+(r.ok?'pass':'fail')+'">'+(r.ok?'PASS':'FAIL')+'</span>\\n'+esc(r.report)+'\\n\\n<b>Câu trả lời (dòng lỗi tô đỏ):</b>\\n'+L}
 async function doTk(){const r=await api('/api/thietke',{sql:$('tsql').value});
- $('tkout').innerHTML=r.error?'<div class="card fail">'+esc(r.error)+'</div>':'<div class="card"><button onclick="dlMd()">Tải .md</button> <button onclick="dlX()">Tải Excel mẫu</button><pre>'+esc(window._md=r.md)+'</pre></div>';window._x=r.xlsx}
+ $('tkout').innerHTML=r.error?'<div class="card fail">'+esc(r.error)+'</div>':'<div class="card"><button onclick="dlMd()">Tải .md</button> <button onclick="dlX()">Tải Excel mẫu</button> <button onclick="dlB()">Tải mẫu BRD</button><pre>'+esc(window._md=r.md)+'</pre></div>';window._x=r.xlsx;window._b=r.brd}
 function dlX(){const a=document.createElement("a");a.href="data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,"+window._x;a.download="mau_bao_cao.xlsx";a.click()}
 async function doDm(){const r=await api('/api/danhmuc',{dir:$('tdir').value});$('dmout').textContent=r.error||r.md}
 async function doSo(){const t=$('brd').value.split('\\n').map(x=>x.split('|')[0].trim()).filter(x=>x);
  const r=await api('/api/sobrd',{truong:t,sql:$('tsql').value});$('soout').textContent=r.error||r.text}
+function dlB(){const a=document.createElement("a");a.href="data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,"+window._b;a.download="mau_brd.xlsx";a.click()}
 function dlMd(){dl(window._md,"thiet_ke.md")}
 async function doDc(){const r=await api('/api/doichieu',{th:$('th').value,ct:$('ct').value});
  $('dcout').textContent=r.error||r.text;$('dcout').className=r.error||!r.ok?'fail':'pass'}
@@ -165,7 +166,9 @@ class H(BaseHTTPRequestHandler):
         with tempfile.TemporaryDirectory() as t:
             x = thietke.xuat_excel(d["sql"], t + "/mau.xlsx")
             b64 = base64.b64encode(open(x, "rb").read()).decode()
-        return {"md": thietke.markdown(d["sql"]), "xlsx": b64}
+            y = thietke.mau_brd(d["sql"], t + "/brd.xlsx")
+            brd = base64.b64encode(open(y, "rb").read()).decode()
+        return {"md": thietke.markdown(d["sql"]), "xlsx": b64, "brd": brd}
 
     def api_sobrd(self, d):
         from colfinder import thietke
