@@ -8,13 +8,16 @@ Công cụ hỗ trợ team viết và thiết kế báo cáo, chạy hoàn toàn
 
 | Công cụ | Dùng để làm gì | Kết quả đo trên dữ liệu giả lập |
 |---|---|---|
-| OCR | Đọc ảnh chụp form BRD hoặc bảng báo cáo, chuyển thành CSV | Form 8/8 trường, bảng đúng 99–100% ô |
-| `colfinder map` | Gợi ý bảng.cột trong Oracle cho từng trường BRD, dựa trên từ điển dữ liệu, giá trị mẫu và SQL cũ | Đúng ở lựa chọn đầu 83–92%, trong 3 lựa chọn đầu 94–97% |
-| `colfinder thiet-ke` | Từ SQL gốc sinh spec trường, layout form tổng hợp và chi tiết, SQL form tổng hợp, luật kiểm tra | Mới xong, ví dụ ở docs_phuong_an/08_vi_du_thiet_ke.md |
-| `analyst` | Tính số liệu bằng Python, để AI viết nhận xét, sau đó máy kiểm chứng từng con số | 17/17 câu chuẩn đạt, bắt được 63/63 câu trả lời cài lỗi |
-| Web UI | Chạy `run.bat`, mở http://127.0.0.1:8765 | Đã chạy thử trên trình duyệt |
+| OCR | Đọc ảnh chụp form BRD hoặc bảng báo cáo, tự sửa nhãn đọc sai dấu | Form 8/8 trường, bảng đúng 99–100% ô |
+| `colfinder map` | Gợi ý bảng.cột trong Oracle cho từng trường BRD | Đúng ở lựa chọn đầu 83–92%, trong 3 lựa chọn đầu 94–97% |
+| `colfinder thiet-ke` | Từ SQL gốc sinh spec, layout tổng hợp/chi tiết, SQL form tổng hợp, luật kiểm tra, measure DAX, Excel mẫu có công thức | Đọc được cả WITH, UNION, subquery |
+| `colfinder so-brd` | So trường BRD với cột SQL: thiếu, thừa | Tên cột lạ ghép đúng 96%, tên có trong từ điển 100% |
+| `colfinder doi-chieu` | Đối chiếu form tổng hợp với form chi tiết | Bắt đúng 2/2 lỗi cài sẵn |
+| `colfinder danh-muc` | Kiểm kê cả thư mục SQL: bảng, chỉ tiêu, bảng dùng chung | Chạy được, file lỗi cú pháp không làm dừng |
+| Web UI | `run.bat`, mở http://127.0.0.1:8765, có tab Thiết kế báo cáo | Đã chạy trọn kịch bản demo trên trình duyệt |
+| `analyst` (hướng phụ) | AI viết nhận xét số liệu, máy kiểm chứng từng con số | 17/17 câu chuẩn đạt |
 
-Toàn bộ 124 test chạy trong chế độ chặn mạng ra ngoài và đều đạt.
+Toàn bộ 135 test chạy trong chế độ chặn mạng ra ngoài và đều đạt.
 
 ## 3. Cần team xác nhận trước khi dùng thật
 
