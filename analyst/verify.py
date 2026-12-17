@@ -22,7 +22,7 @@ HEDGE_RE = re.compile(r"có thể|nghi|giả thuyết|cần (kiểm tra|xác min
 FUTURE_RE = re.compile(r"(?<!\w)(sẽ|dự kiến|dự báo là|kỳ tới|tháng sau|quý sau|năm sau|sắp tới)(?!\w)", re.I)
 NOT_CAUSE_RE = re.compile(r"(?<!\w)(vì vậy|vì thế|do đó|do vậy|bởi vậy)(?!\w)"
                           r"|(?<!\w)do [^,.;:]{1,30}?(ghi nhận|cung cấp|lập|thực hiện|quản lý|phát hành|xử lý)(?!\w)", re.I)
-RANK_RE = re.compile(r"dẫn đầu|cao nhất|lớn nhất|đứng đầu|nhiều nhất|top ?1(?!\d)", re.I)
+RANK_RE = re.compile(r"(tăng|giảm) (nhiều|mạnh) nhất|dẫn đầu|cao nhất|lớn nhất|đứng đầu|nhiều nhất|top ?1(?!\d)", re.I)
 CODE_RE = re.compile(r"\b[A-Z]{1,5}\d{2,}[A-Z0-9]*\b")
 
 
@@ -116,7 +116,10 @@ def verify(answer: str, fb: FactBook, question: str = "") -> dict:
                     errors.append((ln, line, f"Mã '{code}' không có trong FACT trích dẫn"
                                    + (f" (có ở {', '.join(src[:3])})" if src else " (không có trong FACTS của trang này)")))
         if RANK_RE.search(line):  # "X dẫn đầu" phải đúng là hạng 1) trong FACT Top trích dẫn
-            firsts = {m.group(1) for f in cited for m in re.finditer(r"(?<!\d)1\) ([A-Za-z0-9_]+)", f.noi_dung)}
+            kind = "tăng" if re.search(r"tăng (nhiều|mạnh) nhất", line, re.I) else \
+                "giảm" if re.search(r"giảm (nhiều|mạnh) nhất", line, re.I) else None
+            pat = rf"{kind} nhiều nhất: ([A-Za-z0-9_]+)" if kind else r"(?<!\d)1\) ([A-Za-z0-9_]+)"
+            firsts = {m.group(1) for f in cited for m in re.finditer(pat, f.noi_dung)}
             codes = set(CODE_RE.findall(CITE_RE.sub("", line)))
             if firsts and codes and not (codes & firsts):
                 errors.append((ln, line, f"Nói dẫn đầu/cao nhất nhưng hạng 1 trong FACT là {', '.join(sorted(firsts))}"))

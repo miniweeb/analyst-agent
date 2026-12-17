@@ -37,3 +37,6 @@
 - {dung: false, tl: "HN02 dẫn đầu doanh số với 22,94 tỷ [F008]", kieu: "gán số top-1 cho đối tượng khác"}
 - {dung: false, tl: "Chi nhánh dẫn đầu doanh số là HCM02 [F008]", kieu: "sai hạng không có số"}
 - {dung: false, tl: "Doanh số kỳ 2026-11 đạt 102,91 tỷ", kieu: "không trích dẫn"}
+- {dung: true,  tl: "HN02 tăng mạnh nhất: +4,55 tỷ [F009]"}
+- {dung: false, tl: "HN01 tăng mạnh nhất [F009]", kieu: "sai đối tượng tăng nhiều nhất"}
+- {dung: true,  tl: "HN01 giảm nhiều nhất [F009]"}
