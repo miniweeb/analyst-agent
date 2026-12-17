@@ -131,8 +131,12 @@ def cmd_lienbc(a):
     from .lienbc import chi_nhanh_nong
     rd = lambda n: pd.read_csv(f"{a.dir}/{n}.csv", encoding="utf-8-sig", dtype={"KY": str})
     if a.pack:
-        from .lienbc import pack
+        from .lienbc import factbook, pack
         print(pack(rd("BC01"), rd("BC01A"), a.ky, a.top, a.pack if a.pack is not True else None))
+        out = ROOT / "out" / "lienbc_facts.json"
+        out.parent.mkdir(exist_ok=True)
+        out.write_text(factbook(rd("BC01"), rd("BC01A"), a.ky, a.top).to_json(), encoding="utf-8")
+        print(f"\n-- Đã lưu FACTS: {out}\n-- Kiểm chứng: python -m analyst verify --facts {out} --answer <file>")
     else:
         print("\n".join(chi_nhanh_nong(rd("BC01"), rd("BC01A"), a.ky, a.top)[1]))
 

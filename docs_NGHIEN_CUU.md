@@ -178,3 +178,4 @@ Kỹ thuật thêm:
 - Lượt 49: phân tích bảng sai (seed1): bảng MASTER chứa cùng giá trị hòa điểm với bảng form. Không đoán: khi 2 bảng đầu sát nhau (≥85%) in cảnh báo + SQL đồng xuất hiện (mọi giá trị ví dụ trên CÙNG 1 dòng) để phân xử. 109 test.
 - Lượt 50: web UI tab Tìm cột hiện cảnh báo bảng hòa điểm + SQL đồng xuất hiện. 110 test (gồm node --check JS).
 - Lượt 51: clone sạch + chuỗi setup (gen_data, demo, pytest, eval) → 110 test, eval 17/17, gen_data tất định. setup.bat thêm eval.
+- Lượt 52: lienbc --pack lưu out/lienbc_facts.json → CLI verify dùng được cho liên báo cáo. 110 test.
