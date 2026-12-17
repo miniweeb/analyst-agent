@@ -9,3 +9,7 @@
 - {dung: false, tl: "K0042 vi phạm 5/6 kỳ [F012]", kieu: "sai số kỳ tái diễn"}
 - {dung: false, tl: "Dư nợ vượt hạn mức 75 triệu [F005, F004]", kieu: "tự tính hiệu"}
 - {dung: false, tl: "K0024 tỷ lệ 115% [F010]", kieu: "sai mã KH"}
+- {dung: false, tl: "Dư nợ kỳ 2026-11 là 575 tỷ [F005]", kieu: "sai đơn vị tỷ/triệu"}
+- {dung: true,  tl: "Dư nợ kỳ 2026-11 là 575.000.000 VND [F005]"}
+- {dung: true,  tl: "Dư nợ kỳ 2026-11 là 0,575 tỷ [F005]"}
+- {dung: false, tl: "Tỷ lệ dư nợ/hạn mức 115 [F010] triệu", kieu: "đơn vị lạ"}
