@@ -75,6 +75,26 @@ def sinh_du_lieu(r, n_kh=2000, n_gd=20000):
     return d
 
 
+def bang_gay_nhieu(r, n, data):
+    """Bảng 'bẫy' giống datalake thật: staging/backup/lịch sử copy cột nghiệp vụ dưới tên khác, có dữ liệu thật giả
+    (cùng định dạng, có khi trùng giá trị) để thử khả năng phân biệt bảng form với bảng phụ."""
+    kh = data["CORE.CLIENT_MASTER"]
+    mau = [("CUSTOMER_ID", "VARCHAR2(10)", lambda: r.choice(kh)[0]), ("CUST_NO", "VARCHAR2(12)", lambda: str(r.randint(10**6, 10**7))),
+           ("PHONE_NO", "VARCHAR2(15)", lambda: f"09{r.randint(10**7, 10**8 - 1)}"), ("MOB", "VARCHAR2(15)", lambda: r.choice(kh)[4]),
+           ("CARD_NO", "VARCHAR2(19)", lambda: f"412345******{r.randint(1000, 9999)}"),
+           ("TXN_AMT", "NUMBER", lambda: r.randint(1, 500) * 10**4), ("AMOUNT", "NUMBER", lambda: r.choice([5, 10, 20]) * 10**6),
+           ("CREATED_BY", "VARCHAR2(30)", lambda: f"user{r.randint(1, 40):02d}"), ("BRANCH_CD", "VARCHAR2(5)", lambda: f"VN{r.randint(1, 60):03d}"),
+           ("STATUS", "VARCHAR2(3)", lambda: r.choice("NARCX")), ("REMARK", "VARCHAR2(200)", lambda: r.choice(["", "OK", "TEST"])),
+           ("LOAD_DT", "DATE", lambda: dt.datetime(2026, r.randint(1, 12), 1)), ("SEQ_NO", "NUMBER", lambda: r.randint(1, 10**6))]
+    ddl, rows = {}, {}
+    for i in range(n):
+        cols = r.sample(mau, r.randint(3, 7))
+        t = f"{r.choice(SCHEMAS)}.{r.choice(['STG', 'BK', 'HIS', 'TMP', 'RPT', 'X'])}_{r.choice(['REQ', 'CUST', 'TXN', 'CRD', 'LOG', 'DATA'])}_{i:04d}"
+        ddl[t] = ", ".join(f"{c} {ty}" for c, ty, _ in cols)
+        rows[t] = [tuple(g() for _, _, g in cols) for _ in range(r.randint(0, 30))]
+    return ddl, rows
+
+
 def bang_nhieu(r, n=40):
     """Bảng 'rác' cho giống datalake: tên cột ngẫu nhiên, vài bảng có cột tên dễ nhầm (CUST_*, *_AMT)."""
     tu = ["CUST", "ACCT", "AMT", "DT", "CD", "NM", "REF", "FLG", "BAL", "TYP", "SEQ", "VAL", "TMP", "OLD"]
@@ -92,6 +112,7 @@ def main(argv=None):
     ap.add_argument("--user", default="system")
     ap.add_argument("--password", default="Demo_123")
     ap.add_argument("--seed", type=int, default=7)
+    ap.add_argument("--nhieu", type=int, default=0, help="số bảng 'bẫy' có dữ liệu thêm vào (vd 3000)")
     a = ap.parse_args(argv)
     import oracledb
     con = oracledb.connect(user=a.user, password=a.password, dsn=a.dsn)
@@ -103,14 +124,16 @@ def main(argv=None):
         except oracledb.DatabaseError:
             pass
         cur.execute(f"CREATE USER {s} IDENTIFIED BY Demo_123 QUOTA UNLIMITED ON USERS")
-    ddl = {**DDL, **bang_nhieu(r)}
+    data = sinh_du_lieu(r)
+    ddl_bay, data_bay = bang_gay_nhieu(r, a.nhieu, data) if a.nhieu else ({}, {})
+    ddl = {**DDL, **bang_nhieu(r), **ddl_bay}
+    data.update(data_bay)
     for t, cols in ddl.items():
         cur.execute(f"CREATE TABLE {t} ({cols})")
     for (t, c), cm in COMMENTS.items():
         cur.execute(f"COMMENT ON COLUMN {t}.{c} IS '{cm}'")
     for t, cm in TABLE_COMMENTS.items():
         cur.execute(f"COMMENT ON TABLE {t} IS '{cm}'")
-    data = sinh_du_lieu(r)
     for t, rows in data.items():
         if rows:
             ph = ",".join(f":{i + 1}" for i in range(len(rows[0])))
