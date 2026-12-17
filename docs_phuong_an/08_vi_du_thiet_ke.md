@@ -33,6 +33,7 @@ _Tài liệu này được sinh tự động từ SQL gốc, chạy hoàn toàn 
 
 - Số dòng và tổng SO_TIEN_DE_NGHI ở form tổng hợp = tổng form chi tiết theo từng MA_CN.
 - Mỗi MA_CN có ở chi tiết phải có ở tổng hợp và ngược lại.
+- Kỳ báo cáo xác định bởi điều kiện trên h.MAKER_DT: `h.MAKER_DT >= TRUNC(SYSDATE, 'DD') - 30`. Ghi rõ kỳ trên tiêu đề form và kiểm tra không có dòng ngoài kỳ.
 - Không trùng, không rỗng ở REQ_ID, MA_KH.
 - SO_THE: chỉ hiển thị 6 số đầu + 4 số cuối (PCI DSS 3.4.1).
 - Không âm ở SO_TIEN_DE_NGHI (trừ khi bên nghiệp vụ xác nhận được phép âm).

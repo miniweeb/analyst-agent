@@ -55,7 +55,8 @@ def phan_tich(sql):
             nguon = [f"{alias.get(c.table, c.table)}.{c.name}" if c.table else c.name for c in e.find_all(exp.Column)]
             inner = e.this if isinstance(e, exp.Alias) else e
             cong_thuc = "" if isinstance(inner, exp.Column) else inner.sql("oracle")
-            cot.append({"ten": ten, "nguon": nguon, "cong_thuc": cong_thuc, "vai_tro": vai_tro(ten)})
+            vt = "chieu" if isinstance(inner, exp.Case) else vai_tro(ten)  # CASE WHEN phân nhóm -> chiều
+            cot.append({"ten": ten, "nguon": nguon, "cong_thuc": cong_thuc, "vai_tro": vt})
         w = st.args.get("where")
         joins = [j.args["on"].sql("oracle") for j in st.args.get("joins") or [] if j.args.get("on")]
         out.append({"bang": list(alias.values()), "cot": cot, "loc": w.this.sql("oracle") if w else "",
@@ -82,6 +83,33 @@ def sql_tong_hop(sp):
 NHAN = {"chieu": "Chiều phân tích", "do_luong": "Chỉ tiêu", "khoa": "Khóa", "ky": "Kỳ", "thong_tin": "Thông tin"}
 
 
+def luat_tu_sql(sp):
+    """Luật kiểm tra rút ra từ chính cấu trúc SQL: tỷ lệ, CASE WHEN phân nhóm, điều kiện ngày."""
+    L = []
+    for e in sp["select"].expressions:
+        ten, inner = e.alias_or_name, (e.this if isinstance(e, exp.Alias) else e)
+        div = inner.find(exp.Div)
+        if div:
+            L.append(f"- {ten} là tỷ lệ ({div.this.sql('oracle')} / {div.expression.sql('oracle')}): ở form tổng hợp "
+                     "phải tính bằng tổng tử số chia tổng mẫu số, không lấy trung bình các tỷ lệ ở chi tiết.")
+        case = inner.find(exp.Case)
+        if case:
+            nhom = [i.args["true"].sql("oracle") for i in case.args.get("ifs") or []]
+            if case.args.get("default"):
+                nhom.append(case.args["default"].sql("oracle") + " (còn lại)")
+            else:
+                nhom.append("NULL (không rơi vào nhóm nào)")
+            L.append(f"- {ten} phân nhóm theo CASE WHEN: {', '.join(nhom)}. Tổng các nhóm phải bằng tổng chung; "
+                     "nếu có nhóm NULL thì cần kiểm tra vì có dòng bị rơi ra ngoài.")
+    w = sp["select"].args.get("where")
+    if w:
+        ngay = [c.sql("oracle") for c in w.find_all(exp.Column) if _has(_norm(c.name), KY) or "DT" in c.name.upper()]
+        if ngay:
+            L.append(f"- Kỳ báo cáo xác định bởi điều kiện trên {', '.join(dict.fromkeys(ngay))}: "
+                     f"`{w.this.sql('oracle')}`. Ghi rõ kỳ trên tiêu đề form và kiểm tra không có dòng ngoài kỳ.")
+    return L
+
+
 def markdown(sql, ten_bc="Báo cáo"):
     L = [f"# Thiết kế: {ten_bc}", "", "_Tài liệu này được sinh tự động từ SQL gốc, chạy hoàn toàn trên máy. Team cần rà lại trước khi dùng._", ""]
     for i, sp in enumerate(phan_tich(sql), 1):
@@ -106,6 +134,7 @@ def markdown(sql, ten_bc="Báo cáo"):
         if chieu:
             L += [f"- Số dòng và tổng {', '.join(dl) or 'chỉ tiêu'} ở form tổng hợp = tổng form chi tiết theo từng {chieu[0]}.",
                   f"- Mỗi {chieu[0]} có ở chi tiết phải có ở tổng hợp và ngược lại."]
+        L += luat_tu_sql(sp)
         khoa = [c["ten"] for c in sp["cot"] if c["vai_tro"] == "khoa"]
         if khoa:
             L += [f"- Không trùng, không rỗng ở {', '.join(khoa)}."]

@@ -54,3 +54,13 @@ def test_danh_muc(tmp_path):
     md = thietke.danh_muc(tmp_path)
     assert "| CORE.CLIENT_MASTER | 2 | BC01, BC02 |" in md
     assert "LOI.sql" in md and "| BC01 | 1 |" in md
+
+
+def test_luat_tu_sql():
+    sql = ("SELECT t.BR AS MA_CN, SUM(t.F)/NULLIF(SUM(t.AMT),0) AS TY_LE, CASE WHEN t.AMT < 10 THEN 'NHO' END AS NHOM "
+           "FROM X.T t WHERE t.TXN_DATE >= DATE '2026-11-01' GROUP BY t.BR, CASE WHEN t.AMT < 10 THEN 'NHO' END")
+    md = thietke.markdown(sql)
+    assert "TY_LE là tỷ lệ" in md and "không lấy trung bình" in md
+    assert "NHOM phân nhóm theo CASE WHEN: 'NHO', NULL" in md
+    assert "Kỳ báo cáo xác định bởi điều kiện trên t.TXN_DATE" in md
+    assert "| NHOM |" in md and "Chiều phân tích" in md
