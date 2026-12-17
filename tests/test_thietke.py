@@ -22,3 +22,18 @@ def test_sql_tong_hop_va_luat():
     assert "SUM(SO_TIEN_DE_NGHI)" in md
     assert "PCI DSS" in md and "Không trùng, không rỗng ở REQ_ID" in md
     assert "SQL cũ" not in md.split("SQL form tổng hợp")[1]  # không kéo comment vào subquery
+
+
+def test_doi_chieu_bat_dung_dong_lech():
+    import pandas as pd
+    d = Path(__file__).parent.parent / "colfinder/vi_du_doi_chieu"
+    khoa, cap, loi = thietke.doi_chieu(pd.read_csv(d / "tong_hop.csv"), pd.read_csv(d / "chi_tiet.csv"))
+    assert khoa == ["MA_CN"] and set(cap) == {"SO_DONG", "TONG_SO_TIEN_DE_NGHI"}
+    assert {(e["khoa"], e["chi_tieu"]) for e in loi} == {("CN003", "TONG_SO_TIEN_DE_NGHI"), ("CN009", "THIEU")}
+
+
+def test_doi_chieu_khop():
+    import pandas as pd
+    ct = pd.DataFrame({"MA_CN": ["A", "A", "B"], "TIEN": [1, 2, 3]})
+    th = pd.DataFrame({"MA_CN": ["A", "B"], "SO_DONG": [2, 1], "TONG_TIEN": [3, 3]})
+    assert thietke.doi_chieu(th, ct)[2] == []

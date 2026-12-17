@@ -94,3 +94,5 @@ Dòng sai được tô đỏ, kèm số đúng gần nhất trong FACT:
 
 ## Hỗ trợ thiết kế báo cáo từ SQL (không AI)
 `python -m colfinder thiet-ke file.sql --ten "Tên BC" --out spec.md` → spec trường (nguồn bảng.cột, công thức, lọc, join), layout form tổng hợp/chi tiết, SQL form tổng hợp, luật kiểm tra. Ví dụ: docs_phuong_an/08_vi_du_thiet_ke.md
+
+`python -m colfinder doi-chieu tong_hop.csv chi_tiet.csv` → đối chiếu form tổng hợp với chi tiết: chỉ ra mã lệch số và mã chỉ có ở một phía. Ví dụ có sẵn trong colfinder/vi_du_doi_chieu (cố tình lệch CN003 và thêm CN009).

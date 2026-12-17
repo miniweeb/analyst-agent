@@ -58,7 +58,17 @@ def main(argv=None):
     p.add_argument("sql_file")
     p.add_argument("--ten", default="Báo cáo")
     p.add_argument("--out", default="")
+    p = sub.add_parser("doi-chieu", help="Đối chiếu form tổng hợp với form chi tiết (2 file CSV)")
+    p.add_argument("tong_hop")
+    p.add_argument("chi_tiet")
     a = ap.parse_args(argv)
+
+    if a.cmd == "doi-chieu":
+        import pandas as pd
+        from . import thietke
+        kq = thietke.doi_chieu(pd.read_csv(a.tong_hop), pd.read_csv(a.chi_tiet))
+        print(thietke.doi_chieu_text(*kq))
+        return 1 if kq[2] else 0
 
     if a.cmd == "thiet-ke":
         from pathlib import Path

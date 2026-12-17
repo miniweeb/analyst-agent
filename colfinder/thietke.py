@@ -119,3 +119,52 @@ def markdown(sql, ten_bc="Báo cáo"):
             L += ["", "### SQL form tổng hợp (sinh từ SQL chi tiết)", "", "```sql", tq, "```"]
         L += [""]
     return "\n".join(L)
+
+
+def doi_chieu(th, ct, tol=0.5):
+    """Đối chiếu form tổng hợp (th) với form chi tiết (ct), hai DataFrame. Tự nhận diện:
+    khóa = cột chung không phải số; SO_DONG ↔ đếm dòng; TONG_X ↔ SUM(X) (hoặc cột cùng tên).
+    Trả list lỗi dạng dict {khoa, chi_tieu, tong_hop, chi_tiet} (chi_tieu='THIEU' nếu mã chỉ có ở một phía)."""
+    import pandas as pd
+    so = lambda df, c: pd.api.types.is_numeric_dtype(df[c])
+    khoa = [c for c in th.columns if c in ct.columns and not so(th, c)]
+    if not khoa:
+        raise ValueError("Hai form không có cột chung để ghép (vd MA_CN).")
+    cap = {}
+    for c in th.columns:
+        if c in khoa or not so(th, c):
+            continue
+        goc = c[5:] if c.upper().startswith("TONG_") else c
+        if c.upper() == "SO_DONG":
+            cap[c] = None
+        elif goc in ct.columns and so(ct, goc):
+            cap[c] = goc
+    g = ct.groupby(khoa)
+    tinh = pd.DataFrame({c: (g.size() if s is None else g[s].sum()) for c, s in cap.items()}).reset_index()
+    m = th[khoa + list(cap)].merge(tinh, on=khoa, how="outer", suffixes=("_th", "_ct"), indicator=True)
+    loi = []
+    for _, r in m.iterrows():
+        k = " / ".join(str(r[x]) for x in khoa)
+        if r["_merge"] != "both":
+            loi.append({"khoa": k, "chi_tieu": "THIEU",
+                        "tong_hop": "có" if r["_merge"] == "left_only" else "không có",
+                        "chi_tiet": "có" if r["_merge"] == "right_only" else "không có"})
+            continue
+        for c in cap:
+            a, b = r[c + "_th"], r[c + "_ct"]
+            if abs(float(a) - float(b)) > tol:
+                loi.append({"khoa": k, "chi_tieu": c, "tong_hop": a, "chi_tiet": b})
+    return khoa, list(cap), loi
+
+
+def doi_chieu_text(khoa, cap, loi):
+    L = [f"Ghép theo: {', '.join(khoa)}. Chỉ tiêu so: {', '.join(cap)}."]
+    if not loi:
+        return "\n".join(L + ["KHỚP: form tổng hợp khớp hoàn toàn với form chi tiết."])
+    L.append(f"LỆCH: {len(loi)} chỗ")
+    for e in loi:
+        if e["chi_tieu"] == "THIEU":
+            L.append(f"- {e['khoa']}: tổng hợp {e['tong_hop']}, chi tiết {e['chi_tiet']}")
+        else:
+            L.append(f"- {e['khoa']} · {e['chi_tieu']}: tổng hợp {e['tong_hop']:,.0f}, chi tiết {e['chi_tiet']:,.0f}")
+    return "\n".join(L)
