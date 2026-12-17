@@ -14,9 +14,11 @@ Team mình là team làm ra báo cáo, nên em hiểu "AI để phân tích báo
 |---|---|---|
 | Đọc BRD | Đọc ảnh chụp form bằng OCR, tách danh sách trường | Đúng 8/8 trường |
 | Tìm cột trong datalake | Gợi ý bảng.cột Oracle cho từng trường, kèm SQL dò giá trị để xác nhận | Đúng ở lựa chọn đầu 83–92%, trong 3 lựa chọn đầu 94–97% |
-| Thiết kế layout | Từ SQL chi tiết đề xuất form tổng hợp, biểu đồ, sinh SQL form tổng hợp | Đã chạy được trên SQL mẫu |
+| Thiết kế layout | Từ SQL chi tiết đề xuất form tổng hợp, biểu đồ, sinh SQL form tổng hợp | Đã chạy được trên SQL mẫu, có xuất Excel mẫu |
 | Viết spec | Sinh bảng spec: trường lấy từ bảng.cột nào, công thức, điều kiện lọc, join | Đã chạy được trên SQL mẫu |
-| Kiểm tra trước khi gửi | Đối chiếu tổng hợp với chi tiết, mã thiếu, trùng khóa, rỗng, âm | Đang hoàn thiện |
+| Kiểm tra trước khi gửi | Đối chiếu tổng hợp với chi tiết, chỉ ra mã lệch số và mã chỉ có ở một phía | Bắt đúng 2/2 lỗi cài sẵn |
+| Power BI | Sinh sẵn measure DAX (đếm dòng, tổng chỉ tiêu, tỷ lệ) | Đã chạy được trên SQL mẫu |
+| Kiểm kê 100 báo cáo | Đọc cả thư mục SQL, lập danh mục bảng, chỉ tiêu, bảng dùng chung | Đã chạy được |
 
 Cách làm này không phụ thuộc nghiệp vụ của từng báo cáo, nên áp dụng được cho khoảng 100 loại báo cáo của phòng. Tuy nhiên, các con số trên đo trên dữ liệu giả lập em tự tạo, chạy trên dữ liệu thật thì kết quả có thể khác.
 
