@@ -6,6 +6,20 @@
 
 ---
 
+## 0. Bối cảnh quy mô: phòng làm ~100 loại báo cáo
+
+4 báo cáo mẫu (BC01/01A/02/02A) chỉ là **1 phần nhỏ**. Điều này đổi cách chấm phương án:
+
+- **Phương án nào phải viết cấu hình tay cho từng báo cáo sẽ không mở rộng được.** 100 báo cáo × vài giờ cấu hình = vài trăm giờ.
+- Ưu tiên phương án **không cần cấu hình**, hoặc **tự sinh cấu hình từ SQL gốc** (team đã có SQL của từng báo cáo).
+- Thứ tự hợp lý:
+  1. **Kiểm kê 100 báo cáo**: loại (BI/Simple), tần suất, người nhận, cấp dữ liệu (tổng hợp hay cấp KH/thẻ), có SQL gốc không.
+  2. Chọn **nhóm báo cáo** giống nhau để thí điểm, thay vì chọn 1 báo cáo lẻ.
+- Soát lỗi (PA-C) chia 2 tầng:
+  - **Tầng chung, không cấu hình**, áp cho cả 100 báo cáo: số dòng, trùng, rỗng, âm, lệch tổng, biến động so với kỳ trước.
+  - **Tầng riêng** (công thức, ngưỡng nghiệp vụ): chỉ cho báo cáo quan trọng, cấu hình sinh từ SQL.
+- Đọc BRD → cột (PA-B) **không bị ảnh hưởng** bởi số báo cáo. Nó phục vụ mọi BRD mới, nên càng nhiều báo cáo càng có giá trị.
+
 ## 1. Năm cách hiểu câu của sếp
 
 | # | Sếp có thể muốn | Dấu hiệu nghe ra | Ai hưởng lợi |
