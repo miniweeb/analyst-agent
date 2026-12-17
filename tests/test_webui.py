@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import sqlglot
 
 import webui
@@ -70,3 +72,23 @@ def test_api_danhmuc(tmp_path):
     (tmp_path / "BC1.sql").write_text("SELECT a.BR AS MA_CN FROM X.T a;", encoding="utf-8")
     assert "| BC1 | 1 | X.T |" in H.api_danhmuc(None, {"dir": str(tmp_path)})["md"]
     assert "error" in H.api_danhmuc(None, {"dir": str(tmp_path / "khong_co")})
+
+
+def test_api_mapping_luu(tmp_path):
+    import webui
+    from colfinder import demo
+    db = tmp_path / "c.sqlite"
+    demo.build(db)
+    h = object.__new__(webui.H)
+    h.db_path = str(db)
+    v = Path(webui.__file__).parent / "colfinder/vi_du_mapping"
+    brd = "Chi nhánh\nTổng số giao dịch | Đếm số giao dịch trong kỳ"
+    rows = h.api_mapping({"brd": brd, "sql": (v / "bc01_general.sql").read_text(encoding="utf-8")})["rows"]
+    assert [r["trang_thai"] for r in rows] == ["Lấy từ BC01", "Nháp – cần xác nhận"]
+    assert "xlsx" in h.api_mapexcel({"rows": rows})
+    for r in rows:
+        r["trang_thai"] = "OK"
+    assert "Đã lưu 2" in h.api_mapluu({"rows": rows, "bc": "BC05"})["msg"]
+    rows2 = h.api_mapping({"brd": brd, "sql": (v / "bc01_general.sql").read_text(encoding="utf-8")})["rows"]
+    assert all(r["trang_thai"] == "Đã xác nhận trước" for r in rows2)
+    assert "Đã xóa 2" in h.api_mapxoa({})["msg"]

@@ -32,11 +32,19 @@ button.pri{background:#1f3a5f;color:#fff}nav button{background:transparent;color
 .pass{color:#0a7a2f;font-weight:700}.fail{color:#b42318;font-weight:700}small{color:#667}
 select,input{padding:5px}</style></head><body>
 <header><b>Trợ lý báo cáo – local</b> &nbsp; <nav style="display:inline">
-<button class="on" onclick="tab('map',this)">Tìm cột cho BRD</button>
+<button class="on" onclick="tab('mp',this)">Mapping BRD</button>
+<button onclick="tab('map',this)">Tìm cột cho BRD</button>
 <button onclick="tab('tk',this)">Thiết kế báo cáo</button>
 <button onclick="tab('rep',this)">Phân tích báo cáo</button></nav></header>
 <main>
-<section id="map">
+<section id="mp">
+<div class="card"><b>BRD</b> <small>mỗi dòng: Tên trường | cách tính (nếu BRD có ghi)</small>
+<textarea id="mbrd" rows="9"></textarea>
+<b>SQL báo cáo general (BC01)</b> <small>copy từ Toad</small>
+<textarea id="msql" rows="8"></textarea>
+<button class="pri" onclick="doMp()">Lập MAP</button> <span id="mtk"></span></div>
+<div id="mpout"></div></section>
+<section id="map" style="display:none">
 <div class="card"><b>Trường trong BRD</b> <small>mỗi dòng: Tên trường | giá trị thấy trên ảnh (nếu có)</small>
 <textarea id="brd" rows="7">Mã khách hàng |
 Số điện thoại | 0901234567
@@ -71,7 +79,7 @@ Tổng hợp<textarea id="th" rows="6"></textarea>Chi tiết<textarea id="ct" ro
 </main>
 <script>
 const $=id=>document.getElementById(id);let FB=null,Q='';
-function tab(id,b){for(const s of['map','tk','rep'])$(s).style.display=s==id?'':'none';
+function tab(id,b){for(const s of['mp','map','tk','rep'])$(s).style.display=s==id?'':'none';
  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x==b))}
 async function api(p,d){const r=await fetch(p,{method:'POST',body:JSON.stringify(d)});return r.json()}
 const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
@@ -118,7 +126,27 @@ function dlB(){const a=document.createElement("a");a.href="data:application/vnd.
 function dlMd(){dl(window._md,"thiet_ke.md")}
 async function doDc(){const r=await api('/api/doichieu',{th:$('th').value,ct:$('ct').value});
  $('dcout').textContent=r.error||r.text;$('dcout').className=r.error||!r.ok?'fail':'pass'}
-fetch('/api/vidu').then(r=>r.json()).then(v=>{$('tsql').value=v.sql;$('th').value=v.th;$('ct').value=v.ct});
+let M=[];const TT=['OK','Sai – sửa lại','Đã xác nhận trước','Lấy từ BC01','Nháp – cần xác nhận','Ngoài BC01 – cần JOIN thêm','Chưa tìm được'];
+const MAU={'OK':'#a9d08e','Đã xác nhận trước':'#c6e0b4','Lấy từ BC01':'#e2efda','Nháp – cần xác nhận':'#fff2cc','Ngoài BC01 – cần JOIN thêm':'#fce4d6','Chưa tìm được':'#f8cbad','Sai – sửa lại':'#f4b6b6'};
+async function doMp(){$('mtk').textContent='Đang lập...';const r=await api('/api/mapping',{brd:$('mbrd').value,sql:$('msql').value});
+ if(r.error){$('mtk').textContent='';$('mpout').innerHTML='<div class="card fail">'+esc(r.error)+'</div>';return}M=r.rows;veMp()}
+function veMp(){const dem={};M.forEach(r=>dem[r.trang_thai]=(dem[r.trang_thai]||0)+1);
+ $('mtk').innerHTML=Object.entries(dem).map(([k,v])=>'<span style="background:'+(MAU[k]||'#fff')+';padding:2px 6px;border-radius:3px">'+esc(k)+': '+v+'</span>').join(' ');
+ const H=['STT','TRƯỜNG TRONG BRD','TÊN BẢNG','TÊN CỘT','CỘT TRONG SCRIPT (ALIAS)','BIỂU THỨC / CÔNG THỨC','KIỂU DỮ LIỆU','TRẠNG THÁI MAP','GHI CHÚ'];
+ let h='<div class="card"><button onclick="duyetHet()">Duyệt tất cả = OK</button> &nbsp; Mã báo cáo <input id="mbc" size="8" value="BC05"> <button class="pri" onclick="luuMp()">Lưu dòng OK vào từ điển</button> <button onclick="xlMp()">Tải Excel MAP</button> <button onclick="xoaTd()">Xóa từ điển (làm lại demo)</button> <span id="mmsg"></span>'+
+ '<table style="border-collapse:collapse;margin-top:8px;font-size:13px;width:100%"><tr>'+H.map(x=>'<th style="background:#305496;color:#fff;padding:4px;border:1px solid #ccc">'+x+'</th>').join('')+'</tr>';
+ M.forEach((r,i)=>{const td=(v,k)=>'<td style="border:1px solid #ddd;padding:4px;vertical-align:top;white-space:pre-wrap"'+(k?' contenteditable oninput="M['+i+'].'+k+'=this.innerText"':'')+'>'+esc(v||'')+'</td>';
+  h+='<tr>'+td(i+1)+td(r.truong)+td(r.bang)+td(r.cot)+td(r.cot_bc01,'cot_bc01')+td(r.cong_thuc,'cong_thuc')+td(r.kieu)+
+  '<td style="border:1px solid #ddd;padding:4px;background:'+(MAU[r.trang_thai]||'#fff')+'"><select onchange="M['+i+'].trang_thai=this.value;veMp()">'+
+  (TT.includes(r.trang_thai)?TT:[r.trang_thai,...TT]).map(t=>'<option'+(t==r.trang_thai?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select></td>'+
+  td([r.cach_tinh?'BRD: '+r.cach_tinh:'',r.ghi_chu].filter(x=>x).join('; '))+'</tr>'});
+ $('mpout').innerHTML=h+'</table><small>Sửa trực tiếp ô ALIAS / CÔNG THỨC nếu cần. Chọn OK cho dòng đúng rồi bấm Lưu: lần lập MAP sau các trường này tự điền "Đã xác nhận trước".</small></div>'}
+function duyetHet(){M.forEach(r=>r.trang_thai='OK');veMp()}
+async function luuMp(){const r=await api('/api/mapluu',{rows:M,bc:$('mbc').value});$('mmsg').textContent=r.error||r.msg}
+async function xoaTd(){const r=await api('/api/mapxoa',{});$('mmsg').textContent=r.error||r.msg}
+async function xlMp(){const r=await api('/api/mapexcel',{rows:M});if(r.error)return alert(r.error);
+ const a=document.createElement("a");a.href="data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,"+r.xlsx;a.download="map.xlsx";a.click()}
+fetch('/api/vidu').then(r=>r.json()).then(v=>{$('mbrd').value=v.brd;$('msql').value=v.bc01;$('tsql').value=v.sql;$('th').value=v.th;$('ct').value=v.ct});
 fetch('/api/reports').then(r=>r.json()).then(l=>$('bc').innerHTML=l.map(x=>'<option>'+x+'</option>').join(''));
 </script></body></html>"""
 
@@ -138,8 +166,12 @@ class H(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == "/api/vidu":
+            import yaml
             v = ROOT / "colfinder"
-            return self._send({"sql": (v / "vi_du_sql/bc_yeu_cau.sql").read_text(encoding="utf-8"),
+            brd = yaml.safe_load((v / "vi_du_mapping/brd.yaml").read_text(encoding="utf-8"))
+            return self._send({"brd": "\n".join(f["ten"] + (" | " + f["cach_tinh"] if f.get("cach_tinh") else "") for f in brd),
+                               "bc01": (v / "vi_du_mapping/bc01_general.sql").read_text(encoding="utf-8"),
+                               "sql": (v / "vi_du_sql/bc_yeu_cau.sql").read_text(encoding="utf-8"),
                                "th": (v / "vi_du_doi_chieu/tong_hop.csv").read_text(encoding="utf-8"),
                                "ct": (v / "vi_du_doi_chieu/chi_tiet.csv").read_text(encoding="utf-8")})
         if self.path == "/api/reports":
@@ -158,6 +190,42 @@ class H(BaseHTTPRequestHandler):
         m = Matcher()
         m.know = sqllearn.load_knowledge(db)
         return db, m, catalog.load_all(db)
+
+    def api_mapping(self, d):
+        from colfinder import mapping as mp
+        brd = []
+        for line in d["brd"].splitlines():
+            ten, _, ct = line.partition("|")
+            if ten.strip():
+                brd.append({"ten": ten.strip(), "cach_tinh": ct.strip()})
+        if not brd or not d["sql"].strip():
+            return {"error": "Cần nhập danh sách trường BRD và SQL BC01."}
+        db, m, cols = self._m()
+        return {"rows": mp.lap_map(brd, d["sql"], mp.nap_tu_dien(db), cols, m if cols else None)}
+
+    def api_mapluu(self, d):
+        from colfinder import mapping as mp
+        if not d.get("bc", "").strip():
+            return {"error": "Nhập mã báo cáo (vd BC05)."}
+        n = mp.luu_tu_dien(catalog.connect(self.db_path), d["rows"], d["bc"].strip())
+        return {"msg": f"Đã lưu {n} trường đã duyệt vào từ điển mapping. Bấm Lập MAP lại để thấy tự điền."}
+
+    def api_mapxoa(self, d):
+        from colfinder import mapping as mp
+        db = catalog.connect(self.db_path)
+        db.execute(mp.SCHEMA)
+        n = db.execute("DELETE FROM map_xac_nhan").rowcount
+        db.commit()
+        return {"msg": f"Đã xóa {n} trường khỏi từ điển mapping."}
+
+    def api_mapexcel(self, d):
+        import base64
+        import tempfile
+
+        from colfinder import mapping as mp
+        with tempfile.TemporaryDirectory() as t:
+            mp.xuat_excel(d["rows"], t + "/map.xlsx")
+            return {"xlsx": base64.b64encode(open(t + "/map.xlsx", "rb").read()).decode()}
 
     def api_thietke(self, d):
         from colfinder import thietke
