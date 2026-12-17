@@ -16,7 +16,7 @@ python -m colfinder confirm "Số điện thoại" APP.FRM_REQ_HDR.ATTR1   # lư
 python -m colfinder learn-sql D:\sql_cu                # học alias, join từ SQL cũ của team
 
 # Thiết kế và kiểm tra
-python -m colfinder thiet-ke bc.sql --out spec.md --xlsx mau.xlsx   # spec, layout, SQL tổng hợp, Excel mẫu
+python -m colfinder thiet-ke bc.sql --out spec.md --xlsx mau.xlsx --brd brd.xlsx   # spec, layout, Excel mẫu, mẫu BRD
 python -m colfinder doi-chieu tong_hop.csv chi_tiet.csv             # đối chiếu form tổng hợp với chi tiết
 python -m colfinder danh-muc D:\sql_bao_cao --out danh_muc.md         # kiểm kê cả thư mục SQL: bảng, chỉ tiêu, bảng dùng chung
 python -m colfinder so-brd brd.yaml bc.sql                         # trường BRD chưa có trong SQL, cột SQL thừa

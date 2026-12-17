@@ -93,3 +93,11 @@ def test_so_brd_goi_y():
     k, thieu, _ = thietke.so_brd(["Ngày tạo", "Mã khách hàng"], SQL, gy)
     assert thieu == ["Ngày tạo"] and gy["Ngày tạo"][0][1] == "NGUOI_TAO"
     assert "cột gần nhất" in thietke.so_brd_text(k, thieu, [], gy)
+
+
+def test_mau_brd(tmp_path):
+    from openpyxl import load_workbook
+    ws = load_workbook(thietke.mau_brd(SQL, tmp_path / "b.xlsx"))["BRD"]
+    assert ws["B6"].value == "Tên trường (nghiệp vụ)"
+    hang = {ws.cell(r, 3).value: ws.cell(r, 2).value for r in range(7, ws.max_row + 1)}
+    assert hang["MA_KH"] == "Mã khách hàng" and not hang["REQ_ID"] and "MAKER_DT" in ws["B3"].value

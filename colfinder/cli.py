@@ -59,6 +59,7 @@ def main(argv=None):
     p.add_argument("--ten", default="Báo cáo")
     p.add_argument("--out", default="")
     p.add_argument("--xlsx", default="", help="Xuất thêm file Excel mẫu (form tổng hợp có công thức)")
+    p.add_argument("--brd", default="", help="Xuất mẫu BRD chuẩn hóa (Excel) để nghiệp vụ xác nhận/điền")
     p = sub.add_parser("danh-muc", help="Kiểm kê cả thư mục SQL: bảng, chỉ tiêu, chiều; bảng dùng chung")
     p.add_argument("thu_muc")
     p.add_argument("--out", default="")
@@ -102,6 +103,9 @@ def main(argv=None):
         if a.xlsx:
             thietke.xuat_excel(Path(a.sql_file).read_text(encoding="utf-8"), a.xlsx)
             print(f"Đã ghi {a.xlsx}")
+        if a.brd:
+            thietke.mau_brd(Path(a.sql_file).read_text(encoding="utf-8"), a.brd)
+            print(f"Đã ghi {a.brd}")
         if a.out:
             Path(a.out).write_text(md, encoding="utf-8")
             return print(f"Đã ghi {a.out}")

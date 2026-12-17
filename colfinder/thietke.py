@@ -385,3 +385,43 @@ def so_brd_text(khop, thieu, thua, goi_y=None):
             L.append(f"  {t}: cột gần nhất " + ", ".join(f"{c} ({d:.2f})" for d, c in goi_y[t]) + " – kiểm tra lại")
     L += [f"Cột SQL không thấy trong BRD ({len(thua)}): " + (", ".join(thua) or "không có")]
     return "\n".join(L)
+
+
+def mau_brd(sql, path):
+    """Mẫu BRD chuẩn hóa (Excel) sinh từ SQL hiện có: mỗi trường một dòng để bên nghiệp vụ xác nhận/điền.
+    BRD viết theo một khuôn giúp lần sau tìm cột và so-brd chính xác hơn."""
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Font, PatternFill
+
+    from .matcher import vn_expand
+    from .ocr import sua_nhan
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "BRD"
+    dam, nen = Font(bold=True), PatternFill("solid", fgColor="DDE7F3")
+    sps = phan_tich(sql)
+    ws.append(["Tên báo cáo", ""])
+    ws.append(["Kỳ báo cáo", ""])
+    ws.append(["Điều kiện lọc (theo SQL hiện tại)", " | ".join(sp["loc"] for sp in sps if sp["loc"]) or ""])
+    ws.append(["Người phụ trách nghiệp vụ", ""])
+    ws.append([])
+    tieu_de = ["STT", "Tên trường (nghiệp vụ)", "Cột trong SQL", "Nguồn bảng.cột", "Vai trò", "Ví dụ giá trị",
+               "Công thức / quy tắc", "Bắt buộc (C/K)", "Ghi chú"]
+    ws.append(tieu_de)
+    for j in range(1, len(tieu_de) + 1):
+        ws.cell(6, j).font, ws.cell(6, j).fill = dam, nen
+    for r in range(1, 5):
+        ws.cell(r, 1).font = dam
+    seen = set()
+    for sp in sps:
+        for c in sp["cot"]:
+            if c["ten"].upper() in seen:
+                continue
+            seen.add(c["ten"].upper())
+            ws.append([len(seen), sua_nhan(vn_expand(c["ten"])).capitalize() if sua_nhan(vn_expand(c["ten"])) != vn_expand(c["ten"]) else "", c["ten"], ", ".join(c["nguon"]),
+                       NHAN[c["vai_tro"]], "", c["cong_thuc"], "", ""])
+    for j, w in enumerate([6, 28, 20, 32, 16, 18, 30, 12, 24], 1):
+        ws.column_dimensions[chr(64 + j)].width = w
+    ws["B1"].alignment = Alignment(wrap_text=True)
+    wb.save(path)
+    return path
