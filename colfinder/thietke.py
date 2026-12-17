@@ -316,13 +316,13 @@ def danh_muc(thu_muc):
     return "\n".join(L)
 
 
-CHUNG = {"id", "code", "number", "no", "reference", "ref", "key"}
+CHUNG = {"id", "code", "number", "no", "reference", "ref", "key", "so", "ma", "ten"}  # từ chung, không đủ để ghép
 # Loại dữ liệu bắt buộc theo đầu nhãn BRD: "Ngày …" phải là cột ngày, "Tên …" phải là cột tên
 CAN = {"ngay": {"date", "dt", "time"}, "ten": {"name"}}
 KHONG = {"ma": {"name"}, "so": {"name"}}  # "Mã …", "Số …" không phải cột tên
 
 
-def so_brd(truong, sql):
+def so_brd(truong, sql, goi_y=None):
     """So danh sách trường BRD với các cột ra của SQL. Trả (khớp [(trường, cột)], thiếu [trường], thừa [cột])."""
     from difflib import SequenceMatcher
 
@@ -369,11 +369,19 @@ def so_brd(truong, sql):
             dung_t.add(t)
             dung_c.add(c)
     khop.sort(key=lambda x: truong.index(x[0]))
+    if goi_y is not None:  # trường chưa ghép được: 2 cột còn trống có điểm cao nhất, để người kiểm tra chọn nhanh
+        con = [c for c in cot if c not in dung_c]
+        for t in truong:
+            if t not in dung_t:
+                goi_y[t] = [x for x in sorted(((round(diem(t, c), 2), c) for c in con), reverse=True)[:2] if x[0] >= 0.3]
     return khop, [t for t in truong if t not in dung_t], [c for c in cot if c not in dung_c]
 
 
-def so_brd_text(khop, thieu, thua):
+def so_brd_text(khop, thieu, thua, goi_y=None):
     L = [f"Khớp {len(khop)} trường:"] + [f"  {t} -> {c}" for t, c in khop]
     L += [f"BRD có mà SQL chưa có ({len(thieu)}): " + (", ".join(thieu) or "không có")]
+    for t in thieu if goi_y else []:
+        if goi_y.get(t):
+            L.append(f"  {t}: cột gần nhất " + ", ".join(f"{c} ({d:.2f})" for d, c in goi_y[t]) + " – kiểm tra lại")
     L += [f"Cột SQL không thấy trong BRD ({len(thua)}): " + (", ".join(thua) or "không có")]
     return "\n".join(L)

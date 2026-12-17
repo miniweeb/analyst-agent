@@ -84,8 +84,9 @@ def main(argv=None):
         import yaml
         from . import thietke
         t = [x["ten"] if isinstance(x, dict) else str(x) for x in yaml.safe_load(open(a.brd, encoding="utf-8"))]
-        kq = thietke.so_brd(t, Path(a.sql_file).read_text(encoding="utf-8"))
-        print(thietke.so_brd_text(*kq))
+        gy = {}
+        kq = thietke.so_brd(t, Path(a.sql_file).read_text(encoding="utf-8"), gy)
+        print(thietke.so_brd_text(*kq, gy))
         return 1 if kq[1] else 0
     if a.cmd == "doi-chieu":
         import pandas as pd

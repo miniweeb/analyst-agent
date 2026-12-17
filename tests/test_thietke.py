@@ -86,3 +86,10 @@ def test_sql_phuc_tap():
     assert sp[0]["cot"][0]["nguon"] == ["DWH.F_TXN.BR"]
     assert sp[1]["bang"] == ["DWH.F_A", "DWH.F_B"]
     assert "UNION ALL" in thietke.sql_tong_hop(sp[1])
+
+
+def test_so_brd_goi_y():
+    gy = {}
+    k, thieu, _ = thietke.so_brd(["Ngày tạo", "Mã khách hàng"], SQL, gy)
+    assert thieu == ["Ngày tạo"] and gy["Ngày tạo"][0][1] == "NGUOI_TAO"
+    assert "cột gần nhất" in thietke.so_brd_text(k, thieu, [], gy)

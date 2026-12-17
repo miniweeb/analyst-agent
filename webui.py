@@ -169,7 +169,8 @@ class H(BaseHTTPRequestHandler):
 
     def api_sobrd(self, d):
         from colfinder import thietke
-        return {"text": thietke.so_brd_text(*thietke.so_brd(d["truong"], d["sql"]))}
+        gy = {}
+        return {"text": thietke.so_brd_text(*thietke.so_brd(d["truong"], d["sql"], gy), gy)}
 
     def api_danhmuc(self, d):
         from pathlib import Path
