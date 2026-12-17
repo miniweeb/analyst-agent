@@ -316,14 +316,25 @@ def danh_muc(thu_muc):
     return "\n".join(L)
 
 
+CHUNG = {"id", "code", "number", "no", "reference", "ref", "key", "nm"}
+
+
 def so_brd(truong, sql):
     """So danh sách trường BRD với các cột ra của SQL. Trả (khớp [(trường, cột)], thiếu [trường], thừa [cột])."""
     from difflib import SequenceMatcher
 
     from .matcher import Matcher, vn_expand
     m = Matcher()
-    cot = list(dict.fromkeys(c["ten"] for sp in phan_tich(sql) for c in sp["cot"]))
+    sps = phan_tich(sql)
+    goc = {}
+    for sp in sps:
+        for c in sp["cot"]:
+            goc.setdefault(c["ten"], []).extend(x.split(".")[-1] for x in c["nguon"])
+    cot = list(dict.fromkeys(c["ten"] for sp in sps for c in sp["cot"]))
     cot = [c for i, c in enumerate(cot) if c.upper() not in {x.upper() for x in cot[:i]}]
+
+    from .matcher import VN_ABBR
+    tu_viet = {w for k in m.syn for w in k.split()} | {w for x in VN_ABBR.values() for w in x.split()}
 
     def diem(t, c):
         n, v = strip_accents(t), vn_expand(c)
@@ -332,7 +343,18 @@ def so_brd(truong, sql):
         if f" {n} " in f" {v} " or f" {v} " in f" {n} ":
             return 0.9
         r = SequenceMatcher(None, n, v).ratio()
-        return r if n.split()[0] == v.split()[0] else r - 0.2  # "mã …" không ghép với "tên …"
+        r = r if n.split()[0] == v.split()[0] else r - 0.2  # "mã …" không ghép với "tên …"
+        # Tên cột lạ (CUST_REF, BR, STS…): giải viết tắt rồi so từ chung với các tên cột trong từ điển đồng nghĩa
+        syn, conf = m._syn_names(n)
+        if syn and conf >= 0.8 and not set(v.split()) <= tu_viet:  # alias đã là tiếng Việt thì tin alias
+            best = 0.0
+            for x in [c] + goc.get(c, []):
+                tc = set(m._expand(x).split()) - CHUNG
+                if tc:
+                    best = max([best] + [len(tc & set(m._expand(y).split())) / len(tc) for y in syn])
+            if best >= 0.5:
+                r = max(r, 0.8 + 0.15 * best)
+        return r
 
     cap = sorted(((-diem(t, c), j, t, c) for t in truong for j, c in enumerate(cot)))
     khop, dung_t, dung_c = [], set(), set()
