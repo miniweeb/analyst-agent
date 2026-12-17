@@ -62,3 +62,11 @@ def test_api_thietke_doichieu():
     r = H.api_doichieu(None, {"th": (v / "vi_du_doi_chieu/tong_hop.csv").read_text(encoding="utf-8"),
                               "ct": (v / "vi_du_doi_chieu/chi_tiet.csv").read_text(encoding="utf-8")})
     assert not r["ok"] and "CN003" in r["text"] and "CN009" in r["text"]
+
+
+def test_api_danhmuc(tmp_path):
+    import webui
+    H = [v for v in vars(webui).values() if hasattr(v, "api_danhmuc")][0]
+    (tmp_path / "BC1.sql").write_text("SELECT a.BR AS MA_CN FROM X.T a;", encoding="utf-8")
+    assert "| BC1 | 1 | X.T |" in H.api_danhmuc(None, {"dir": str(tmp_path)})["md"]
+    assert "error" in H.api_danhmuc(None, {"dir": str(tmp_path / "khong_co")})

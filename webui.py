@@ -51,6 +51,8 @@ Chi nhánh | VN001</textarea>
 <div class="card"><b>SQL gốc của báo cáo</b> <small>sinh spec, layout tổng hợp/chi tiết, SQL form tổng hợp, luật kiểm tra</small>
 <textarea id="tsql" rows="8"></textarea><button class="pri" onclick="doTk()">Thiết kế từ SQL</button></div>
 <div id="tkout"></div>
+<div class="card"><b>Kiểm kê cả thư mục SQL</b> <small>mỗi file .sql là một báo cáo</small><br>
+<input id="tdir" size="60" placeholder="vd D:\\sql_bao_cao"> <button class="pri" onclick="doDm()">Lập danh mục</button><pre id="dmout"></pre></div>
 <div class="card"><b>Đối chiếu form tổng hợp ↔ chi tiết</b> <small>dán CSV (dòng đầu là tên cột)</small><br>
 Tổng hợp<textarea id="th" rows="6"></textarea>Chi tiết<textarea id="ct" rows="6"></textarea>
 <button class="pri" onclick="doDc()">Đối chiếu form</button><pre id="dcout"></pre></div></section>
@@ -108,6 +110,7 @@ async function doVerify(){if(!FB)return alert('Tạo FACTS trước');const r=aw
 async function doTk(){const r=await api('/api/thietke',{sql:$('tsql').value});
  $('tkout').innerHTML=r.error?'<div class="card fail">'+esc(r.error)+'</div>':'<div class="card"><button onclick="dlMd()">Tải .md</button> <button onclick="dlX()">Tải Excel mẫu</button><pre>'+esc(window._md=r.md)+'</pre></div>';window._x=r.xlsx}
 function dlX(){const a=document.createElement("a");a.href="data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,"+window._x;a.download="mau_bao_cao.xlsx";a.click()}
+async function doDm(){const r=await api('/api/danhmuc',{dir:$('tdir').value});$('dmout').textContent=r.error||r.md}
 function dlMd(){dl(window._md,"thiet_ke.md")}
 async function doDc(){const r=await api('/api/doichieu',{th:$('th').value,ct:$('ct').value});
  $('dcout').textContent=r.error||r.text;$('dcout').className=r.error||!r.ok?'fail':'pass'}
@@ -160,6 +163,14 @@ class H(BaseHTTPRequestHandler):
             x = thietke.xuat_excel(d["sql"], t + "/mau.xlsx")
             b64 = base64.b64encode(open(x, "rb").read()).decode()
         return {"md": thietke.markdown(d["sql"]), "xlsx": b64}
+
+    def api_danhmuc(self, d):
+        from pathlib import Path
+
+        from colfinder import thietke
+        if not Path(d["dir"]).is_dir():
+            return {"error": "Không thấy thư mục: " + d["dir"]}
+        return {"md": thietke.danh_muc(d["dir"])}
 
     def api_doichieu(self, d):
         import io
