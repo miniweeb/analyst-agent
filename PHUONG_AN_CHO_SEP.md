@@ -23,7 +23,7 @@ Em nghĩ hai bước tốn thời gian nhất là tìm cột (dev ít hỗ trợ
 | Đọc BRD | Đọc ảnh chụp form bằng OCR, tách danh sách trường | Đọc đúng 8/8 trường; bảng đúng 99–100% ô |
 | Tìm cột | Gợi ý bảng.cột khớp với từng trường, dựa trên tên cột, từ đồng nghĩa tiếng Việt và giá trị mẫu | Đúng ở lựa chọn đầu 83–92%, trong 3 lựa chọn đầu 94–97% |
 | Viết SQL | Sinh SQL nháp và SQL dò giá trị để xác nhận cột | Chạy được |
-| Soát SQL với BRD | So danh sách trường BRD với cột ra của SQL: trường BRD yêu cầu mà SQL còn thiếu, cột SQL thừa | Trên bộ đo độc lập: ghép đúng 54%, phát hiện trường thiếu 90%. Phần chưa ghép được vẫn hiện ra để người kiểm tra |
+| Soát SQL với BRD | So danh sách trường BRD với cột ra của SQL: trường BRD yêu cầu mà SQL còn thiếu, cột SQL thừa | Trên bộ đo độc lập: ghép đúng 65%, phát hiện trường thiếu 96%. Phần chưa ghép được vẫn hiện ra để người kiểm tra |
 | Thiết kế layout | Từ SQL chi tiết, đề xuất form tổng hợp (nhóm theo chiều phân tích nào, cộng chỉ tiêu nào), biểu đồ, và sinh luôn SQL form tổng hợp | Chạy được, ví dụ ở docs_phuong_an/08_vi_du_thiet_ke.md; có xuất Excel mẫu với công thức sẵn |
 | Kiểm tra | Đối chiếu tổng hợp với chi tiết, chỉ ra mã lệch số và mã chỉ có ở một phía; nhắc luật tỷ lệ, nhóm CASE WHEN, kỳ báo cáo rút từ SQL | Bắt đúng 2/2 lỗi cài sẵn |
 | Viết spec | Từ SQL gốc sinh bảng spec: trường lấy từ bảng.cột nào, công thức, điều kiện lọc, join | Chạy được |

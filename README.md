@@ -34,7 +34,7 @@ Hướng phụ (AI viết nhận xét số liệu, có kiểm chứng từng con
 | Gợi ý cột đúng ở lựa chọn đầu / trong 3 lựa chọn đầu | 83–92% / 94–97% |
 | OCR ảnh form BRD / ảnh bảng | 8/8 trường / 99–100% ô |
 | Đối chiếu form trên dữ liệu cài lỗi | Bắt đúng 2/2 lỗi |
-| so-brd: ghép trường BRD với cột SQL (`python -m bench.so_brd_bench`) | Trên bộ đo độc lập (tên cột chưa từng dùng để chỉnh luật): ghép đúng 54%, phát hiện trường thiếu 90%, cột thừa 91%. Hai bộ đo dùng để chỉnh luật đạt 100% nên không phản ánh thực tế. Trường nào chưa ghép được vẫn hiện ra để người kiểm tra |
+| so-brd: ghép trường BRD với cột SQL (`python -m bench.so_brd_bench`) | Số đáng tin nhất là bộ độc lập 2 (viết trước khi chạy, không chỉnh luật theo): ghép đúng 65%, phát hiện trường thiếu 96%, cột thừa 95%. Bộ độc lập 1: 54% trước khi bổ sung từ điển viết tắt, 84% sau (đã nhìn thấy bộ này nên không còn khách quan). Các bộ dùng để chỉnh luật đạt 100%. Trường chưa ghép được vẫn hiện ra để người kiểm tra |
 | Bộ test tự động (chạy trong chế độ chặn mạng) | 135/135 đạt |
 
 ## Không gửi dữ liệu ra ngoài

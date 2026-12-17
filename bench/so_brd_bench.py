@@ -25,6 +25,14 @@ DOC_LAP = [("Mã khách hàng", ["CUSTOMER_KEY", "CLNT_CD"]), ("Tên khách hàn
            ("Hạn mức", ["CREDIT_LIMIT", "LIMIT_AMT"]), ("Người tạo", ["CREATED_BY", "USER_ID"]),
            ("Trạng thái", ["STATE", "STAT_CD"]), ("Mã đơn vị chấp nhận thẻ", ["MERCH_CD", "TERMINAL_OWNER"])]
 
+# Bộ độc lập 2: viết sau lần bổ sung abbrev.yaml, chạy đúng một lần, không chỉnh luật theo bộ này.
+DOC_LAP_2 = [("Mã khách hàng", ["PARTY_ID", "CUSTNO"]), ("Tên khách hàng", ["PARTY_NAME", "KH_TEN"]),
+             ("Số điện thoại", ["CONTACT_PHONE", "MOB_NO"]), ("Số thẻ", ["CRD_NUM", "TOKEN_PAN"]),
+             ("Chi nhánh", ["BRCH_ID", "ORG_UNIT"]), ("Số tiền", ["TRANS_AMOUNT", "AMNT"]),
+             ("Ngày giao dịch", ["TRANS_DATE", "VAL_DTE"]), ("Số tài khoản", ["ACCNT_ID", "IBAN"]),
+             ("Hạn mức", ["CRD_LIMIT", "MAX_AMT"]), ("Người tạo", ["CREATOR", "INPUT_USER"]),
+             ("Trạng thái", ["REC_STATUS", "FLAG_ACTIVE"]), ("Mã đơn vị chấp nhận thẻ", ["MRCH_ID", "ACQ_MERCHANT"])]
+
 
 def chay(n=30, seed=1, mau=MAU):
     r = random.Random(seed)
@@ -46,6 +54,7 @@ def chay(n=30, seed=1, mau=MAU):
 
 
 if __name__ == "__main__":
-    for ten, mau in (("Tên cột có trong từ điển", MAU), ("Tên cột lạ (bộ khó)", KHO), ("Bộ độc lập", DOC_LAP)):
+    for ten, mau in (("Tên cột có trong từ điển", MAU), ("Tên cột lạ (bộ khó)", KHO), ("Bộ độc lập 1 (đã thấy trước khi bổ sung viết tắt)", DOC_LAP),
+                     ("Bộ độc lập 2", DOC_LAP_2)):
         g, t, h = chay(mau=mau)
         print(f"{ten}: ghép đúng {g:.0%} · phát hiện trường thiếu {t:.0%} · phát hiện cột thừa {h:.0%}")
