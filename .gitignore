@@ -5,3 +5,4 @@ out/*
 !out/.gitkeep
 data/real/
 colfinder/catalog.sqlite
+data/datalake/
