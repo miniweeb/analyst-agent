@@ -180,3 +180,4 @@ Kỹ thuật thêm:
 - Lượt 51: clone sạch + chuỗi setup (gen_data, demo, pytest, eval) → 110 test, eval 17/17, gen_data tất định. setup.bat thêm eval.
 - Lượt 52: lienbc --pack lưu out/lienbc_facts.json → CLI verify dùng được cho liên báo cáo. 110 test.
 - Lượt 53: bẫy đơn vị (575 tỷ vs 575 triệu; 0,575 tỷ hợp lệ) → bắt đúng, không cần sửa. Bẫy 57/57.
+- Lượt 54: LỖ HỔNG: "HCM02 dẫn đầu [F008]" (không có số) lọt → kiểm "dẫn đầu/cao nhất" phải là hạng 1) trong FACT. Bẫy 60/60, 117 test, eval 17/17.

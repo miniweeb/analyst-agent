@@ -34,3 +34,6 @@
     - HCM01 tỷ lệ từ chối 6,13%, cao hơn HN01 4,72% [F015]
     ## Đề xuất
     - Kiểm tra lại số liệu M0007 trước khi gửi báo cáo [F002]
+- {dung: false, tl: "HN02 dẫn đầu doanh số với 22,94 tỷ [F008]", kieu: "gán số top-1 cho đối tượng khác"}
+- {dung: false, tl: "Chi nhánh dẫn đầu doanh số là HCM02 [F008]", kieu: "sai hạng không có số"}
+- {dung: false, tl: "Doanh số kỳ 2026-11 đạt 102,91 tỷ", kieu: "không trích dẫn"}
