@@ -58,6 +58,7 @@ def main(argv=None):
     p.add_argument("sql_file")
     p.add_argument("--ten", default="Báo cáo")
     p.add_argument("--out", default="")
+    p.add_argument("--xlsx", default="", help="Xuất thêm file Excel mẫu (form tổng hợp có công thức)")
     p = sub.add_parser("doi-chieu", help="Đối chiếu form tổng hợp với form chi tiết (2 file CSV)")
     p.add_argument("tong_hop")
     p.add_argument("chi_tiet")
@@ -74,6 +75,9 @@ def main(argv=None):
         from pathlib import Path
         from . import thietke
         md = thietke.markdown(Path(a.sql_file).read_text(encoding="utf-8"), a.ten)
+        if a.xlsx:
+            thietke.xuat_excel(Path(a.sql_file).read_text(encoding="utf-8"), a.xlsx)
+            print(f"Đã ghi {a.xlsx}")
         if a.out:
             Path(a.out).write_text(md, encoding="utf-8")
             return print(f"Đã ghi {a.out}")

@@ -93,6 +93,6 @@ Dòng sai được tô đỏ, kèm số đúng gần nhất trong FACT:
 - Web UI chỉ mở ở 127.0.0.1.
 
 ## Hỗ trợ thiết kế báo cáo từ SQL (không AI)
-`python -m colfinder thiet-ke file.sql --ten "Tên BC" --out spec.md` → spec trường (nguồn bảng.cột, công thức, lọc, join), layout form tổng hợp/chi tiết, SQL form tổng hợp, luật kiểm tra. Ví dụ: docs_phuong_an/08_vi_du_thiet_ke.md
+`python -m colfinder thiet-ke file.sql --ten "Tên BC" --out spec.md --xlsx mau.xlsx` → spec trường (nguồn bảng.cột, công thức, lọc, join), layout form tổng hợp/chi tiết, SQL form tổng hợp, luật kiểm tra; `--xlsx` xuất thêm Excel mẫu (form tổng hợp dùng COUNTIFS/SUMIFS trỏ về form chi tiết, có dòng TỔNG CỘNG và ô tự kiểm KHỚP/LỆCH). Ví dụ: docs_phuong_an/08_vi_du_thiet_ke.md
 
 `python -m colfinder doi-chieu tong_hop.csv chi_tiet.csv` → đối chiếu form tổng hợp với chi tiết: chỉ ra mã lệch số và mã chỉ có ở một phía. Ví dụ có sẵn trong colfinder/vi_du_doi_chieu (cố tình lệch CN003 và thêm CN009).

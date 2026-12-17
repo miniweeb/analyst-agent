@@ -168,3 +168,50 @@ def doi_chieu_text(khoa, cap, loi):
         else:
             L.append(f"- {e['khoa']} · {e['chi_tieu']}: tổng hợp {e['tong_hop']:,.0f}, chi tiết {e['chi_tiet']:,.0f}")
     return "\n".join(L)
+
+
+def xuat_excel(sql, path, so_dong=30):
+    """Excel mẫu cho truy vấn đầu tiên: sheet ChiTiet (tiêu đề trường) + sheet TongHop dùng COUNTIFS/SUMIFS
+    trỏ về ChiTiet, dòng TỔNG CỘNG dùng SUM. Người làm báo cáo chỉ cần dán dữ liệu chi tiết và mã nhóm."""
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill
+    from openpyxl.utils import get_column_letter as col
+
+    sp = phan_tich(sql)[0]
+    ten = [c["ten"] for c in sp["cot"]]
+    chieu, dl = _chieu(sp), [c["ten"] for c in sp["cot"] if c["vai_tro"] == "do_luong"]
+    wb = Workbook()
+    th = wb.active
+    th.title = "TongHop"
+    ct = wb.create_sheet("ChiTiet")
+    dam, nen = Font(bold=True), PatternFill("solid", fgColor="DDE7F3")
+    for j, t in enumerate(ten, 1):
+        ct.cell(1, j, t).font = dam
+        ct.cell(1, j).fill = nen
+    if not chieu:
+        wb.remove(th)
+        wb.save(path)
+        return path
+    tieu_de = chieu + ["SO_DONG"] + [f"TONG_{d}" for d in dl]
+    for j, t in enumerate(tieu_de, 1):
+        th.cell(1, j, t).font = dam
+        th.cell(1, j).fill = nen
+    dk = lambda r: ",".join(f"ChiTiet!${col(ten.index(c) + 1)}:${col(ten.index(c) + 1)},{col(k + 1)}{r}"
+                            for k, c in enumerate(chieu))
+    for r in range(2, so_dong + 2):
+        rong = f'{col(1)}{r}=""'
+        th.cell(r, len(chieu) + 1, f'=IF({rong},"",COUNTIFS({dk(r)}))')
+        for k, d in enumerate(dl):
+            cd = col(ten.index(d) + 1)
+            th.cell(r, len(chieu) + 2 + k, f'=IF({rong},"",SUMIFS(ChiTiet!${cd}:${cd},{dk(r)}))')
+    tong = so_dong + 2
+    th.cell(tong, 1, "TỔNG CỘNG").font = dam
+    for j in range(len(chieu) + 1, len(tieu_de) + 1):
+        th.cell(tong, j, f"=SUM({col(j)}2:{col(j)}{tong - 1})").font = dam
+    th.cell(tong + 2, 1, "Kiểm tra: tổng SO_DONG phải bằng số dòng ở ChiTiet").font = Font(italic=True)
+    th.cell(tong + 2, len(chieu) + 1, f'=IF({col(len(chieu) + 1)}{tong}=COUNTA(ChiTiet!A:A)-1,"KHỚP","LỆCH")')
+    for ws in (th, ct):
+        for j in range(1, ws.max_column + 1):
+            ws.column_dimensions[col(j)].width = 22
+    wb.save(path)
+    return path

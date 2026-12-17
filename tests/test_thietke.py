@@ -37,3 +37,10 @@ def test_doi_chieu_khop():
     ct = pd.DataFrame({"MA_CN": ["A", "A", "B"], "TIEN": [1, 2, 3]})
     th = pd.DataFrame({"MA_CN": ["A", "B"], "SO_DONG": [2, 1], "TONG_TIEN": [3, 3]})
     assert thietke.doi_chieu(th, ct)[2] == []
+
+
+def test_xuat_excel(tmp_path):
+    from openpyxl import load_workbook
+    t = load_workbook(thietke.xuat_excel(SQL, tmp_path / "m.xlsx"))["TongHop"]
+    assert [c.value for c in t[1]] == ["MA_CN", "NGUOI_TAO", "SO_DONG", "TONG_SO_TIEN_DE_NGHI"]
+    assert "SUMIFS(ChiTiet!$F:$F" in t["D2"].value and t["A32"].value == "TỔNG CỘNG"

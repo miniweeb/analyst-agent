@@ -106,7 +106,8 @@ async function doVerify(){if(!FB)return alert('Tạo FACTS trước');const r=aw
  const L=$('ans').value.split('\\n').map((x,i)=>(r.bad_lines.includes(i+1)?'<mark style="background:#fcc">'+esc(x)+'</mark>':esc(x))).join('\\n');
  $('vout').innerHTML='<span class="'+(r.ok?'pass':'fail')+'">'+(r.ok?'PASS':'FAIL')+'</span>\\n'+esc(r.report)+'\\n\\n<b>Câu trả lời (dòng lỗi tô đỏ):</b>\\n'+L}
 async function doTk(){const r=await api('/api/thietke',{sql:$('tsql').value});
- $('tkout').innerHTML=r.error?'<div class="card fail">'+esc(r.error)+'</div>':'<div class="card"><button onclick="dlMd()">Tải .md</button><pre>'+esc(window._md=r.md)+'</pre></div>'}
+ $('tkout').innerHTML=r.error?'<div class="card fail">'+esc(r.error)+'</div>':'<div class="card"><button onclick="dlMd()">Tải .md</button> <button onclick="dlX()">Tải Excel mẫu</button><pre>'+esc(window._md=r.md)+'</pre></div>';window._x=r.xlsx}
+function dlX(){const a=document.createElement("a");a.href="data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,"+window._x;a.download="mau_bao_cao.xlsx";a.click()}
 function dlMd(){dl(window._md,"thiet_ke.md")}
 async function doDc(){const r=await api('/api/doichieu',{th:$('th').value,ct:$('ct').value});
  $('dcout').textContent=r.error||r.text;$('dcout').className=r.error||!r.ok?'fail':'pass'}
@@ -153,7 +154,12 @@ class H(BaseHTTPRequestHandler):
 
     def api_thietke(self, d):
         from colfinder import thietke
-        return {"md": thietke.markdown(d["sql"])}
+        import base64
+        import tempfile
+        with tempfile.TemporaryDirectory() as t:
+            x = thietke.xuat_excel(d["sql"], t + "/mau.xlsx")
+            b64 = base64.b64encode(open(x, "rb").read()).decode()
+        return {"md": thietke.markdown(d["sql"]), "xlsx": b64}
 
     def api_doichieu(self, d):
         import io
