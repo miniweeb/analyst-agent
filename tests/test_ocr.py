@@ -1,3 +1,4 @@
+import importlib.util
 import shutil
 from pathlib import Path
 
@@ -17,7 +18,8 @@ def test_parse_text():
     assert f == [{"ten": "Mã khách hàng", "vi_du": "1810111"}, {"ten": "Số tiền đề nghị", "vi_du": "10000000"}]
 
 
-@pytest.mark.skipif(not shutil.which("tesseract"), reason="chưa cài tesseract")
+@pytest.mark.skipif(not shutil.which("tesseract") or not importlib.util.find_spec("pytesseract"),
+                    reason="chưa cài OCR (setup.bat ocr)")
 def test_read_image():
     from colfinder.ocr import read_image
     f = {x["ten"]: x.get("vi_du") for x in read_image(Path(__file__).parent.parent / "colfinder/vi_du_anh/form_tang_hm.png")}

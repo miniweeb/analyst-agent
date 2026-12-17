@@ -7,7 +7,7 @@
 - Máy không được cài: dùng bản *Windows embeddable package* (giải nén là chạy) + `get-pip.py`.
 
 ## 2. Thư viện
-- **Có mạng**: chạy `setup.bat`.
+- **Có mạng**: chạy `setup.bat`. Mặc định chỉ tải phần lõi (~30 MB). Cần đọc ảnh chụp BRD thì chạy `setup.bat ocr` (thêm ~85 MB).
 - **Không mạng**: trên máy có mạng (cùng phiên bản Python) chạy `tai_wheels.bat` → copy cả thư mục (có `wheels\`) sang máy đích → chạy `setup.bat` (tự cài từ `wheels\`).
 - `setup.bat` cũng sinh dữ liệu giả, catalog giả và chạy toàn bộ test – phải thấy `... passed`.
 

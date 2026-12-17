@@ -1,0 +1,4 @@
+# Tùy chọn: chỉ cần khi đọc ảnh chụp BRD (~85 MB, phần lớn là opencv). Cài: setup.bat ocr
+pytesseract>=0.3
+pillow>=10
+opencv-python-headless>=4.8
