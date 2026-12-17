@@ -110,6 +110,19 @@ def luat_tu_sql(sp):
     return L
 
 
+def dax(sp, bang="ChiTiet"):
+    """Measure DAX cho Power BI, giả định bảng chi tiết đã nạp vào model với tên `bang`."""
+    L = [f"So dong = COUNTROWS('{bang}')"]
+    L += [f"Tong {c['ten']} = SUM('{bang}'[{c['ten']}])" for c in sp["cot"] if c["vai_tro"] == "do_luong"]
+    for e in sp["select"].expressions:
+        div = (e.this if isinstance(e, exp.Alias) else e).find(exp.Div)
+        if div:
+            cot = lambda x: (x.find(exp.Column).name if x.find(exp.Column) else x.sql())
+            L.append(f"{e.alias_or_name} = DIVIDE(SUM('{bang}'[{cot(div.this)}]), SUM('{bang}'[{cot(div.expression)}]))"
+                     f"  -- cần nạp cột {cot(div.this)}, {cot(div.expression)} vào bảng")
+    return L
+
+
 def markdown(sql, ten_bc="Báo cáo"):
     L = [f"# Thiết kế: {ten_bc}", "", "_Tài liệu này được sinh tự động từ SQL gốc, chạy hoàn toàn trên máy. Team cần rà lại trước khi dùng._", ""]
     for i, sp in enumerate(phan_tich(sql), 1):
@@ -143,6 +156,7 @@ def markdown(sql, ten_bc="Báo cáo"):
             L += [f"- {', '.join(pan)}: chỉ hiển thị 6 số đầu + 4 số cuối (PCI DSS 3.4.1)."]
         if dl:
             L += [f"- Không âm ở {', '.join(dl)} (trừ khi bên nghiệp vụ xác nhận được phép âm)."]
+        L += ["", "### Measure DAX cho Power BI", "", "```dax", *dax(sp), "```"]
         tq = sql_tong_hop(sp)
         if tq:
             L += ["", "### SQL form tổng hợp (sinh từ SQL chi tiết)", "", "```sql", tq, "```"]

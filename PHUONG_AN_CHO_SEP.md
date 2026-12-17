@@ -26,6 +26,7 @@ Theo em quan sát, thời gian tốn nhiều nhất là ở bước tìm cột (
 | Thiết kế layout | Từ SQL chi tiết, đề xuất form tổng hợp (nhóm theo chiều phân tích nào, cộng chỉ tiêu nào), biểu đồ, và sinh luôn SQL form tổng hợp | Mới xong, ví dụ ở docs_phuong_an/08_vi_du_thiet_ke.md |
 | Kiểm tra | Đối chiếu tổng hợp với chi tiết, mã thiếu ở một phía, trùng khóa, rỗng, âm | Đang làm |
 | Viết spec | Từ SQL gốc sinh bảng spec: trường lấy từ bảng.cột nào, công thức, điều kiện lọc, join | Mới xong |
+| Dựng báo cáo Power BI | Từ SQL sinh sẵn measure DAX: đếm dòng, tổng chỉ tiêu, tỷ lệ dùng DIVIDE(tổng tử, tổng mẫu) | Mới xong, nằm trong tài liệu thiết kế |
 | Kiểm kê 100 báo cáo | Đọc cả thư mục SQL của team, lập danh mục: mỗi báo cáo dùng bảng nào, chỉ tiêu nào, và bảng nào dùng chung cho nhiều báo cáo | Mới xong. Bảng dùng chung được xác nhận cột trước, một lần dùng cho nhiều báo cáo |
 
 Điểm chung của các bước trên là không cần hiểu sâu nghiệp vụ của từng báo cáo, vì nghiệp vụ đã nằm trong BRD và SQL. Do đó cách làm này áp dụng được cho cả 100 báo cáo, không phải cấu hình tay từng cái.

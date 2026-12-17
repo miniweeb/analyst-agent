@@ -38,6 +38,13 @@ _Tài liệu này được sinh tự động từ SQL gốc, chạy hoàn toàn 
 - SO_THE: chỉ hiển thị 6 số đầu + 4 số cuối (PCI DSS 3.4.1).
 - Không âm ở SO_TIEN_DE_NGHI (trừ khi bên nghiệp vụ xác nhận được phép âm).
 
+### Measure DAX cho Power BI
+
+```dax
+So dong = COUNTROWS('ChiTiet')
+Tong SO_TIEN_DE_NGHI = SUM('ChiTiet'[SO_TIEN_DE_NGHI])
+```
+
 ### SQL form tổng hợp (sinh từ SQL chi tiết)
 
 ```sql
@@ -89,3 +96,11 @@ ORDER BY MA_CN, NGUOI_TAO
 - Không trùng, không rỗng ở MaKH.
 - so_the: chỉ hiển thị 6 số đầu + 4 số cuối (PCI DSS 3.4.1).
 - Không âm ở han_muc, du_no (trừ khi bên nghiệp vụ xác nhận được phép âm).
+
+### Measure DAX cho Power BI
+
+```dax
+So dong = COUNTROWS('ChiTiet')
+Tong han_muc = SUM('ChiTiet'[han_muc])
+Tong du_no = SUM('ChiTiet'[du_no])
+```

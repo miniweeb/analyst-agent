@@ -64,3 +64,9 @@ def test_luat_tu_sql():
     assert "NHOM phân nhóm theo CASE WHEN: 'NHO', NULL" in md
     assert "Kỳ báo cáo xác định bởi điều kiện trên t.TXN_DATE" in md
     assert "| NHOM |" in md and "Chiều phân tích" in md
+
+
+def test_dax():
+    md = thietke.markdown(SQL + "\nSELECT t.BR AS MA_CN, SUM(t.F)/NULLIF(SUM(t.AMT),0) AS TY_LE FROM X.T t GROUP BY t.BR;")
+    assert "Tong SO_TIEN_DE_NGHI = SUM('ChiTiet'[SO_TIEN_DE_NGHI])" in md
+    assert "TY_LE = DIVIDE(SUM('ChiTiet'[F]), SUM('ChiTiet'[AMT]))" in md
