@@ -34,7 +34,7 @@ Em nghĩ hai bước tốn thời gian nhất là tìm cột (dev ít hỗ trợ
 
 ## 4. Về bảo mật dữ liệu
 
-- Toàn bộ công cụ chạy trên máy, không gọi API ra ngoài. Em đã cho toàn bộ 133 test chạy trong chế độ chặn kết nối mạng, kết quả vẫn đạt 100%.
+- Toàn bộ công cụ chạy trên máy, không gọi API ra ngoài. Em đã cho toàn bộ 136 test chạy trong chế độ chặn kết nối mạng, kết quả vẫn đạt 100%.
 - Phần "AI" ở đây chủ yếu là luật và thuật toán chấm điểm, không phải mô hình ngôn ngữ. Nếu sau này cần mô hình ngôn ngữ thì chỉ chạy trên máy (local), hoặc dùng endpoint công ty đã duyệt.
 - Công cụ chỉ cần metadata (tên bảng, tên cột) và quyền SELECT để dò giá trị. Số thẻ được nhắc che theo PCI DSS 3.4.1.
 - Em chỉ thử nghiệm trên máy cá nhân với dữ liệu giả lập.
