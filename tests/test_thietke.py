@@ -76,3 +76,12 @@ def test_so_brd():
     khop, thieu, thua = thietke.so_brd(["Mã khách hàng", "Chi nhánh", "Số thẻ", "Ngày tạo"], SQL)
     assert ("Mã khách hàng", "MA_KH") in khop and ("Chi nhánh", "MA_CN") in khop and ("Số thẻ", "SO_THE") in khop
     assert thieu == ["Ngày tạo"] and "TEN_KH" in thua
+
+
+def test_sql_phuc_tap():
+    sql = ("WITH gd AS (SELECT t.BR, t.AMT FROM DWH.F_TXN t) SELECT g.BR AS MA_CN, SUM(g.AMT) AS DOANH_SO FROM gd g GROUP BY g.BR;"
+           "SELECT a.BR AS MA_CN, a.AMT AS SO_TIEN FROM DWH.F_A a UNION ALL SELECT b.BR, b.AMT FROM DWH.F_B b;")
+    sp = thietke.phan_tich(sql)
+    assert sp[0]["bang"] == ["DWH.F_TXN"]
+    assert sp[1]["bang"] == ["DWH.F_A", "DWH.F_B"]
+    assert "UNION ALL" in thietke.sql_tong_hop(sp[1])

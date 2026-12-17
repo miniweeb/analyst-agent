@@ -44,10 +44,19 @@ def phan_tich(sql):
     """Trả list spec cho từng câu SELECT trong file SQL."""
     out = []
     for st in sqlglot.parse(sql, read="oracle"):
+        goc = st
+        while isinstance(st, exp.Union):  # UNION: cột ra lấy theo nhánh đầu, bảng nguồn lấy cả các nhánh
+            st = st.this
         if not isinstance(st, exp.Select):
             continue
-        alias = {t.alias_or_name: f"{t.db + '.' if t.db else ''}{t.name}" for t in st.find_all(exp.Table)}
-        st = st.copy()
+        cte = {c.alias_or_name for c in goc.find_all(exp.CTE)}
+        alias = {t.alias_or_name: f"{t.db + '.' if t.db else ''}{t.name}"
+                 for t in goc.find_all(exp.Table) if t.name not in cte}
+        goc = goc.copy()
+        goc.comments = None
+        st = goc
+        while isinstance(st, exp.Union):
+            st = st.this
         st.comments = None
         cot = []
         for e in st.expressions:
@@ -60,7 +69,7 @@ def phan_tich(sql):
         w = st.args.get("where")
         joins = [j.args["on"].sql("oracle") for j in st.args.get("joins") or [] if j.args.get("on")]
         out.append({"bang": list(alias.values()), "cot": cot, "loc": w.this.sql("oracle") if w else "",
-                    "join": joins, "select": st})
+                    "join": joins, "select": st, "goc": goc})
     return out
 
 
@@ -76,7 +85,7 @@ def sql_tong_hop(sp):
     if not chieu:
         return ""
     sel = chieu + ["COUNT(*) AS SO_DONG"] + [f"SUM({d}) AS TONG_{d.upper()}" for d in dl]
-    return (f"SELECT {', '.join(sel)}\nFROM (\n{sp['select'].sql('oracle', pretty=True)}\n) ct\n"
+    return (f"SELECT {', '.join(sel)}\nFROM (\n{sp['goc'].sql('oracle', pretty=True)}\n) ct\n"
             f"GROUP BY {', '.join(chieu)}\nORDER BY {', '.join(chieu)}")
 
 
