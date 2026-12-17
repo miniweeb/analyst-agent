@@ -33,6 +33,7 @@ button.pri{background:#1f3a5f;color:#fff}nav button{background:transparent;color
 select,input{padding:5px}</style></head><body>
 <header><b>Trợ lý báo cáo – local</b> &nbsp; <nav style="display:inline">
 <button class="on" onclick="tab('map',this)">Tìm cột cho BRD</button>
+<button onclick="tab('tk',this)">Thiết kế báo cáo</button>
 <button onclick="tab('rep',this)">Phân tích báo cáo</button></nav></header>
 <main>
 <section id="map">
@@ -46,6 +47,13 @@ Chi nhánh | VN001</textarea>
 <button class="pri" onclick="doMap()">Tìm</button>
  &nbsp; hoặc ảnh chụp form: <input type="file" id="img" accept="image/*" onchange="doOcr()"></div>
 <div id="mapout"></div></section>
+<section id="tk" style="display:none">
+<div class="card"><b>SQL gốc của báo cáo</b> <small>sinh spec, layout tổng hợp/chi tiết, SQL form tổng hợp, luật kiểm tra</small>
+<textarea id="tsql" rows="8"></textarea><button class="pri" onclick="doTk()">Thiết kế từ SQL</button></div>
+<div id="tkout"></div>
+<div class="card"><b>Đối chiếu form tổng hợp ↔ chi tiết</b> <small>dán CSV (dòng đầu là tên cột)</small><br>
+Tổng hợp<textarea id="th" rows="6"></textarea>Chi tiết<textarea id="ct" rows="6"></textarea>
+<button class="pri" onclick="doDc()">Đối chiếu form</button><pre id="dcout"></pre></div></section>
 <section id="rep" style="display:none">
 <div class="card">Báo cáo <select id="bc"></select>
 <input id="q" size="60" placeholder="Câu hỏi (để trống = brief)">
@@ -60,7 +68,7 @@ Chi nhánh | VN001</textarea>
 </main>
 <script>
 const $=id=>document.getElementById(id);let FB=null,Q='';
-function tab(id,b){for(const s of['map','rep'])$(s).style.display=s==id?'':'none';
+function tab(id,b){for(const s of['map','tk','rep'])$(s).style.display=s==id?'':'none';
  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x==b))}
 async function api(p,d){const r=await fetch(p,{method:'POST',body:JSON.stringify(d)});return r.json()}
 const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
@@ -97,6 +105,12 @@ async function doRep(){Q=$('q').value;const r=await api('/api/facts',{bc:$('bc')
 async function doVerify(){if(!FB)return alert('Tạo FACTS trước');const r=await api('/api/verify',{facts_json:FB,answer:$('ans').value,q:Q});
  const L=$('ans').value.split('\\n').map((x,i)=>(r.bad_lines.includes(i+1)?'<mark style="background:#fcc">'+esc(x)+'</mark>':esc(x))).join('\\n');
  $('vout').innerHTML='<span class="'+(r.ok?'pass':'fail')+'">'+(r.ok?'PASS':'FAIL')+'</span>\\n'+esc(r.report)+'\\n\\n<b>Câu trả lời (dòng lỗi tô đỏ):</b>\\n'+L}
+async function doTk(){const r=await api('/api/thietke',{sql:$('tsql').value});
+ $('tkout').innerHTML=r.error?'<div class="card fail">'+esc(r.error)+'</div>':'<div class="card"><button onclick="dlMd()">Tải .md</button><pre>'+esc(window._md=r.md)+'</pre></div>'}
+function dlMd(){dl(window._md,"thiet_ke.md")}
+async function doDc(){const r=await api('/api/doichieu',{th:$('th').value,ct:$('ct').value});
+ $('dcout').textContent=r.error||r.text;$('dcout').className=r.error||!r.ok?'fail':'pass'}
+fetch('/api/vidu').then(r=>r.json()).then(v=>{$('tsql').value=v.sql;$('th').value=v.th;$('ct').value=v.ct});
 fetch('/api/reports').then(r=>r.json()).then(l=>$('bc').innerHTML=l.map(x=>'<option>'+x+'</option>').join(''));
 </script></body></html>"""
 
@@ -115,6 +129,11 @@ class H(BaseHTTPRequestHandler):
         pass
 
     def do_GET(self):
+        if self.path == "/api/vidu":
+            v = ROOT / "colfinder"
+            return self._send({"sql": (v / "vi_du_sql/bc_yeu_cau.sql").read_text(encoding="utf-8"),
+                               "th": (v / "vi_du_doi_chieu/tong_hop.csv").read_text(encoding="utf-8"),
+                               "ct": (v / "vi_du_doi_chieu/chi_tiet.csv").read_text(encoding="utf-8")})
         if self.path == "/api/reports":
             return self._send(list(load_config()))
         self._send(PAGE, "text/html")
@@ -131,6 +150,18 @@ class H(BaseHTTPRequestHandler):
         m = Matcher()
         m.know = sqllearn.load_knowledge(db)
         return db, m, catalog.load_all(db)
+
+    def api_thietke(self, d):
+        from colfinder import thietke
+        return {"md": thietke.markdown(d["sql"])}
+
+    def api_doichieu(self, d):
+        import io
+
+        import pandas as pd
+        from colfinder import thietke
+        kq = thietke.doi_chieu(pd.read_csv(io.StringIO(d["th"])), pd.read_csv(io.StringIO(d["ct"])))
+        return {"ok": not kq[2], "text": thietke.doi_chieu_text(*kq), "loi": kq[2]}
 
     def api_lienbc(self, d):
         import pandas as pd

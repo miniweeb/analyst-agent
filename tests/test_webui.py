@@ -50,3 +50,15 @@ def test_api_map_warn_key():
     H = [v for v in vars(webui).values() if hasattr(v, "api_map")][0]
     r = H.__new__(H).api_map({"fields": [{"ten": "Mã khách hàng", "vi_du": "CIF0012345"}]})
     assert "warn" in r
+
+
+def test_api_thietke_doichieu():
+    from pathlib import Path
+
+    import webui
+    H = [v for v in vars(webui).values() if hasattr(v, "api_thietke")][0]
+    v = Path(webui.__file__).parent / "colfinder"
+    assert "GROUP BY MA_CN" in H.api_thietke(None, {"sql": (v / "vi_du_sql/bc_yeu_cau.sql").read_text(encoding="utf-8")})["md"]
+    r = H.api_doichieu(None, {"th": (v / "vi_du_doi_chieu/tong_hop.csv").read_text(encoding="utf-8"),
+                              "ct": (v / "vi_du_doi_chieu/chi_tiet.csv").read_text(encoding="utf-8")})
+    assert not r["ok"] and "CN003" in r["text"] and "CN009" in r["text"]
