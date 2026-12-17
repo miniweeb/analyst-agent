@@ -1,4 +1,4 @@
-# Đề xuất: AI hỗ trợ báo cáo cho team (bản 1 trang)
+# Đề xuất: công cụ hỗ trợ team viết và thiết kế báo cáo (bản 1 trang)
 
 Kính gửi anh/chị,
 
@@ -6,34 +6,30 @@ Em gửi trước nội dung để buổi trao đổi được nhanh hơn ạ.
 
 ## 1. Em hiểu yêu cầu như thế nào
 
-"AI để phân tích báo cáo" có thể hiểu theo 3 hướng. Vì team mình là team **làm ra** báo cáo, em xin anh/chị chọn giúp hướng ưu tiên:
+Team mình là team làm ra báo cáo, nên em hiểu "AI để phân tích báo cáo" theo hướng dùng AI và tự động hóa để team làm báo cáo nhanh hơn, ít sai hơn. Tuy nhiên, nếu ý anh/chị là AI đọc báo cáo và viết nhận xét cho người dùng, em cũng đã có bản thử cho hướng đó.
 
-1. **Báo cáo gửi đi có kèm nhận xét tự động:** mỗi báo cáo có thêm 5–8 dòng "điểm chính, xu hướng, rủi ro" cho người nhận đọc nhanh.
-2. **AI giúp team làm báo cáo nhanh và ít sai hơn:** đọc BRD -> gợi ý bảng/cột Oracle + SQL nháp; tự soát lỗi số liệu trước khi phát hành.
-3. **Người dùng tự hỏi số liệu:** hỏi đáp trực tiếp trên dữ liệu, hoặc dùng Copilot trong Power BI.
+## 2. Công cụ hỗ trợ từng bước làm báo cáo
 
-## 2. Em đã thử được gì (trên dữ liệu giả lập)
-
-| Hướng | Kết quả thử | Ghi chú |
+| Bước | Công cụ làm gì | Kết quả thử trên dữ liệu giả lập |
 |---|---|---|
-| 1. Nhận xét tự động | Bộ 17 câu hỏi chuẩn đạt 17/17. Máy kiểm từng con số AI viết, bộ 63 câu trả lời "bẫy" bắt đúng 63/63 | Số do Python tính, AI chỉ diễn giải |
-| 2a. Soát lỗi trước phát hành | Tự phát hiện lệch công thức, trùng khóa, biến động bất thường đã cài sẵn | Phần này gần như không cần AI |
-| 2b. BRD -> cột/SQL | Gợi ý đúng ngay lựa chọn đầu khoảng 83–92%, đúng trong 3 gợi ý đầu khoảng 94–97% | Người vẫn xác nhận, có SQL để kiểm |
-| 3. Tự hỏi số liệu | Chưa làm | Copilot trong Power BI cần gói Fabric F2+/Premium P1+, và không dùng được cho báo cáo Simple |
+| Đọc BRD | Đọc ảnh chụp form bằng OCR, tách danh sách trường | Đúng 8/8 trường |
+| Tìm cột trong datalake | Gợi ý bảng.cột Oracle cho từng trường, kèm SQL dò giá trị để xác nhận | Đúng ở lựa chọn đầu 83–92%, trong 3 lựa chọn đầu 94–97% |
+| Thiết kế layout | Từ SQL chi tiết đề xuất form tổng hợp, biểu đồ, sinh SQL form tổng hợp | Đã chạy được trên SQL mẫu |
+| Viết spec | Sinh bảng spec: trường lấy từ bảng.cột nào, công thức, điều kiện lọc, join | Đã chạy được trên SQL mẫu |
+| Kiểm tra trước khi gửi | Đối chiếu tổng hợp với chi tiết, mã thiếu, trùng khóa, rỗng, âm | Đang hoàn thiện |
 
-Tuy nhiên, các con số trên là đo trên dữ liệu giả lập em tự tạo. Chạy trên dữ liệu thật thì kết quả có thể khác.
+Cách làm này không phụ thuộc nghiệp vụ của từng báo cáo, nên áp dụng được cho khoảng 100 loại báo cáo của phòng. Tuy nhiên, các con số trên đo trên dữ liệu giả lập em tự tạo, chạy trên dữ liệu thật thì kết quả có thể khác.
 
 ## 3. Chi phí và an toàn dữ liệu
 
-- Chạy trên máy được cấp, thư viện miễn phí, dùng Copilot Chat công ty đã có -> chi phí cố định gần như bằng 0.
-- Hướng 1: chỉ đưa **số đã tổng hợp** vào Copilot, không đưa thông tin khách hàng.
-- Hướng 2b: chỉ cần đọc **tên và chú thích cột** trong Oracle, không đọc dữ liệu khách hàng.
+- Chạy trên máy, thư viện miễn phí, không gọi API ra ngoài -> chi phí cố định gần như bằng 0.
+- Em đã thêm test chặn toàn bộ kết nối mạng khi chạy, công cụ vẫn hoạt động đầy đủ.
+- Công cụ chỉ cần tên và chú thích cột trong Oracle, không đọc dữ liệu khách hàng.
 
 ## 4. Em xin anh/chị quyết định
 
-1. Chọn hướng ưu tiên (1, 2 hoặc 3).
-2. Nếu chọn hướng 2b: cho phép xin quyền đọc từ điển dữ liệu Oracle (`ALL_TAB_COLUMNS`, `ALL_COL_COMMENTS`).
-3. Nếu chọn hướng 1: cho phép đưa số liệu đã tổng hợp vào Copilot Chat.
-4. Đồng ý thí điểm 2–4 tuần trên 1 báo cáo + 1 BRD thật, chỉ đưa vào dùng khi bộ kiểm thử đạt 100%.
+1. Hướng hỗ trợ team làm báo cáo có đúng ý anh/chị không.
+2. Chọn giúp em 2–3 báo cáo để thử trong 2–4 tuần.
+3. Cho phép em xin quyền đọc từ điển dữ liệu Oracle (`ALL_TAB_COLUMNS`, `ALL_COL_COMMENTS`).
 
-Em có demo khoảng 10 phút cho hướng 1 và 2. Em cảm ơn anh/chị.
+Em chỉ đưa vào dùng khi bộ kiểm thử đạt 100%. Em có demo khoảng 10 phút. Em cảm ơn anh/chị.
