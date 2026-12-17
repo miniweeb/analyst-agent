@@ -57,3 +57,28 @@ Em chỉ đưa vào dùng khi mọi chức năng đã chạy ổn định.
 3. Em có được xin quyền đọc metadata Oracle cho giai đoạn thử không?
 
 Phần em vẫn chưa rõ là mỗi bên nghiệp vụ có quy tắc kiểm tra riêng nào. Em nghĩ phần này cần người đã làm trực tiếp từng nhóm báo cáo cùng tham gia khi thử nghiệm.
+
+## 8. Kịch bản demo 10 phút
+
+Toàn bộ chạy trên laptop cá nhân với dữ liệu giả lập, không cần mạng. Trước buổi demo chạy `run.bat`, mở http://127.0.0.1:8765.
+
+| Phút | Bước | Thao tác | Điều muốn sếp thấy |
+|---|---|---|---|
+| 0–1 | Đặt vấn đề | Nói ngắn: một báo cáo mới đi qua BRD -> tìm cột -> SQL -> layout -> kiểm tra -> spec | Team tốn thời gian nhất ở tìm cột và kiểm tra |
+| 1–3 | Tìm cột | Tab "Tìm cột cho BRD", danh sách trường đã điền sẵn, bấm **Tìm** | Mỗi trường có 3 gợi ý bảng.cột kèm lý do (từ điển, SQL cũ, giá trị mẫu), có SQL nháp để tải |
+| 3–4 | Đọc ảnh BRD | Chọn ảnh `colfinder/vi_du_anh/form_tang_hm.png` | Chụp form từ BRD cũng ra được danh sách trường |
+| 4–6 | Thiết kế | Tab "Thiết kế báo cáo", SQL mẫu đã điền sẵn, bấm **Thiết kế từ SQL** | Spec trường, layout tổng hợp/chi tiết, SQL form tổng hợp, luật kiểm tra được sinh tự động |
+| 6–7 | Excel mẫu | Bấm **Tải Excel mẫu**, mở file | Form tổng hợp đã có công thức trỏ về form chi tiết, có ô tự kiểm KHỚP/LỆCH |
+| 7–8 | Đối chiếu | Bấm **Đối chiếu form** | Máy chỉ ra đúng CN003 lệch 5 triệu và CN009 chỉ có ở form tổng hợp (hai lỗi em cài sẵn) |
+| 8–10 | Chốt | Nhắc lại: chạy trên máy, không gửi dữ liệu ra ngoài, áp dụng cho mọi báo cáo; hỏi 3 câu ở mục 7 | Sếp chọn hướng và báo cáo để thử |
+
+Nếu sếp hỏi "chạy trên dữ liệu thật thì sao", em trả lời thẳng: số đo hiện tại là trên dữ liệu giả, đó chính là lý do em xin thử 2–3 báo cáo ở giai đoạn 1.
+
+## 9. Dàn ý slide (6 trang)
+
+1. **Bối cảnh:** team làm khoảng 100 loại báo cáo, mỗi báo cáo nhiều form; các bước làm một báo cáo mới.
+2. **Cách em hiểu yêu cầu:** AI hỗ trợ team làm báo cáo nhanh và ít sai hơn.
+3. **Công cụ theo từng bước:** bảng ở mục 3, kèm kết quả đo trên dữ liệu giả lập.
+4. **Bảo mật:** chạy trên máy, không gọi API, test chặn mạng vẫn đạt 100%, chỉ cần metadata.
+5. **Lộ trình và quyền cần xin:** 3 giai đoạn, điểm dừng (docs_phuong_an/03_lo_trinh.md).
+6. **Đề nghị:** 3 câu cần anh/chị xác nhận.
