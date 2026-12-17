@@ -215,3 +215,34 @@ def xuat_excel(sql, path, so_dong=30):
             ws.column_dimensions[col(j)].width = 22
     wb.save(path)
     return path
+
+
+def danh_muc(thu_muc):
+    """Kiểm kê cả thư mục SQL (mỗi file một báo cáo): bảng nguồn, chỉ tiêu, chiều phân tích; và bảng nào
+    dùng chung cho nhiều báo cáo. Trả markdown."""
+    from collections import defaultdict
+    from pathlib import Path
+
+    dong, dung_chung, loi = [], defaultdict(set), []
+    for f in sorted(Path(thu_muc).rglob("*.sql")):
+        try:
+            sps = phan_tich(f.read_text(encoding="utf-8", errors="replace"))
+        except Exception as e:  # SQL lỗi cú pháp vẫn ghi nhận, không dừng cả lượt
+            loi.append(f"{f.name}: {str(e).splitlines()[0][:80]}")
+            continue
+        bang = sorted({b for sp in sps for b in sp["bang"]})
+        lay = lambda v: sorted({c["ten"] for sp in sps for c in sp["cot"] if c["vai_tro"] == v})
+        for b in bang:
+            dung_chung[b].add(f.stem)
+        dong.append(f"| {f.stem} | {len(sps)} | {', '.join(bang)} | {', '.join(lay('do_luong')) or '-'} | "
+                    f"{', '.join(lay('chieu')) or '-'} |")
+    L = [f"# Danh mục báo cáo ({len(dong)} file SQL)", "",
+         "| Báo cáo | Số truy vấn | Bảng nguồn | Chỉ tiêu | Chiều phân tích |", "|---|---|---|---|---|", *dong, "",
+         "## Bảng dùng chung nhiều báo cáo", "",
+         "Bảng xuất hiện ở nhiều báo cáo nên được ưu tiên xác nhận cột trước, vì một lần xác nhận dùng được cho nhiều báo cáo.", "",
+         "| Bảng | Số báo cáo | Báo cáo |", "|---|---|---|"]
+    L += [f"| {b} | {len(s)} | {', '.join(sorted(s))} |"
+          for b, s in sorted(dung_chung.items(), key=lambda x: -len(x[1])) if len(s) > 1] or ["| (không có) | | |"]
+    if loi:
+        L += ["", "## File không đọc được", ""] + [f"- {x}" for x in loi]
+    return "\n".join(L)

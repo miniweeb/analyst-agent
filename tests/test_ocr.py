@@ -45,3 +45,9 @@ def test_merge_pages():
     b = pd.DataFrame({"A": list("defg"), "B": [4, 5, 6, 7]})
     df, dropped = merge_pages([a, b])
     assert dropped == [2] and list(df.A) == list("abcdefg")
+
+
+def test_sua_nhan_sai_dau():
+    from colfinder.ocr import parse_text
+    assert parse_text("Chỉ nhánh: VN001")[0]["ten"] == "Chi nhánh"
+    assert parse_text("Mã KH lạ: 1")[0]["ten"] == "Mã KH lạ"

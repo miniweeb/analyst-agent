@@ -19,13 +19,25 @@ def clean_value(v: str) -> str:
     return v
 
 
+# OCR hay đọc sai dấu ở nhãn (vd "Chỉ nhánh"). Nhãn mà bỏ dấu trùng một nhãn chuẩn thì thay bằng nhãn chuẩn.
+NHAN_CHUAN = ["Mã khách hàng", "Tên khách hàng", "Số điện thoại", "Số thẻ", "Số tiền", "Số tiền đề nghị",
+              "Chi nhánh", "Mã chi nhánh", "Người tạo", "Ngày tạo", "Ngày giao dịch", "Trạng thái",
+              "Số tài khoản", "Hạn mức", "Dư nợ", "Loại thẻ", "Ghi chú"]
+
+
+def sua_nhan(ten: str) -> str:
+    from .matcher import strip_accents
+    k = strip_accents(ten).lower().strip()
+    return next((n for n in NHAN_CHUAN if strip_accents(n).lower() == k), ten)
+
+
 def parse_text(text: str):
     out, seen = [], set()
     for line in text.splitlines():
         m = LINE_RE.match(line) or NOCOLON_RE.match(line)
         if not m:
             continue
-        ten, val = m.group(1).strip(), clean_value(m.group(2))
+        ten, val = sua_nhan(m.group(1).strip()), clean_value(m.group(2))
         if SKIP.match(ten) or ten.lower() in seen:
             continue
         seen.add(ten.lower())

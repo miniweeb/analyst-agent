@@ -59,11 +59,22 @@ def main(argv=None):
     p.add_argument("--ten", default="Báo cáo")
     p.add_argument("--out", default="")
     p.add_argument("--xlsx", default="", help="Xuất thêm file Excel mẫu (form tổng hợp có công thức)")
+    p = sub.add_parser("danh-muc", help="Kiểm kê cả thư mục SQL: bảng, chỉ tiêu, chiều; bảng dùng chung")
+    p.add_argument("thu_muc")
+    p.add_argument("--out", default="")
     p = sub.add_parser("doi-chieu", help="Đối chiếu form tổng hợp với form chi tiết (2 file CSV)")
     p.add_argument("tong_hop")
     p.add_argument("chi_tiet")
     a = ap.parse_args(argv)
 
+    if a.cmd == "danh-muc":
+        from pathlib import Path
+        from . import thietke
+        md = thietke.danh_muc(a.thu_muc)
+        if a.out:
+            Path(a.out).write_text(md, encoding="utf-8")
+            return print(f"Đã ghi {a.out}")
+        return print(md)
     if a.cmd == "doi-chieu":
         import pandas as pd
         from . import thietke

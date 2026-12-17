@@ -44,3 +44,13 @@ def test_xuat_excel(tmp_path):
     t = load_workbook(thietke.xuat_excel(SQL, tmp_path / "m.xlsx"))["TongHop"]
     assert [c.value for c in t[1]] == ["MA_CN", "NGUOI_TAO", "SO_DONG", "TONG_SO_TIEN_DE_NGHI"]
     assert "SUMIFS(ChiTiet!$F:$F" in t["D2"].value and t["A32"].value == "TỔNG CỘNG"
+
+
+def test_danh_muc(tmp_path):
+    (tmp_path / "BC01.sql").write_text("SELECT t.BR AS MA_CN, SUM(t.AMT) AS DOANH_SO FROM DWH.F t "
+                                       "JOIN CORE.CLIENT_MASTER c ON c.CLIENT_NO=t.CIF GROUP BY t.BR;", encoding="utf-8")
+    (tmp_path / "BC02.sql").write_text(SQL, encoding="utf-8")
+    (tmp_path / "LOI.sql").write_text("SELEC loi FROM;", encoding="utf-8")
+    md = thietke.danh_muc(tmp_path)
+    assert "| CORE.CLIENT_MASTER | 2 | BC01, BC02 |" in md
+    assert "LOI.sql" in md and "| BC01 | 1 |" in md
