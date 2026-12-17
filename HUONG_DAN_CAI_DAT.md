@@ -17,6 +17,7 @@
 - Đường dẫn khác: đặt biến môi trường `TESSERACT_CMD=đường\dẫn\tesseract.exe`.
 
 ## 4. Chạy
+- `demo_mapping.bat` → tạo và mở `out\map_demo.xlsx` (sheet MAP từ BRD mẫu + SQL BC01 mẫu trong `colfinder\vi_du_mapping\`). Muốn thử BRD/SQL khác: sửa 2 file đó.
 - `run.bat` → trình duyệt mở http://127.0.0.1:8765 (chỉ máy mình truy cập được).
 - Dòng lệnh: xem `README.md`.
 
