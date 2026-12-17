@@ -62,6 +62,9 @@ def main(argv=None):
     p = sub.add_parser("danh-muc", help="Kiểm kê cả thư mục SQL: bảng, chỉ tiêu, chiều; bảng dùng chung")
     p.add_argument("thu_muc")
     p.add_argument("--out", default="")
+    p = sub.add_parser("so-brd", help="So trường BRD (yaml) với cột ra của SQL: thiếu, thừa")
+    p.add_argument("brd")
+    p.add_argument("sql_file")
     p = sub.add_parser("doi-chieu", help="Đối chiếu form tổng hợp với form chi tiết (2 file CSV)")
     p.add_argument("tong_hop")
     p.add_argument("chi_tiet")
@@ -75,6 +78,15 @@ def main(argv=None):
             Path(a.out).write_text(md, encoding="utf-8")
             return print(f"Đã ghi {a.out}")
         return print(md)
+    if a.cmd == "so-brd":
+        from pathlib import Path
+
+        import yaml
+        from . import thietke
+        t = [x["ten"] if isinstance(x, dict) else str(x) for x in yaml.safe_load(open(a.brd, encoding="utf-8"))]
+        kq = thietke.so_brd(t, Path(a.sql_file).read_text(encoding="utf-8"))
+        print(thietke.so_brd_text(*kq))
+        return 1 if kq[1] else 0
     if a.cmd == "doi-chieu":
         import pandas as pd
         from . import thietke

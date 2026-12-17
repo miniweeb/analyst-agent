@@ -70,3 +70,9 @@ def test_dax():
     md = thietke.markdown(SQL + "\nSELECT t.BR AS MA_CN, SUM(t.F)/NULLIF(SUM(t.AMT),0) AS TY_LE FROM X.T t GROUP BY t.BR;")
     assert "Tong SO_TIEN_DE_NGHI = SUM('ChiTiet'[SO_TIEN_DE_NGHI])" in md
     assert "TY_LE = DIVIDE(SUM('ChiTiet'[F]), SUM('ChiTiet'[AMT]))" in md
+
+
+def test_so_brd():
+    khop, thieu, thua = thietke.so_brd(["Mã khách hàng", "Chi nhánh", "Số thẻ", "Ngày tạo"], SQL)
+    assert ("Mã khách hàng", "MA_KH") in khop and ("Chi nhánh", "MA_CN") in khop and ("Số thẻ", "SO_THE") in khop
+    assert thieu == ["Ngày tạo"] and "TEN_KH" in thua

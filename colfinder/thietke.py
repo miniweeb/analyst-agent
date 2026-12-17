@@ -289,3 +289,40 @@ def danh_muc(thu_muc):
     if loi:
         L += ["", "## File không đọc được", ""] + [f"- {x}" for x in loi]
     return "\n".join(L)
+
+
+def so_brd(truong, sql):
+    """So danh sách trường BRD với các cột ra của SQL. Trả (khớp [(trường, cột)], thiếu [trường], thừa [cột])."""
+    from difflib import SequenceMatcher
+
+    from .matcher import Matcher, vn_expand
+    m = Matcher()
+    cot = list(dict.fromkeys(c["ten"] for sp in phan_tich(sql) for c in sp["cot"]))
+    cot = [c for i, c in enumerate(cot) if c.upper() not in {x.upper() for x in cot[:i]}]
+
+    def diem(t, c):
+        n, v = strip_accents(t), vn_expand(c)
+        if v == n or c.upper() in m.syn.get(n, []):
+            return 1.0
+        if f" {n} " in f" {v} " or f" {v} " in f" {n} ":
+            return 0.9
+        r = SequenceMatcher(None, n, v).ratio()
+        return r if n.split()[0] == v.split()[0] else r - 0.2  # "mã …" không ghép với "tên …"
+
+    cap = sorted(((-diem(t, c), j, t, c) for t in truong for j, c in enumerate(cot)))
+    khop, dung_t, dung_c = [], set(), set()
+    for d, _, t, c in cap:
+        d = -d
+        if d >= 0.8 and t not in dung_t and c not in dung_c:
+            khop.append((t, c))
+            dung_t.add(t)
+            dung_c.add(c)
+    khop.sort(key=lambda x: truong.index(x[0]))
+    return khop, [t for t in truong if t not in dung_t], [c for c in cot if c not in dung_c]
+
+
+def so_brd_text(khop, thieu, thua):
+    L = [f"Khớp {len(khop)} trường:"] + [f"  {t} -> {c}" for t, c in khop]
+    L += [f"BRD có mà SQL chưa có ({len(thieu)}): " + (", ".join(thieu) or "không có")]
+    L += [f"Cột SQL không thấy trong BRD ({len(thua)}): " + (", ".join(thua) or "không có")]
+    return "\n".join(L)
