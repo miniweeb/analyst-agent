@@ -182,3 +182,4 @@ Kỹ thuật thêm:
 - Lượt 53: bẫy đơn vị (575 tỷ vs 575 triệu; 0,575 tỷ hợp lệ) → bắt đúng, không cần sửa. Bẫy 57/57.
 - Lượt 54: LỖ HỔNG: "HCM02 dẫn đầu [F008]" (không có số) lọt → kiểm "dẫn đầu/cao nhất" phải là hạng 1) trong FACT. Bẫy 60/60, 117 test, eval 17/17.
 - Lượt 55: kiểm hạng mở rộng cho "tăng/giảm nhiều nhất" (FACT biến động). Bẫy 63/63, 120 test, eval 17/17.
+- Lượt 56 (cuối): SANG_MAI.md tổng kết. Dừng vòng lặp.
