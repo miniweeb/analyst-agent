@@ -47,6 +47,7 @@ Trước khi xin bất kỳ quyền nào, em đã dựng một DB Oracle mẫu t
 - Dùng Oracle Database Free 23ai (bản miễn phí của Oracle, chạy bằng Docker), cùng engine và cùng các view từ điển dữ liệu (`ALL_TAB_COLUMNS`, `ALL_COL_COMMENTS`) như DB công ty.
 - Schema giả gồm 4 schema, 48 bảng, khoảng 26.000 dòng dữ liệu giả. Tên cột viết tắt khó đoán, ít comment, có bảng backup và bảng rác, mô phỏng tình trạng datalake. Em không dùng tên bảng hay SQL thật của công ty.
 - Kết quả: công cụ thu từ điển dữ liệu được ngay lần đầu (255 cột); gợi ý cột đúng 7/7 trường ở lựa chọn đầu; mọi SQL công cụ sinh ra (SQL dò giá trị, SQL nháp, SQL form tổng hợp) đều chạy được trên Oracle; đối chiếu tổng hợp với chi tiết báo khớp và bắt đúng chỗ lệch cài sẵn.
+- Khi tăng lên 3.048 bảng, trong đó có 3.000 bảng staging/backup đặt tên cột rõ nghĩa hơn bảng form thật, công cụ chọn nhầm bảng ở 6/7 trường. Vì vậy với datalake thật, bước xác nhận bằng dữ liệu (nhờ nghiệp vụ nhập thử một bản ghi rồi xem bảng nào thay đổi) là bắt buộc, không thể chỉ dựa vào gợi ý.
 - Quá trình này cũng giúp em phát hiện và sửa một lỗi chỉ lộ ra trên Oracle thật (bảng nhỏ không lấy được giá trị mẫu).
 
 Các phương án khác em đã cân nhắc: Oracle XE cài trực tiếp trên Windows (tương đương, cài nặng hơn), schema mẫu SH/HR của Oracle (có sẵn dữ liệu kiểu báo cáo), Oracle Cloud Free Tier (giống thật nhưng nằm trên cloud nên chỉ để dữ liệu giả), SQLite giả lập (đang dùng cho test nhanh, nhưng không có view từ điển và khác cú pháp).
