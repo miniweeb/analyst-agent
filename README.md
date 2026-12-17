@@ -9,7 +9,7 @@ BRD -> tìm cột trong datalake -> SQL -> thiết kế layout và spec -> Excel
 
 ```bash
 # Tìm cột cho BRD
-python -m colfinder mapping brd.yaml bc01.sql --xlsx map.xlsx   # sheet MAP + TU_DIEN từ BRD và SQL báo cáo general
+python -m colfinder mapping brd.yaml bc01.sql --xlsx map.xlsx   # sheet MAP từ BRD và SQL báo cáo general
 python -m colfinder mapping-luu map.xlsx --bc BC05      # lưu dòng đã duyệt (OK) -> báo cáo sau tự điền
 python -m colfinder anh form.png --sql                 # ảnh form BRD -> trường -> gợi ý cột -> SQL nháp
 python -m colfinder map brd.yaml --sql                 # hoặc danh sách trường tự gõ

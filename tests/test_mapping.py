@@ -10,7 +10,7 @@ SQL = (D / "bc01_general.sql").read_text(encoding="utf-8")
 
 
 def _map(brd):
-    return {r["truong"]: r for r in mp.lap_map(brd, SQL)[0]}
+    return {r["truong"]: r for r in mp.lap_map(brd, SQL)}
 
 
 def test_lay_tu_bc01_va_truy_nguon():
@@ -37,16 +37,16 @@ def test_cong_thuc_nhap():
 
 def test_excel_luu_va_dung_lai(tmp_path):
     brd = yaml.safe_load((D / "brd.yaml").read_text(encoding="utf-8"))
-    rows, td = mp.lap_map(brd, SQL)
+    rows = mp.lap_map(brd, SQL)
     p = tmp_path / "map.xlsx"
-    mp.xuat_excel(rows, td, p)
+    mp.xuat_excel(rows, p)
     from openpyxl import load_workbook
     wb = load_workbook(p)
-    assert wb.sheetnames == ["MAP", "TU_DIEN"]
+    assert wb.sheetnames == ["MAP"]
     assert wb["MAP"]["B1"].value == "TRƯỜNG TRONG BRD" and wb["MAP"]["C2"].value == "CARD.CRD_CARD"
     wb["MAP"]["J2"] = "OK"
     wb.save(p)
     db = sqlite3.connect(":memory:")
     assert mp.luu_tu_dien(db, mp.doc_excel(p), "BC05") == 1
-    r = mp.lap_map(brd, SQL, mp.nap_tu_dien(db))[0]
+    r = mp.lap_map(brd, SQL, mp.nap_tu_dien(db))
     assert r[0]["trang_thai"] == mp.TRANG_THAI["tu_dien"] and "BC05" in r[0]["ghi_chu"]

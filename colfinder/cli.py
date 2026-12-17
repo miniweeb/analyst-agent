@@ -57,7 +57,7 @@ def main(argv=None):
     p.add_argument("folder")
     p = sub.add_parser("joins", help="Gợi ý khóa JOIN cho 1 bảng")
     p.add_argument("table")
-    p = sub.add_parser("mapping", help="Lập sheet MAP + TU_DIEN: trường BRD -> cột BC01 -> bảng.cột gốc, công thức")
+    p = sub.add_parser("mapping", help="Lập sheet MAP: trường BRD -> cột BC01 -> bảng.cột gốc, công thức")
     p.add_argument("brd"), p.add_argument("sql_file")
     p.add_argument("--xlsx", default=""), p.add_argument("--ten", default="Báo cáo")
     p = sub.add_parser("mapping-luu", help="Lưu các dòng MAP đã duyệt (Trạng thái = OK) để báo cáo sau tự điền")
@@ -156,11 +156,11 @@ def main(argv=None):
         mt = Matcher() if cols else None
         if mt:
             mt.know = sqllearn.load_knowledge(db)
-        rows, td = mp.lap_map(brd, open(a.sql_file, encoding="utf-8").read(), mp.nap_tu_dien(db), cols, mt)
+        rows = mp.lap_map(brd, open(a.sql_file, encoding="utf-8").read(), mp.nap_tu_dien(db), cols, mt)
         print(mp.text(rows))
         if a.xlsx:
-            mp.xuat_excel(rows, td, a.xlsx, a.ten)
-            print(f"Đã ghi {a.xlsx} (sheet MAP, TU_DIEN). Duyệt cột Trạng thái = OK rồi chạy mapping-luu.")
+            mp.xuat_excel(rows, a.xlsx, a.ten)
+            print(f"Đã ghi {a.xlsx} (sheet MAP). Duyệt cột Trạng thái = OK rồi chạy mapping-luu.")
         return
     cols = catalog.load_all(db)
     if not cols:

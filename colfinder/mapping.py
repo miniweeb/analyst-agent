@@ -1,4 +1,4 @@
-"""Mapping BRD -> SQL (sheet MAP + TU_DIEN), chạy local, không AI.
+"""Mapping BRD -> SQL (sheet MAP), chạy local, không AI.
 Đầu vào: danh sách trường BRD (tên + cách tính) và SQL báo cáo general (BC01) team đã có.
 Mỗi trường được điền theo thứ tự ưu tiên:
   1. Đã xác nhận ở báo cáo trước (tu_dien lưu trong catalog) -> dùng lại, không phải dò lại.
@@ -99,7 +99,7 @@ def cong_thuc_nhap(cach_tinh, sql, cot_bc):
 
 
 def lap_map(brd, sql, tu_dien=None, cols=None, matcher=None):
-    """brd: [{ten, cach_tinh?}]. Trả (map_rows, tu_dien_rows)."""
+    """brd: [{ten, cach_tinh?}]. Trả danh sách dòng MAP."""
     sps = tk.phan_tich(sql)
     cot_bc = {}
     for sp in sps:
@@ -131,14 +131,7 @@ def lap_map(brd, sql, tu_dien=None, cols=None, matcher=None):
             r["trang_thai"] = TRANG_THAI["chua"]
         rows.append(r)
     _bo_sung(rows, cols)
-    dung = {r["cot_bc01"]: r["truong"] for r in rows if r["cot_bc01"]}
-    for r in rows:
-        for c in cot_bc:
-            if r["cong_thuc"] and re.search(rf"\b{re.escape(c)}\b", r["cong_thuc"]):
-                dung.setdefault(c, r["truong"])
-    td = [{"cot": c["ten"], "nguon": ", ".join(c["nguon"]), "cong_thuc": c["cong_thuc"],
-           "vai_tro": tk.NHAN.get(c["vai_tro"], c["vai_tro"]), "dung_cho": dung.get(c["ten"], "")} for c in cot_bc.values()]
-    return rows, td
+    return rows
 
 
 VIET_TAT = [("khach hang", "KH"), ("chi nhanh", "CN"), ("giao dich", "GD"), ("don vi chap nhan the", "DVCNT"),
@@ -215,18 +208,17 @@ COT_MAP = [("STT", 5), ("TRƯỜNG TRONG BRD", 26), ("TÊN BẢNG", 24), ("TÊN 
            ("CỘT TRONG SCRIPT (ALIAS)", 20), ("BIỂU THỨC / CÔNG THỨC", 50), ("KIỂU DỮ LIỆU", 14), ("NULL ABLE", 8),
            ("TRẠNG THÁI MAP", 24), ("GHI CHÚ", 45)]
 KEY_MAP = ["stt", "truong", "bang", "cot", "dien_giai", "cot_bc01", "cong_thuc", "kieu", "nullable", "trang_thai", "ghi_chu"]
-COT_TD = [("Cột BC01", 22), ("Nguồn bảng.cột", 40), ("Công thức trong BC01", 50), ("Vai trò", 16), ("Dùng cho trường BRD", 26)]
 
 
-def xuat_excel(rows, td, path, ten_bc="Báo cáo"):
+def xuat_excel(rows, path, ten_bc="Báo cáo"):
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Font, PatternFill
     from openpyxl.worksheet.datavalidation import DataValidation
     wb = Workbook()
     mau = {TRANG_THAI["bc01"]: "E2EFDA", TRANG_THAI["tu_dien"]: "C6E0B4", TRANG_THAI["nhap"]: "FFF2CC",
            TRANG_THAI["ngoai"]: "FCE4D6", TRANG_THAI["chua"]: "F8CBAD"}
-    for ws, cot, data in ((wb.active, COT_MAP, None), (wb.create_sheet("TU_DIEN"), COT_TD, None)):
-        ws.title = ws.title if ws.title == "TU_DIEN" else "MAP"
+    for ws, cot in ((wb.active, COT_MAP),):
+        ws.title = "MAP"
         for j, (h, w) in enumerate(cot, 1):
             c = ws.cell(1, j, h)
             c.font, c.fill = Font(bold=True, color="FFFFFF"), PatternFill("solid", fgColor="305496")
@@ -243,10 +235,6 @@ def xuat_excel(rows, td, path, ten_bc="Báo cáo"):
     dv = DataValidation(type="list", formula1='"OK,Sai – sửa lại,' + ",".join(TRANG_THAI.values()) + '"', allow_blank=True)
     ws.add_data_validation(dv)
     dv.add(f"J2:J{len(rows) + 1}")
-    ws2 = wb["TU_DIEN"]
-    for i, r in enumerate(td, 2):
-        for j, k in enumerate(["cot", "nguon", "cong_thuc", "vai_tro", "dung_cho"], 1):
-            ws2.cell(i, j, r[k]).alignment = Alignment(wrap_text=True, vertical="top")
     wb.properties.title = ten_bc
     wb.save(path)
 
