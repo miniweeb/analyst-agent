@@ -14,7 +14,7 @@ from . import toiuu_join as tj
 def _phan_tich(sql):
     """-> (bảng đầy đủ OWNER.TABLE, cột theo bảng, điều kiện nối, điều kiện lọc)."""
     bang, cot, noi, loc = set(), defaultdict(set), set(), set()
-    for tree in sqlglot.parse(sql, read="oracle"):
+    for tree in sqlglot.parse(tj.bo_dblink(sql), read="oracle"):
         if tree is None:
             continue
         for sel in tree.find_all(exp.Select):

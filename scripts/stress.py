@@ -8,6 +8,7 @@ Mỗi seed sinh MỘT ngân hàng giả khác hẳn (chỉ metadata + SQL, khôn
   - lỗi cài sẵn: ban_sao, ham_khoa (TRIM/TO_CHAR/NVL/UPPER/SUBSTR), sai_khoa, thua, thieu_dk (tích Descartes)
 Chạy: .venv\\Scripts\\python scripts\\stress.py [số_seed] [seed_đầu]"""
 import json
+import re
 import random
 import shutil
 import sqlite3
@@ -138,6 +139,29 @@ def sinh(seed, so_the=None):
              [(f"{e}_X{k}", "VARCHAR2", r.randint(30, 900)) for k in range(4)]
         ten = L.add(r.choice(["RPT", "MART"]), f"RPT_{e}_{r.randint(1, 99)}", cs, r.randint(1000, 10**6))
         L.am.append((ten, ten_goc[e]))
+    # bẫy vòng 7
+    L.phan_ky, L.cung_ten = [], []
+    for e in r.sample(ents, min(2, len(ents))):          # TXN_2023/TXN_2024: cùng cấu trúc, khác dữ liệu -> không phải bản sao
+        o, t, cols = goc[e]
+        ds = []
+        for y in (2023, 2024, 2025):
+            rows = int(info[e]["rows"] * r.uniform(.3, 1.6))
+            cs = [(c, d, int(min(v, rows) * r.uniform(.4, .95)) if v > 20 else v) for c, d, v in cols]
+            if f"ARC.{t}_{y}" not in L.bang:
+                ds.append(L.add("ARC", f"{t}_{y}", cs, rows))
+        L.phan_ky.append(ds)
+    for e in r.sample(ents, min(2, len(ents))):          # thống kê chưa gather (NULL) trên 1 bản sao
+        sao = [x for x, g in L.goc.items() if g == ten_goc[e] and L.loai_sao[x] in ("y_nguyen", "bot_cot", "them_etl")]
+        if sao:
+            o2, t2 = sao[0].split(".", 1)
+            L.cols = [c if (c[0], c[1]) != (o2, t2) else c[:6] + (None, None, None) + c[9:] for c in L.cols]
+            L.loai_sao[sao[0]] = "khong_stats"
+    for e in r.sample(ents, min(2, len(ents))):          # cùng TÊN BẢNG ở schema khác nhưng là thực thể khác
+        o, t, cols = goc[e]
+        oo = r.choice([x for x in ("RISK", "AML", "SAND") if x != o])
+        if f"{oo}.{t}" not in L.bang:
+            cs = [(f"{t[:3]}_K{k}", r.choice(["NUMBER", "VARCHAR2"]), r.randint(30, 5000)) for k in range(5)] + [cols[5]]
+            L.cung_ten.append((L.add(oo, t, cs, r.randint(2000, 10**6)), ten_goc[e]))
     # bảng rác
     vocab = ["ID", "CODE", "NAME", "STATUS", "AMT", "DT", "FLAG", "NOTE", "VAL", "TYPE", "REF", "CREATED_BY", "UPDATED_DT"]
     for k in range(r.randint(150, 600)):
@@ -164,7 +188,7 @@ def viet_sql(r, cap, goc, ten_goc, phai, kieu_viet, thay=None, them=None):
     for con, cha in cap:
         dk.append((con, cha, f"{al[con]}.{ten_cot(phai, 'id', cha)}", f"{al[cha]}.{ten_cot(phai, 'id', cha)}"))
     goc0 = ent[0]
-    if kieu_viet in ("ansi", "left", "cte", "sub", "lower"):
+    if kieu_viet not in ("comma", "plus"):
         s = f"SELECT {', '.join(lay)}\n  FROM {bang[goc0]} {al[goc0]}\n"
         da = {goc0}
         for con, cha, a, b in dk:
@@ -182,6 +206,25 @@ def viet_sql(r, cap, goc, ten_goc, phai, kieu_viet, thay=None, them=None):
         s = f"SELECT * FROM (\n{s}\n) Q WHERE ROWNUM <= 1000"
     if kieu_viet == "lower":
         s = s.lower()
+    if kieu_viet == "hint":
+        s = "-- bao cao thang, sua 2024 (TRIM bo roi)\n" + s.replace("SELECT ", "SELECT /*+ PARALLEL(4) */ ", 1)
+        s = s.replace(" WHERE ", " /* loc ngay */ WHERE ", 1)
+    if kieu_viet == "quote":
+        for e in ent:
+            o_, t_ = bang[e].split(".")
+            s = s.replace(f"{bang[e]} {al[e]}", f'"{o_}"."{t_}" {al[e]}')
+    if kieu_viet == "noschema":      # dùng synonym, không ghi schema
+        for e in ent:
+            s = s.replace(f"{bang[e]} {al[e]}", f"{bang[e].split('.')[1]} {al[e]}")
+    if kieu_viet == "dblink":
+        for e in ent:
+            s = s.replace(f"{bang[e]} {al[e]}", f"{bang[e]}@DWH_LINK {al[e]}")
+    if kieu_viet == "union":         # 2 nhánh UNION ALL
+        s = s + "\nUNION ALL\n" + s.replace(":TU_NGAY", ":TU_NGAY2")
+    if kieu_viet == "using" and len(dk) == 1 and dk[0][2].split(".")[1] == dk[0][3].split(".")[1]:
+        a, b = dk[0][2], dk[0][3]
+        s = s.replace(f"ON {a} = {b}", f"USING ({a.split('.')[1]})")
+        s = s.replace(f"{a}", f"{a.split('.')[1]}") if False else s
     return s + ";", al, dk
 
 
@@ -201,7 +244,7 @@ def duong(r, info, ents):
 def sinh_sql(L, phai, ents, goc, info, ten_goc, so_sach=60, so_loi=30):
     r = L.r
     out, dap = {}, {}
-    kieu_viet = ["ansi", "ansi", "ansi", "left", "comma", "plus", "cte", "sub", "lower"]
+    kieu_viet = ["ansi", "left", "comma", "plus", "cte", "sub", "lower", "hint", "quote", "noschema", "dblink", "union", "using"]
     k = 0
     for _ in range(so_sach):
         cap = duong(r, info, ents)
@@ -212,6 +255,20 @@ def sinh_sql(L, phai, ents, goc, info, ten_goc, so_sach=60, so_loi=30):
         k += 1
         out[f"S{k:03d}_{kv}.sql"] = s
         dap[f"S{k:03d}_{kv}.sql"] = ("", kv)
+    for _ in range(4):
+        e = r.choice(ents)
+        o, t, cols = goc[e]
+        idc, brc = cols[0][0], cols[6][0] if len(cols) > 6 else cols[-1][0]
+        k += 1
+        out[f"S{k:03d}_selfjoin.sql"] = (f"SELECT A.{idc}, COUNT(B.{idc})\n  FROM {ten_goc[e]} A\n  JOIN {ten_goc[e]} B ON A.{brc} = B.{brc}"
+                                         f" AND A.{idc} <> B.{idc}\n GROUP BY A.{idc};")
+        dap[f"S{k:03d}_selfjoin.sql"] = ("", "selfjoin")
+    for nam in L.phan_ky[:1]:                     # đọc bảng năm cũ là ĐÚNG ý (báo cáo năm 2023) -> không được báo "bản sao"
+        if nam:
+            e = next(x for x in ents if nam[0].split(".")[1].startswith(goc[x][1]))
+            k += 1
+            out[f"S{k:03d}_namcu.sql"] = f"SELECT {goc[e][2][1][0]}, COUNT(*) FROM {nam[0]} GROUP BY {goc[e][2][1][0]};"
+            dap[f"S{k:03d}_namcu.sql"] = ("", "namcu")
     ban_sao = defaultdict(list)
     for s_, g in L.goc.items():
         if L.loai_sao[s_] in ("y_nguyen", "backup", "stats_cu", "them_etl", "bot_cot"):
@@ -243,7 +300,8 @@ def sinh_sql(L, phai, ents, goc, info, ten_goc, so_sach=60, so_loi=30):
             if kv == "lower":
                 a, b = a.lower(), b.lower()
             if loai == "ham_khoa":
-                h = r.choice(["TRIM({})", "TO_CHAR({})", "NVL({},0)", "UPPER({})", "SUBSTR({},1,20)"])
+                h = r.choice(["TRIM({})", "TO_CHAR({})", "NVL({},0)", "UPPER({})", "SUBSTR({},1,20)", "CAST({} AS VARCHAR2(20))",
+                              "LPAD({},12,'0')", "TO_NUMBER({})", "{} || ''"])
                 h = h.lower() if kv == "lower" else h
                 moi = f"{h.format(a)} = {h.format(b)}"
             elif loai == "sai_khoa":
@@ -309,6 +367,10 @@ def cham(seed):
         kq["gom_nham"] = len(nham)
         kq["gom_nham_mau"] = nham[:3]
         kq["am_bi_gom"] = sum(1 for a, b in L.am if tv.get(a) is not None and tv.get(a) == tv.get(b))
+        kq["phan_ky_bi_gom"] = [sum(1 for ds in L.phan_ky for x in ds if tv.get(x) is not None and
+                                    (tv.get(x) == tv.get(L.goc.get(x, "?")) or any(tv.get(x) == tv.get(y) for y in ds if y != x))),
+                                sum(len(ds) for ds in L.phan_ky)]
+        kq["cung_ten_bi_gom"] = [sum(1 for a, b in L.cung_ten if tv.get(a) is not None and tv.get(a) == tv.get(b)), len(L.cung_ten)]
         goc_dung = sum(1 for e in ents if tv.get(ten_goc[e], ten_goc[e]) == ten_goc[e])
         kq["goc"] = [goc_dung, len(ents)]
         # B. soát JOIN
@@ -322,6 +384,8 @@ def cham(seed):
                 ok = co and any(x in t for x in TU_KHOA[loai])
                 bat[loai][0] += ok
                 bat[loai][1] += 1
+                bat["~" + kv][0] += ok
+                bat["~" + kv][1] += 1
                 if not ok and len(mau_lo) < 4:
                     mau_lo.append(f"{f}: {t[:110]}")
             else:
@@ -336,9 +400,13 @@ def cham(seed):
         bc = BaoCao(q, d / "sql")
         e = ents[0]
         ho = {ten_goc[e]} | {s_ for s_, g in L.goc.items() if g == ten_goc[e]}
-        that = {f for f, s in sqls.items() if any(f"{x} ".upper() in s.upper() or f"{x}\n".upper() in s.upper() for x in ho)}
+        chuan = {f: s.upper().replace('"."', ".").replace('"', "").replace("@DWH_LINK", "") for f, s in sqls.items()}
+        that = {f for f, s in chuan.items() if any(f"{x} ".upper() in s or f"{x}\n".upper() in s for x in ho)}
+        ngan = {x.split(".")[1].upper() for x in ho}          # tên trần (synonym) trùng tên bảng trong họ: cũng bị ảnh hưởng
+        that |= {f for f, s in chuan.items() if any(re.search(rf"(?<![.\w]){re.escape(n)}\b", s) for n in ngan)}
         bao = {x[0] for x in bc.anh_huong(ten_goc[e])}
         kq["anh_huong"] = [len(that & bao), len(that), len(bao - that)]
+        kq["mau_lo"] += [f"THỪA ảnh hưởng {f}" for f in sorted(bao - that)[:2]]
         # D. chọn nguồn: cột tên của mỗi thực thể -> phải ra bảng gốc
         cot = [goc[x][2][1][0] for x in ents[:4]]
         chon, *_ = bc.chon_nguon(cot)
@@ -368,6 +436,8 @@ def tong_hop(ds):
     out["Bản sao tìm được theo kiểu"] = {x: ti(v) for x, v in sorted(sao.items())}
     out["Gom nhầm (cặp/ngân hàng)"] = f"TB {statistics.mean(k['gom_nham'] for k in ds):.1f}, max {max(k['gom_nham'] for k in ds)}"
     out["Hard negative bị gom"] = f"{sum(k['am_bi_gom'] for k in ds)}/{sum(3 for _ in ds)}"
+    out["Bảng phân kỳ năm bị coi là bản sao"] = ti([sum(k["phan_ky_bi_gom"][0] for k in ds), sum(k["phan_ky_bi_gom"][1] for k in ds)])
+    out["Cùng tên khác schema bị gom"] = ti([sum(k["cung_ten_bi_gom"][0] for k in ds), sum(k["cung_ten_bi_gom"][1] for k in ds)])
     out["Bảng gốc đúng"] = ti([sum(k["goc"][0] for k in ds), sum(k["goc"][1] for k in ds)])
     out["Soát JOIN bắt lỗi theo loại"] = {x: ti(v) for x, v in sorted(bat.items())}
     out["Soát JOIN báo nhầm theo kiểu viết"] = {x: ti(v) for x, v in sorted(nham.items())}

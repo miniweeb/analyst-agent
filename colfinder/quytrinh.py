@@ -621,9 +621,37 @@ class QuyTrinh:
         import sqlglot
         from sqlglot import exp
         try:
-            bang = {f"{t.db}.{t.name}".upper() for tr in sqlglot.parse(sql, read="oracle") if tr for t in tr.find_all(exp.Table) if t.db}
+            ds_t = [t for tr in sqlglot.parse(tj.bo_dblink(sql), read="oracle") if tr for t in tr.find_all(exp.Table)]
         except Exception:
-            bang = set()
+            ds_t = []
+        cte = set()
+        bang = {f"{t.db}.{t.name}".upper() for t in ds_t if t.db}
+        theo_ten = defaultdict(set)
+        for c in self.cols:
+            theo_ten[c["tbl"].upper()].add(f"{c['owner']}.{c['tbl']}".upper())
+        for t in ds_t:
+            if t.db or t.name.upper() in cte:
+                continue
+            ung = theo_ten.get(t.name.upper(), set())
+            if len(ung) == 1:
+                bang |= ung                     # tên duy nhất trong catalog -> chắc chắn là bảng đó (qua synonym)
+            elif len(ung) > 1:
+                # cột SQL dùng qua alias của bảng này -> chỉ giữ ứng viên có đủ các cột đó
+                al = (t.alias or t.name).upper()
+                can = {c.name.upper() for c in t.find_ancestor(exp.Select).find_all(exp.Column) if (c.table or "").upper() == al} \
+                    if t.find_ancestor(exp.Select) else set()
+                if can:
+                    loc = {x for x in ung if can <= {c["col"].upper() for c in self.by_tbl.get(x, [])}}
+                    if loc:
+                        ung = loc
+                if len(ung) == 1:
+                    bang |= ung
+                    continue
+                goc_ds = {self.goc_cua(x)[0] for x in ung}
+                if len(goc_ds) == 1:
+                    continue                    # các bảng cùng tên chỉ là bản sao của nhau -> không gây sai thực thể
+                ds.append(("CANH_BAO", f"{t.name.upper()} không ghi schema, có ở {len(ung)} schema ({', '.join(sorted(ung))}): "
+                           f"kiểm tra synonym trỏ tới bảng nào" + (f"; bảng gốc nên dùng: {', '.join(sorted(goc_ds))}." if goc_ds else ".")))
         for t in sorted(bang):
             g, _ = self.goc_cua(t)
             if g != t:

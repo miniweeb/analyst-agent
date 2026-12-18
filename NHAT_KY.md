@@ -107,3 +107,15 @@ SQL 7 kiểu viết: ANSI/LEFT/dấu phẩy/(+)/CTE/subquery/chữ thường; 5 
 - Kết quả 50 NH mới (chưa từng thấy khi sửa): bản sao 1074/1075, gom nhầm 0, bảng gốc 484/484, bắt lỗi JOIN 1235/1237,
   báo nhầm 4/3000 (0,1% – đều là đường nối hợp lệ nhưng hiếm), ảnh hưởng 2190/2190 không báo thừa, chọn nguồn 200/200.
 - Giới hạn: dữ liệu sinh do chính tôi viết → có thể "học tủ" theo bộ sinh. Cần thử trên SQL/schema thật của team (trên máy công ty).
+
+## Vòng 7–8 – Bẫy khó hơn (2026-12-18)
+Thêm vào bộ sinh: bảng chia theo năm (TXN_2023…), bản sao chưa gather stats, cùng tên bảng khác schema khác thực thể,
+self-join hợp lệ, báo cáo đọc bảng năm cũ có chủ đích; SQL có comment/hint, "ngoặc kép", @DBLINK, không ghi schema (synonym),
+UNION ALL, JOIN … USING; hàm bọc khóa thêm CAST/LPAD/TO_NUMBER/||.
+- Lỗi thật lộ ra & đã sửa: (1) bảng theo kỳ bị coi là bản sao 180/180 → 0 (nhận hậu tố _YYYY/_YYYYMM/_YYYYQn, trừ có BK/OLD/TMP);
+  (2) JOIN USING bị báo tích Descartes 65% → 0; (3) khóa bọc ||, CAST… lọt 38% → 0 (mọi biểu thức quanh cột khóa);
+  (4) @DBLINK làm mất tên bảng → bắt 42% → 100%; (5) bảng không ghi schema: phân giải theo catalog + cột SQL dùng (báo nhầm 92% → 0).
+- Bộ chấm cũng có 2 lỗi (không nhận tên trong ngoặc kép / @DBLINK) → đã sửa, không tính là lỗi tool.
+- Kết quả 50 NH mới (seed 3000+, ~19.600 bảng): bản sao 1108/1110, gom nhầm ≤1/NH, bảng kỳ 0/300 bị gom, cùng tên khác thực thể 0/100,
+  bảng gốc 491/491, bắt lỗi JOIN 1171/1176, báo nhầm 2/3250, ảnh hưởng 2360/2361 không thừa, chọn nguồn 200/200.
+- Giới hạn còn lại: bản sao CÙNG TÊN ở schema khác mà SQL không ghi schema → không biết synonym trỏ đâu (5 ca) – cần hỏi DBA/ALL_SYNONYMS.

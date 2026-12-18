@@ -36,7 +36,8 @@ def parse_sql(text: str):
         if not stmt.strip():
             continue
         try:
-            trees = sqlglot.parse(stmt, read="oracle")
+            from .toiuu_join import bo_dblink
+            trees = sqlglot.parse(bo_dblink(stmt), read="oracle")
         except Exception:
             errors += 1
             continue

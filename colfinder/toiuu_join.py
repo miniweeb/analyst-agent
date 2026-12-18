@@ -20,6 +20,17 @@ def _bang(cols, owner=False):
     return b
 
 
+_KY = re.compile(r"_(?:Y|FY)?(?:19|20)\d{2}(?:0[1-9]|1[0-2]|Q[1-4]|H[12])?$")
+_SAO = re.compile(r"(?:^|_)(?:BK|BAK|BACKUP|OLD|TMP|TEMP|COPY|CP|SAO)(?:_|$)")
+
+
+def la_phan_ky(t):
+    """Bảng chia theo kỳ (TXN_2023, GL_202401, KPI_2024Q1): cùng cấu trúc nhưng KHÁC dữ liệu -> không phải bản sao.
+    Backup có ngày (X_BK_20240615, X_OLD_2023) vẫn là bản sao."""
+    ten = t.split(".")[-1].upper()
+    return bool(_KY.search(ten)) and not _SAO.search(ten)
+
+
 def trung_lap(cols, nguong=0.6, toi_thieu=2, su_dung=None):
     """Cặp bảng có tỉ lệ cột trùng tên >= nguong (so với bảng nhỏ hơn). Trả (a, b, tỉ lệ, gợi ý bảng gốc).
     Tên bảng dạng OWNER.TABLE: cùng tên bảng ở 2 schema là 2 bảng khác nhau."""
@@ -53,6 +64,7 @@ def trung_lap(cols, nguong=0.6, toi_thieu=2, su_dung=None):
     for x, y, r in trung_cau_truc(b) + trung_ten_bang(b):
         if (x, y) not in da and (y, x) not in da:
             out.append((x, y, r, _chon_goc(x, y, b, su_dung)))
+    out = [r for r in out if not (la_phan_ky(r[0]) or la_phan_ky(r[1]))]
     return sorted(out, key=lambda r: -r[2])
 
 
@@ -276,8 +288,21 @@ def duong_join(bang, know, cols=None, them=None):
     return dk, trung_gian, khong
 
 
+_DBLINK = re.compile(r"(?<=[A-Za-z0-9_$#\"])@[A-Za-z][A-Za-z0-9_$#.]*")
+
+
+def bo_dblink(sql):
+    """Bỏ hậu tố @DBLINK (T_A@DWH_LINK -> T_A) để nhận đúng tên bảng; bỏ qua chuỗi trong nháy đơn."""
+    phan = re.split(r"('(?:[^']|'')*')", sql)
+    return "".join(x if i % 2 else _DBLINK.sub("", x) for i, x in enumerate(phan))
+
+
 def _cot_ham(e):
-    """Cột nối bị bọc hàm -> Oracle không dùng được index."""
+    """Cột nối bị bọc hàm/biểu thức (TRIM, CAST, ||, +0 ...) -> Oracle không dùng được index."""
+    while isinstance(e, exp.Paren):
+        e = e.this
+    if not isinstance(e, exp.Column) and not isinstance(e, exp.Literal) and e.find(exp.Column) is not None:
+        return e.find(exp.Column)
     if isinstance(e, exp.Func):
         ten = (e.sql_name() if hasattr(e, "sql_name") else type(e).__name__).upper()
         if ten in HAM_CHAN_INDEX or type(e).__name__.upper() in HAM_CHAN_INDEX | {"COALESCE", "TRIM", "UPPER", "LOWER", "SUBSTRING"}:
@@ -298,7 +323,7 @@ def soat_join(sql, know=None, cols=None):
         theo_cot[a][b] = theo_cot[a].get(b, 0) + n
         theo_cot[b][a] = theo_cot[b].get(a, 0) + n
     try:
-        trees = sqlglot.parse(sql, read="oracle")
+        trees = sqlglot.parse(bo_dblink(sql), read="oracle")
     except Exception as e:
         return [("LOI", f"Không đọc được SQL: {e}")]
     for tree in trees:
@@ -314,6 +339,22 @@ def soat_join(sql, know=None, cols=None):
                 continue
             noi = defaultdict(set)          # bảng -> bảng đã có điều kiện nối
             cot_noi = defaultdict(set)       # bảng -> cột dùng để nối
+            # JOIN ... USING (cot): nối bảng vừa JOIN với các bảng trước có cột đó (hoặc bảng đầu tiên nếu không biết cột)
+            truoc = []
+            for t in sel.find_all(exp.Table):
+                if t.find_ancestor(exp.Select) is not sel or t.name.upper() in cte:
+                    continue
+                j = t.find_ancestor(exp.Join)
+                dung = j.args.get("using") if j is not None and j.this is t else None
+                if dung:
+                    ten_t = t.name.upper()
+                    for u in dung:
+                        cu = u.name.upper()
+                        doi = [x for x in truoc if cu in bmeta.get(x, {})] or truoc[:1]
+                        for x in doi:
+                            noi[ten_t].add(x), noi[x].add(ten_t)
+                            cot_noi[ten_t].add(cu), cot_noi[x].add(cu)
+                truoc.append(t.name.upper())
             for eq in sel.find_all(exp.EQ):
                 if eq.find_ancestor(exp.Select) is not sel:
                     continue
