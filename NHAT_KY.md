@@ -143,3 +143,12 @@ UNION ALL, JOIN … USING; hàm bọc khóa thêm CAST/LPAD/TO_NUMBER/||.
   Sửa: trần 60 bảng/cột + chỉ mục ngược theo giá trị hiếm.
 - Kết quả: 8.000 bảng 30 s → 0,2 s; 25.000 bảng/275.000 cột: nhóm trùng 1,8 s, soát 0,3 s/SQL.
 - Chất lượng ở 25.000 bảng/NH (5 NH, 125.000 bảng, 1,37 triệu cột): bản sao 101/101, gom nhầm 0, bắt lỗi JOIN 102/102, báo nhầm 0/306.
+
+## Vòng 12 – View, materialized view, PL/SQL, staging toàn VARCHAR2 (2026-12-18)
+- Lỗi thật lộ ra & đã sửa: (1) PL/SQL (procedure, SELECT…INTO, FOR…LOOP) không đọc được, báo nhầm 100% → rút các câu SQL bên trong;
+  (2) view bị coi là bản sao 92% → thu ALL_VIEWS, loại view khỏi nhóm trùng, ảnh hưởng đi xuyên qua view;
+  (3) bản sao đổi tên + đổi toàn bộ sang VARCHAR2 chỉ tìm 40% → vân cấu trúc bỏ kiểu, chỉ dùng NUM_DISTINCT;
+  (4) ngưỡng "cột chung chung" 12 bảng quá thấp khi thực thể có nhiều bản sao → 30; (5) hậu tố `_BK_20251224` không bóc được.
+- HARVEST_SQL đổi JOIN → LEFT JOIN all_tables để không mất cột của view.
+- 50 NH mới (seed 11000+, 19.571 bảng): bản sao 1374/1374, gom nhầm 0, view bị gom 0/200, bắt lỗi JOIN 1039/1039, báo nhầm 6/3551 (0,2%),
+  ảnh hưởng 2237/2238. 25.000 bảng/NH: bản sao 100%, gom nhầm 0.

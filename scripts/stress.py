@@ -101,7 +101,8 @@ def sinh(seed, so_the=None):
     for e in ents:
         o, t, cols = goc[e]
         n = info[e]["rows"]
-        for kieu in r.sample(["y_nguyen", "doi_ten", "bot_cot", "them_etl", "backup", "lich_su", "stats_cu"], r.randint(1, 4)):
+        for kieu in r.sample(["y_nguyen", "doi_ten", "bot_cot", "them_etl", "backup", "lich_su", "stats_cu",
+                              "varchar_tho", "doi_ten_varchar", "mview"], r.randint(1, 5)):
             cs = list(cols)
             rows = n
             if kieu == "doi_ten":
@@ -125,6 +126,14 @@ def sinh(seed, so_the=None):
                 rows = int(n * r.uniform(.97, 1.0))
                 cs = [(c, d, int(v * r.uniform(.95, 1))) for c, d, v in cs]
                 oo, tt = ten_sao(o, t, "stg")
+            elif kieu == "varchar_tho":
+                cs = [(c, "VARCHAR2", v) for c, d, v in cs]
+                oo, tt = ten_sao(o, t, "stg")
+            elif kieu == "doi_ten_varchar":
+                cs = [(r.choice(["F_", "COL_"]) + str(k), "VARCHAR2", c[2]) for k, c in enumerate(cs)]
+                oo, tt = ten_sao(o, t, "ods")
+            elif kieu == "mview":
+                oo, tt = r.choice([("DWH", f"MV_{t}"), (o, f"{t}_MV")])
             else:
                 oo, tt = ten_sao(o, t, "stg")
             if f"{oo}.{tt}" in L.bang:
@@ -148,6 +157,15 @@ def sinh(seed, so_the=None):
         n_ = x.split(".")[1]
         if n_ not in L.syn and r.random() < .5:
             L.syn[n_] = x
+    L.view = {}
+    for e in r.sample(ents, min(4, len(ents))):
+        o, t, cols = goc[e]
+        v = (r.choice(["RPT", o]), f"V_{t}")
+        if f"{v[0]}.{v[1]}" in L.bang:
+            continue
+        ten = L.add(v[0], v[1], cols, 0)
+        L.cols = [c if (c[0], c[1]) != v else c[:6] + (None, None, None) + c[9:] for c in L.cols]
+        L.view[ten] = f"SELECT * FROM {ten_goc[e]} WHERE {cols[5][0]} <> 'X'"
     # bẫy vòng 7
     L.phan_ky, L.cung_ten = [], []
     for e in r.sample(ents, min(2, len(ents))):          # TXN_2023/TXN_2024: cùng cấu trúc, khác dữ liệu -> không phải bản sao
@@ -226,6 +244,11 @@ def viet_sql(r, cap, goc, ten_goc, phai, kieu_viet, thay=None, them=None):
         s = f"CREATE TABLE SAND.BC_TMP_&THANG AS\n{s.replace(':TU_NGAY', '&TU_NGAY')}"
     if kieu_viet == "insert":
         s = f"-- nap bang tam; luu y: chay lai thang 1; khong xoa\nINSERT INTO RPT.BC_OUT\n{s}"
+    if kieu_viet == "plsql":
+        s = (f"CREATE OR REPLACE PROCEDURE RPT.P_BC_{r.randint(1, 99)} (p_ngay IN DATE) IS\n  v_n NUMBER;\nBEGIN\n"
+             f"  DELETE FROM RPT.BC_OUT WHERE ngay = p_ngay;\n  INSERT INTO RPT.BC_OUT\n{s.replace(':TU_NGAY', 'p_ngay')};\n"
+             f"  v_n := SQL%ROWCOUNT;\n  COMMIT;\nEXCEPTION WHEN OTHERS THEN ROLLBACK; RAISE;\nEND;\n/")
+        return s, al, dk
     if kieu_viet == "noschema":      # dùng synonym, không ghi schema (chỉ khi có synonym – không có thì Oracle báo lỗi)
         for e in ent:
             if not CO_SYN or SYN_HIEN.get(bang[e].split(".")[1]) == bang[e]:
@@ -260,7 +283,7 @@ def sinh_sql(L, phai, ents, goc, info, ten_goc, so_sach=60, so_loi=30):
     SYN_HIEN.clear()
     SYN_HIEN.update(L.syn)
     out, dap = {}, {}
-    kieu_viet = ["ansi", "left", "comma", "plus", "cte", "sub", "lower", "hint", "quote", "noschema", "dblink", "union", "using", "ctas", "insert"]
+    kieu_viet = ["ansi", "left", "comma", "plus", "cte", "sub", "lower", "hint", "quote", "noschema", "dblink", "union", "using", "ctas", "insert", "plsql"]
     k = 0
     for _ in range(so_sach):
         cap = duong(r, info, ents)
@@ -279,6 +302,10 @@ def sinh_sql(L, phai, ents, goc, info, ten_goc, so_sach=60, so_loi=30):
         out[f"S{k:03d}_selfjoin.sql"] = (f"SELECT A.{idc}, COUNT(B.{idc})\n  FROM {ten_goc[e]} A\n  JOIN {ten_goc[e]} B ON A.{brc} = B.{brc}"
                                          f" AND A.{idc} <> B.{idc}\n GROUP BY A.{idc};")
         dap[f"S{k:03d}_selfjoin.sql"] = ("", "selfjoin")
+    for v, dn in list(L.view.items())[:2]:         # đọc qua view của bảng gốc: hợp lệ, không phải bản sao
+        k += 1
+        out[f"S{k:03d}_view.sql"] = f"SELECT X.*, COUNT(*) OVER () N FROM {v} X WHERE ROWNUM <= 100;"
+        dap[f"S{k:03d}_view.sql"] = ("", "view")
     for nam in L.phan_ky[:1]:                     # đọc bảng năm cũ là ĐÚNG ý (báo cáo năm 2023) -> không được báo "bản sao"
         if nam:
             e = next(x for x in ents if nam[0].split(".")[1].startswith(goc[x][1]))
@@ -381,6 +408,7 @@ def cham(seed):
             (d / "sql" / f).write_text(s, encoding="utf-8")
         db = catalog.connect(d / "catalog.sqlite")
         db.executemany("INSERT OR REPLACE INTO cols VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)", L.cols)
+        db.executemany("INSERT OR REPLACE INTO views VALUES(?,?,?)", [(*v.split("."), t) for v, t in L.view.items()])
         if CO_SYN:
             db.executemany("INSERT OR REPLACE INTO syn VALUES('PUBLIC',?,?,?)", [(k, *v.split(".")) for k, v in L.syn.items()])
         db.commit()
@@ -410,6 +438,7 @@ def cham(seed):
         kq["phan_ky_bi_gom"] = [sum(1 for ds in L.phan_ky for x in ds if tv.get(x) is not None and
                                     (tv.get(x) == tv.get(L.goc.get(x, "?")) or any(tv.get(x) == tv.get(y) for y in ds if y != x))),
                                 sum(len(ds) for ds in L.phan_ky)]
+        kq["view_bi_gom"] = [sum(1 for v in L.view if tv.get(v) is not None), len(L.view)]
         kq["cung_ten_bi_gom"] = [sum(1 for a, b in L.cung_ten if tv.get(a) is not None and tv.get(a) == tv.get(b)), len(L.cung_ten)]
         goc_dung = sum(1 for e in ents if tv.get(ten_goc[e], ten_goc[e]) == ten_goc[e])
         kq["goc"] = [goc_dung, len(ents)]
@@ -439,7 +468,7 @@ def cham(seed):
         # C. ảnh hưởng: đáp án = file có tên bảng gốc hoặc bản sao của thực thể
         bc = BaoCao(q, d / "sql")
         e = ents[0]
-        ho = {ten_goc[e]} | {s_ for s_, g in L.goc.items() if g == ten_goc[e]}
+        ho = {ten_goc[e]} | {s_ for s_, g in L.goc.items() if g == ten_goc[e]} | {v for v, t in L.view.items() if ten_goc[e] in t}
         chuan = {f: s.upper().replace('"."', ".").replace('"', "").replace("@DWH_LINK", "") for f, s in sqls.items()}
         that = {f for f, s in chuan.items() if any(f"{x} ".upper() in s or f"{x}\n".upper() in s for x in ho)}
         ngan = {x.split(".")[1].upper() for x in ho}          # tên trần (synonym) trùng tên bảng trong họ: cũng bị ảnh hưởng
@@ -477,6 +506,7 @@ def tong_hop(ds):
     out["Gom nhầm (cặp/ngân hàng)"] = f"TB {statistics.mean(k['gom_nham'] for k in ds):.1f}, max {max(k['gom_nham'] for k in ds)}"
     out["Hard negative bị gom"] = f"{sum(k['am_bi_gom'] for k in ds)}/{sum(3 for _ in ds)}"
     out["Bảng phân kỳ năm bị coi là bản sao"] = ti([sum(k["phan_ky_bi_gom"][0] for k in ds), sum(k["phan_ky_bi_gom"][1] for k in ds)])
+    out["View bị coi là bản sao"] = ti([sum(k["view_bi_gom"][0] for k in ds), sum(k["view_bi_gom"][1] for k in ds)])
     out["Cùng tên khác schema bị gom"] = ti([sum(k["cung_ten_bi_gom"][0] for k in ds), sum(k["cung_ten_bi_gom"][1] for k in ds)])
     out["Bảng gốc đúng"] = ti([sum(k["goc"][0] for k in ds), sum(k["goc"][1] for k in ds)])
     out["Soát JOIN bắt lỗi theo loại"] = {x: ti(v) for x, v in sorted(bat.items())}

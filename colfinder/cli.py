@@ -176,7 +176,7 @@ def main(argv=None):
     if a.cmd in ("trung-lap", "duong-join", "soat-join"):
         from . import toiuu_join as tj
         if a.cmd == "trung-lap":
-            return print(tj.text_trung_lap(tj.nhom_trung_lap(cols, a.nguong)))
+            return print(tj.text_trung_lap(tj.nhom_trung_lap(cols, a.nguong, views=catalog.views(db))))
         if a.cmd == "soat-join":
             return print(tj.text_soat(tj.soat_join(open(a.sql_file, encoding="utf-8").read(), m.know, cols)))
         dk, tg, khong = tj.duong_join(a.bang, m.know, cols)

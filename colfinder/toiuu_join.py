@@ -31,7 +31,7 @@ def la_phan_ky(t):
     return bool(_KY.search(ten)) and not _SAO.search(ten)
 
 
-def trung_lap(cols, nguong=0.6, toi_thieu=2, su_dung=None):
+def trung_lap(cols, nguong=0.6, toi_thieu=2, su_dung=None, views=()):
     """Cặp bảng có tỉ lệ cột trùng tên >= nguong (so với bảng nhỏ hơn). Trả (a, b, tỉ lệ, gợi ý bảng gốc).
     Tên bảng dạng OWNER.TABLE: cùng tên bảng ở 2 schema là 2 bảng khác nhau."""
     b = _bang(cols, owner=True)
@@ -41,7 +41,7 @@ def trung_lap(cols, nguong=0.6, toi_thieu=2, su_dung=None):
             theo_cot[c].add(t)
     # cột chung chung (ID, CREATED_BY, ATTR1...) có ở quá nhiều bảng: không nói lên hai bảng là bản sao của nhau
     # trần 60 bảng: bản sao thật hiếm khi quá vài chục; không có trần thì datalake 25.000 bảng sinh hàng trăm triệu cặp
-    chung_chung = {c for c, ts in theo_cot.items() if len(ts) > min(max(len(b) // 40, 12), 60)}
+    chung_chung = {c for c, ts in theo_cot.items() if len(ts) > min(max(len(b) // 40, 30), 60)}
     rieng = {t: [c for c in cs if c not in chung_chung] for t, cs in b.items()}
     chung = defaultdict(int)
     for c, ts in theo_cot.items():
@@ -65,7 +65,8 @@ def trung_lap(cols, nguong=0.6, toi_thieu=2, su_dung=None):
     for x, y, r in trung_cau_truc(b) + trung_ten_bang(b):
         if (x, y) not in da and (y, x) not in da:
             out.append((x, y, r, _chon_goc(x, y, b, su_dung)))
-    out = [r for r in out if not (la_phan_ky(r[0]) or la_phan_ky(r[1]))]
+    vw = {v.upper() for v in views}
+    out = [r for r in out if not (la_phan_ky(r[0]) or la_phan_ky(r[1]) or r[0] in vw or r[1] in vw)]
     return sorted(out, key=lambda r: -r[2])
 
 
@@ -81,7 +82,7 @@ def goc_ten(t):
         m = _HAU_TO.search(moi)
         if m and m.group(1):
             moi = moi[: m.start()]
-        elif m and re.search(r"_(19|20)\d{2}$", moi):
+        elif m and re.search(r"_(19|20)\d{2}(\d{2}){0,2}$", moi):
             moi = moi[: m.start()]
         if moi == ten:
             break
@@ -111,7 +112,7 @@ def _dau_van(cs):
     """Dấu vân cấu trúc: (kiểu, NUM_DISTINCT) của các cột KHÔNG duy nhất. Cột duy nhất (NUM_DISTINCT ~ số dòng) bảng nào
     cùng số dòng cũng có -> không phân biệt được; cột ít giá trị (<=20: cờ, trạng thái) cũng vậy."""
     n = next(iter(cs.values())).get("num_rows") or 0
-    return [((c.get("dtype") or "")[:4], c.get("num_distinct")) for c in cs.values()
+    return [c.get("num_distinct") for c in cs.values()
             if 20 < (c.get("num_distinct") or 0) < 0.99 * n]
 
 
@@ -192,13 +193,13 @@ def trung_cau_truc(b, nguong=0.6):
     return out
 
 
-def nhom_trung_lap(cols, nguong=0.6, su_dung=None):
+def nhom_trung_lap(cols, nguong=0.6, su_dung=None, views=()):
     """Mỗi bản sao gắn vào ĐÚNG MỘT bảng gốc (cặp trùng mạnh nhất), không bắc cầu: bảng MART gộp thẻ + khách hàng
     không được kéo bảng thẻ và bảng khách hàng vào chung một nhóm. Bảng gốc 'thật' lên trước."""
     b = _bang(cols, owner=True)
     diem = {t: _diem_goc(t, b[t], su_dung) for t in b}
     tot = {}
-    for x, y, r, g in trung_lap(cols, nguong, su_dung=su_dung):
+    for x, y, r, g in trung_lap(cols, nguong, su_dung=su_dung, views=views):
         sao = y if g == x else x
         if r > tot.get(sao, (0, None))[0] or r == tot.get(sao, (0, None))[0] and diem[g] > diem[tot[sao][1]]:
             tot[sao] = (r, g)
@@ -303,8 +304,32 @@ def duong_join(bang, know, cols=None, them=None):
 _DBLINK = re.compile(r"(?<=[A-Za-z0-9_$#\"])@[A-Za-z][A-Za-z0-9_$#.]*")
 
 
+_PLSQL = re.compile(r"^\s*(?:CREATE\s+(?:OR\s+REPLACE\s+)?(?:EDITIONABLE\s+)?(?:PROCEDURE|FUNCTION|PACKAGE|TRIGGER)|DECLARE|BEGIN)\b",
+                    re.I | re.M)
+_CAU_SQL = re.compile(r"\b(WITH|SELECT|INSERT|UPDATE|DELETE|MERGE)\b", re.I)
+
+
+def tach_plsql(sql):
+    """Khối PL/SQL (procedure/package/trigger/anonymous block): chỉ giữ các câu SQL bên trong để soát.
+    Câu SELECT ... INTO biến: bỏ phần INTO. SQL thường: trả nguyên."""
+    bo_cmt = re.sub(r"--[^\n]*", "", sql)
+    if not _PLSQL.search(bo_cmt):
+        return sql
+    out = []
+    for cau in re.split(r";", bo_cmt):
+        m = _CAU_SQL.search(cau)
+        if not m:
+            continue
+        than = cau[m.start():]
+        than = re.sub(r"\bINTO\s+[\w$#]+(\s*,\s*[\w$#]+)*\s+(?=FROM\b)", "", than, flags=re.I)   # SELECT ... INTO biến
+        than = re.sub(r"\)\s*LOOP\b.*$", "", than, flags=re.I | re.S)                             # FOR r IN (SELECT ...) LOOP
+        out.append(than.strip())
+    return ";\n".join(out) + (";" if out else "")
+
+
 def bo_dblink(sql):
-    """Bỏ hậu tố @DBLINK (T_A@DWH_LINK -> T_A) để nhận đúng tên bảng; bỏ qua chuỗi trong nháy đơn."""
+    """Bỏ hậu tố @DBLINK (T_A@DWH_LINK -> T_A) để nhận đúng tên bảng; bỏ qua chuỗi trong nháy đơn. Rút SQL khỏi PL/SQL."""
+    sql = tach_plsql(sql)
     phan = re.split(r"('(?:[^']|'')*')", sql)
     return "".join(x if i % 2 else _toad(_DBLINK.sub("", x)) for i, x in enumerate(phan))
 

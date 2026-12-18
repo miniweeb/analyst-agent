@@ -22,10 +22,10 @@ mặc định chỉ lưu **mặt nạ định dạng** thay cho giá trị thậ
 ## 2. Kiến trúc – luồng dữ liệu
 
 ```
- Oracle dictionary (ALL_TAB_COLUMNS, ALL_TABLES, ALL_*_COMMENTS, ALL_SYNONYMS)      SQL cũ của team (.sql)
+ Oracle dictionary (ALL_TAB_COLUMNS, ALL_TABLES, ALL_*_COMMENTS, ALL_SYNONYMS, ALL_VIEWS)      SQL cũ của team (.sql)
           │ harvest (oracledb) hoặc export CSV từ Toad → import-csv / import-syn              │ learn-sql
           ▼                                                                                   ▼
-   catalog.sqlite  ── bảng cols (metadata, mẫu = mặt nạ) · syn (synonym) · confirmed · sql_join/sql_alias/sql_use
+   catalog.sqlite  ── bảng cols (metadata, mẫu = mặt nạ) · syn (synonym) · views (định nghĩa view) · confirmed · sql_join/sql_alias/sql_use
           │
           ├─► toiuu_join.trung_lap / nhom_trung_lap ──► nhóm bản sao + bảng gốc
           ├─► toiuu_join.soat_join + quytrinh.soat ───► lỗi/cảnh báo JOIN
@@ -70,7 +70,7 @@ mặc định chỉ lưu **mặt nạ định dạng** thay cho giá trị thậ
 | CẢNH BÁO | Dùng bản sao thay bảng gốc; cột khóa bọc hàm/biểu thức (TRIM, CAST, \|\|, LPAD…); khóa khác cách team thường nối; nghi nối nhầm khóa; cả hai cột không phải khóa chính (nhân dòng); tên bảng không ghi schema mơ hồ |
 | GỢI Ý | Bảng chỉ dùng để nối / chỉ lấy lại cột khóa; khóa chưa thấy trong SQL cũ |
 
-Hiểu được: ANSI/LEFT/USING, dấu phẩy + WHERE, `(+)`, CTE, subquery, UNION ALL, INSERT…SELECT, CTAS, hint/comment, "ngoặc kép", `@DBLINK`, synonym, biến `&X`.
+Hiểu được: ANSI/LEFT/USING, dấu phẩy + WHERE, `(+)`, CTE, subquery, UNION ALL, INSERT…SELECT, CTAS, hint/comment, "ngoặc kép", `@DBLINK`, synonym, biến `&X`, thân PL/SQL (procedure/package/trigger, SELECT … INTO, FOR … IN (SELECT) LOOP), view (đọc định nghĩa từ ALL_VIEWS).
 
 ## 5. Lệnh
 
@@ -93,7 +93,7 @@ python -m pytest -q                       # 164 test, mạng bị chặn
 python scripts/stress.py 50 <seed>        # 50 ngân hàng ngẫu nhiên, seed mới = dữ liệu chưa từng thấy
 ```
 `stress.py` sinh mỗi seed một ngân hàng khác: 4 kiểu đặt tên cột, 8 kiểu bản sao, bảng theo kỳ, bảng giống-mà-khác,
-cùng tên khác schema, synonym, SQL 16 kiểu viết, 7 loại lỗi cài sẵn.
+cùng tên khác schema, synonym, view, materialized view, staging toàn VARCHAR2; SQL 18 kiểu viết (kể cả PL/SQL), 7 loại lỗi cài sẵn.
 
 | Kết quả gần nhất (50 NH mới, ~20.000 bảng, ~220.000 cột) | |
 |---|---|

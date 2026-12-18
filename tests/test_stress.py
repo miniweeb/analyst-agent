@@ -33,3 +33,23 @@ def test_stress_ngau_nhien():
     nham = [v for k in ds for v in k["nham_soat"].values()]
     assert sum(a for a, _ in nham) <= 0.01 * sum(b for _, b in nham)
     assert sum(k["phan_ky_bi_gom"][0] for k in ds) == 0
+
+
+def test_plsql_view_va_hau_to_ngay():
+    pl = """CREATE OR REPLACE PROCEDURE RPT.P_BC (p_ngay IN DATE) IS
+  v_n NUMBER;
+BEGIN
+  DELETE FROM RPT.BC_OUT WHERE ngay = p_ngay;
+  INSERT INTO RPT.BC_OUT
+  SELECT a.x, b.y FROM CORE.A a JOIN CORE.B b ON TRIM(a.k) = b.k WHERE a.d >= p_ngay;
+  SELECT COUNT(*) INTO v_n FROM CORE.A;
+  COMMIT;
+END;
+/"""
+    kq = tj.soat_join(pl)
+    assert not any("Không đọc được" in t for _, t in kq)
+    assert any("bọc trong hàm" in t for _, t in kq)
+    assert tj.goc_ten("BK.M_ACCT_MAIN_BK_20251224") == "M_ACCT_MAIN"
+    cols = [dict(owner=o, tbl=t, col=c, dtype="NUMBER", num_distinct=n, num_rows=5000, is_pk=0)
+            for o, t in (("CORE", "KH"), ("RPT", "V_KH")) for c, n in (("MA_KH", 5000), ("TEN_KH", 4000), ("MA_CN", 300))]
+    assert tj.trung_lap(cols) and not tj.trung_lap(cols, views={"RPT.V_KH": "SELECT * FROM CORE.KH"})

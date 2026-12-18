@@ -8,6 +8,7 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS cols(owner TEXT, tbl TEXT, col TEXT, dtype TEXT, dlen INT, nullable TEXT,
   num_distinct INT, num_rows INT, last_analyzed TEXT, col_comment TEXT, tbl_comment TEXT, is_pk INT, fk_to TEXT,
   samples TEXT, PRIMARY KEY(owner, tbl, col));
+CREATE TABLE IF NOT EXISTS views(owner TEXT, name TEXT, text TEXT, PRIMARY KEY(owner, name));
 CREATE TABLE IF NOT EXISTS syn(owner TEXT, syn TEXT, t_owner TEXT, t_name TEXT, PRIMARY KEY(owner, syn));
 CREATE TABLE IF NOT EXISTS confirmed(field TEXT, owner TEXT, tbl TEXT, col TEXT, note TEXT, ts TEXT DEFAULT CURRENT_TIMESTAMP);
 """
@@ -26,7 +27,7 @@ SELECT c.owner, c.table_name, c.column_name, c.data_type, c.data_length, c.nulla
           JOIN all_cons_columns rc ON rc.owner=r.owner AND rc.constraint_name=r.constraint_name AND rc.position=kc.position
         WHERE k.constraint_type='R' AND k.owner=c.owner AND k.table_name=c.table_name AND kc.column_name=c.column_name)
 FROM all_tab_columns c
-JOIN all_tables t ON t.owner=c.owner AND t.table_name=c.table_name
+LEFT JOIN all_tables t ON t.owner=c.owner AND t.table_name=c.table_name
 LEFT JOIN all_col_comments cc ON cc.owner=c.owner AND cc.table_name=c.table_name AND cc.column_name=c.column_name
 LEFT JOIN all_tab_comments tc ON tc.owner=c.owner AND tc.table_name=c.table_name
 WHERE c.owner IN ({owners})
@@ -54,6 +55,8 @@ def harvest_oracle(db, dsn, user, password, owners, sample_tables=0, mau_that=Fa
     cur.execute(HARVEST_SQL.format(owners=",".join(":" + k for k in binds)), binds)
     rows = cur.fetchall()
     db.executemany("INSERT OR REPLACE INTO cols VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,NULL)", rows)
+    cur.execute(VIEW_SQL.format(owners=",".join(":" + k for k in binds)), binds)
+    db.executemany("INSERT OR REPLACE INTO views VALUES(?,?,?)", [(o, n, str(t)) for o, n, t in cur.fetchall()])
     cur.execute(SYN_SQL.format(owners=",".join(":" + k for k in binds)), binds)
     db.executemany("INSERT OR REPLACE INTO syn VALUES(?,?,?,?)", cur.fetchall())
     db.commit()
@@ -122,6 +125,16 @@ def synonyms(db):
     for o, sname, to, tn in db.execute("SELECT owner, syn, t_owner, t_name FROM syn ORDER BY owner = 'PUBLIC'"):
         out.setdefault(sname.upper(), {})[o.upper()] = f"{to}.{tn}".upper()
     return out
+
+
+VIEW_SQL = """
+SELECT owner, view_name, text FROM all_views WHERE owner IN ({owners})
+"""
+
+
+def views(db):
+    """OWNER.VIEW -> câu SELECT định nghĩa view (ALL_VIEWS)."""
+    return {f"{o}.{n}".upper(): t or "" for o, n, t in db.execute("SELECT owner, name, text FROM views")}
 
 
 def load_all(db):

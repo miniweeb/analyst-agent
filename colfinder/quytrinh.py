@@ -133,7 +133,7 @@ class QuyTrinh:
     # ---------------------------------------------------------------- bảng trùng / bảng gốc
     def nhom(self):
         if self._nhom is None:
-            self._nhom = tj.nhom_trung_lap(self.cols, su_dung=self.su_dung)
+            self._nhom = tj.nhom_trung_lap(self.cols, su_dung=self.su_dung, views=catalog.views(self.db))
         return self._nhom
 
     def goc_cua(self, bang):

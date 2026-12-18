@@ -58,6 +58,24 @@ class BaoCao:
                 self.pt[f] = _phan_tich(s)
             except Exception:
                 continue
+        # view: thêm bảng nền của view vào danh sách bảng của file (đổi bảng nền thì báo cáo đọc view cũng bị ảnh hưởng)
+        from . import catalog
+        vw = catalog.views(self.q.db)
+        nen = {}
+        for v, txt in vw.items():
+            try:
+                nen[v] = _phan_tich(txt)[0]
+            except Exception:
+                nen[v] = set()
+        for f, (bs, cs, n, l) in list(self.pt.items()):
+            them = set()
+            for b in bs:
+                if b in nen:
+                    them |= nen[b]
+                elif "." not in b:
+                    them |= {x for v, ds in nen.items() if v.split(".")[-1] == b for x in ds}
+            if them:
+                self.pt[f] = (bs | them, cs, n, l)
 
     # 1) đánh giá ảnh hưởng
     def anh_huong(self, bang, cot=None):
