@@ -44,6 +44,10 @@ def trung_lap(cols, nguong=0.6, toi_thieu=2, su_dung=None):
         nho = min(len(rieng[x]), len(rieng[y])) or 1
         if n < toi_thieu or n / nho < nguong:
             continue
+        if n < 3 and n / (min(len(b[x]), len(b[y])) or 1) < 0.5:
+            continue          # chỉ chung 2 cột riêng, phần lớn cột còn lại là chung chung -> chưa đủ bằng chứng
+        if not _ndv_khop(b[x], b[y], set(rieng[x]) & set(rieng[y])):
+            continue          # cùng tên cột nhưng phân bố giá trị khác hẳn -> hai thực thể khác nhau
         out.append((x, y, round(n / nho, 2), _chon_goc(x, y, b, su_dung)))
     da = {(x, y) for x, y, _, _ in out}
     for x, y, r in trung_cau_truc(b) + trung_ten_bang(b):
@@ -91,46 +95,76 @@ def trung_ten_bang(b, nguong=0.8):
 
 
 def _dau_van(cs):
-    """Dấu vân cấu trúc của bảng: (kiểu, NUM_DISTINCT) từng cột. Bản sao đổi tên cột vẫn giữ nguyên dấu vân."""
+    """Dấu vân cấu trúc: (kiểu, NUM_DISTINCT) của các cột KHÔNG duy nhất. Cột duy nhất (NUM_DISTINCT ~ số dòng) bảng nào
+    cùng số dòng cũng có -> không phân biệt được; cột ít giá trị (<=20: cờ, trạng thái) cũng vậy."""
+    n = next(iter(cs.values())).get("num_rows") or 0
     return [((c.get("dtype") or "")[:4], c.get("num_distinct")) for c in cs.values()
-            if (c.get("num_distinct") or 0) > 20]
+            if 20 < (c.get("num_distinct") or 0) < 0.99 * n]
 
 
-def trung_cau_truc(b, nguong=0.7):
-    """Cặp bảng trùng dù ĐÃ ĐỔI TÊN CỘT: cùng số dòng (±2%) và phần lớn cột có NUM_DISTINCT giống hệt.
-    Chỉ dùng thống kê có sẵn trong dictionary (không đọc dữ liệu)."""
-    # giá trị thống kê lặp ở nhiều bảng (vd. NUM_DISTINCT = 2, 100, 1000) không nói lên hai bảng là bản sao
+def _ndv_khop(p, q, chung, nguong=0.5):
+    """Bản sao thật: cột chung có NUM_DISTINCT gần bằng nhau (±10%), hoặc bị chặn bởi số dòng của bảng nhỏ hơn
+    (backup ít dòng). Không có thống kê thì không kết luận được -> cho qua."""
+    xet = ok = 0
+    np_ = next(iter(p.values())).get("num_rows") or 0
+    nq = next(iter(q.values())).get("num_rows") or 0
+    for c in chung:
+        a, b = p[c].get("num_distinct"), q[c].get("num_distinct")
+        if not a or not b or max(a, b) <= 20:
+            continue
+        xet += 1
+        nho = min(np_, nq) or 1
+        ok += 0.9 <= a / b <= 1.1 or min(a, b) >= 0.98 * min(nho, max(a, b)) and min(a, b) >= 0.98 * nho
+    return xet == 0 or ok >= nguong * xet
+
+
+def _cung_khung(p, q):
+    """Cùng khung bảng: số cột lệch <= 3 (bản sao hay thêm cột ETL) và kiểu cột của bảng ít cột nằm trọn trong bảng kia."""
+    if abs(len(p) - len(q)) > 3:
+        return False
+    nho, lon = (p, q) if len(p) <= len(q) else (q, p)
+    k = defaultdict(int)
+    for c in lon.values():
+        k[(c.get("dtype") or "")[:4]] += 1
+    for c in nho.values():
+        t = (c.get("dtype") or "")[:4]
+        if k[t] <= 0:
+            return False
+        k[t] -= 1
+    return True
+
+
+def trung_cau_truc(b, nguong=0.6):
+    """Cặp bảng trùng dù ĐÃ ĐỔI TÊN CỘT: cùng số dòng (±2%) và >= 60% cột không duy nhất có NUM_DISTINCT giống hệt.
+    Chỉ dùng thống kê có sẵn trong dictionary (không đọc dữ liệu). Bảng 100-1000 dòng cần >= 3 cột khớp."""
+    # giá trị thống kê lặp ở nhiều bảng không nói lên hai bảng là bản sao
     tan_so = defaultdict(set)
     for t, cs in b.items():
         for v in set(_dau_van(cs)):
             tan_so[v].add(t)
     hiem = lambda cs: [v for v in _dau_van(cs) if len(tan_so[v]) <= 12]  # noqa: E731
-    theo_dong = defaultdict(list)
-    for t, cs in b.items():
-        n = next(iter(cs.values())).get("num_rows") or 0
-        if n >= 100 and len(hiem(cs)) >= 2:
-            theo_dong[round(n, -max(len(str(n)) - 2, 0))].append(t)
+    dong = {t: next(iter(cs.values())).get("num_rows") or 0 for t, cs in b.items()}
+    ung = sorted((t for t in b if dong[t] >= 100 and hiem(b[t])), key=lambda t: dong[t])
     out = []
-    for ts in theo_dong.values():
-        for i in range(len(ts)):
-            for j in range(i + 1, len(ts)):
-                x, y = ts[i], ts[j]
-                a, c = hiem(b[x]), hiem(b[y])
-                con = list(c)
-                khop = khop_u = 0
-                nx0 = next(iter(b[x].values())).get("num_rows") or 0
-                for v in a:
-                    if v in con:
-                        con.remove(v)
-                        khop += 1
-                        khop_u += bool(v[1] and v[1] < 0.99 * nx0)
-                r = khop / min(len(a), len(c))
-                nx = next(iter(b[x].values())).get("num_rows") or 0
-                ny = next(iter(b[y].values())).get("num_rows") or 0
-                # cột duy nhất (NUM_DISTINCT = số dòng) bảng nào cùng số dòng cũng khớp: không tính vào số cột khớp đủ
-                if r >= nguong and abs(nx - ny) <= 0.02 * max(nx, ny) and khop >= min(3, len(a), len(c)) and \
-                        khop_u >= 1 and min(nx, ny) >= 1000:
-                    out.append((x, y, round(r, 2)))
+    for i, x in enumerate(ung):
+        a = hiem(b[x])
+        for y in ung[i + 1:]:
+            if dong[y] > dong[x] * 1.02:
+                break
+            c = hiem(b[y])
+            con = list(c)
+            khop = 0
+            for v in a:
+                if v in con:
+                    con.remove(v)
+                    khop += 1
+            # đủ cột khớp: >= 60% số cột không duy nhất của bảng ít cột hơn, và ít nhất 2 (1 nếu bảng chỉ có 1 cột như vậy)
+            if dong[x] < 1000 and khop < 3:
+                continue          # bảng nhỏ: thống kê dễ trùng ngẫu nhiên -> cần >= 3 cột khớp
+            if khop == 1 and not _cung_khung(b[x], b[y]):
+                continue          # chỉ 1 cột khớp: phải có thêm bằng chứng là cùng khung bảng (số cột + kiểu cột)
+            if khop >= max(1, min(2, len(a), len(c))) and khop >= nguong * min(len(a), len(c)):
+                out.append((x, y, round(khop / min(len(a), len(c)), 2)))
     return out
 
 
@@ -301,7 +335,7 @@ def soat_join(sql, know=None, cols=None):
                 cap = frozenset((ta, tb))
                 quen = sorted(hoc_theo_cap.get(cap, []), reverse=True)
                 n_nay = next((n for n, j in quen if j == f"{a} = {b}"), 0)
-                if (a, b) in da_hoc and quen and quen[0][1] != f"{a} = {b}" and quen[0][0] >= 3 * max(n_nay, 1):
+                if (a, b) in da_hoc and quen and quen[0][1] != f"{a} = {b}" and n_nay <= 2 and quen[0][0] >= 3 * max(n_nay, 1):
                     out.append(("CANH_BAO", f"Nối {ta}-{tb} bằng {a} = {b} (chỉ {n_nay} báo cáo dùng), trong khi team thường nối "
                                 f"bằng {quen[0][1]} ({quen[0][0]} lần): kiểm tra lại khóa."))
                 # khóa lệch tên, ít dùng, trong khi mỗi cột thường được nối với cột khác -> nghi nối nhầm (vẫn chạy được vì cùng kiểu)

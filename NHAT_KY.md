@@ -98,3 +98,12 @@ Chi phí SQL thuần: ~1.600–2.100 câu dò, xấu nhất ~350–390 triệu d
   (2) ảnh BRD OCR tạm **xóa ngay** (trước đây nằm lại %TEMP%).
 - Gói cần duyệt: **không dùng npm**; phần có giá trị chạy đủ với **sqlglot + pyyaml** (MIT, thuần Python) — đã kiểm bằng chặn import.
 - Phân tích kỹ thuật + pháp lý đầy đủ: `PHAP_LY_KY_THUAT.md`.
+
+## Vòng 6 – Kiểm thử sâu 3 chức năng ổn định (2026-12-18)
+`scripts/stress.py`: mỗi seed = 1 ngân hàng ngẫu nhiên (4 trường phái tên cột VN/EN/viết tắt/T24, 7 kiểu bản sao, bảng "giống mà khác",
+SQL 7 kiểu viết: ANSI/LEFT/dấu phẩy/(+)/CTE/subquery/chữ thường; 5 loại lỗi). Chạy 80 ngân hàng (~33.000 bảng, ~360.000 cột).
+- Lần đầu (30 NH) lộ 3 điểm yếu, đã sửa: bản sao đổi tên cột bảng nhỏ 85% → 100%; gom nhầm do trùng tên cột chung chung
+  (thêm kiểm NUM_DISTINCT phải khớp) → 0; cảnh báo "khóa thiểu số" báo nhầm khi team dùng ổn định 2 khóa (chỉ cảnh báo khi ≤2 lần dùng).
+- Kết quả 50 NH mới (chưa từng thấy khi sửa): bản sao 1074/1075, gom nhầm 0, bảng gốc 484/484, bắt lỗi JOIN 1235/1237,
+  báo nhầm 4/3000 (0,1% – đều là đường nối hợp lệ nhưng hiếm), ảnh hưởng 2190/2190 không báo thừa, chọn nguồn 200/200.
+- Giới hạn: dữ liệu sinh do chính tôi viết → có thể "học tủ" theo bộ sinh. Cần thử trên SQL/schema thật của team (trên máy công ty).
