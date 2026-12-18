@@ -326,9 +326,13 @@ class H(BaseHTTPRequestHandler):
         import base64
         import tempfile
         from colfinder.ocr import read_image
+        import os
         with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as f:
             f.write(base64.b64decode(d["b64"]))
-        return {"fields": read_image(f.name)}
+        try:
+            return {"fields": read_image(f.name)}
+        finally:
+            os.remove(f.name)   # ảnh BRD có dữ liệu khách hàng: không để lại trong %TEMP%
 
     def api_confirm(self, d):
         db, _, _ = self._m()
@@ -351,9 +355,13 @@ class H(BaseHTTPRequestHandler):
         from colfinder.ocr_table import merge_pages, read_table, to_frame
         pages, issues = [], []
         for b in d["imgs"]:
+            import os
             with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as f:
                 f.write(base64.b64decode(b))
-            df, iss = to_frame(read_table(f.name))
+            try:
+                df, iss = to_frame(read_table(f.name))
+            finally:
+                os.remove(f.name)
             pages.append(df)
             issues += iss
         df, dropped = merge_pages(pages)

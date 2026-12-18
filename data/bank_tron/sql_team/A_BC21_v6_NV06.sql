@@ -1,0 +1,13 @@
+-- BC21 - Thẻ bị khóa theo lý do
+-- Người viết: NV06  |  phiên bản 6
+WITH BC21 AS (
+SELECT K.SO_THE AS SO_THE_KHOA,
+       K.LY_DO_KHOA AS LY_DO,
+       C.CLIENT_NO AS MA_KH,
+       C.CLI_NM AS TEN_KH,
+       C.MOBILE AS SDT
+  FROM APP.TBL_KHOA_THE K
+  JOIN CORE.CLIENT_MASTER C ON K.MA_KH = C.CLIENT_NO
+ WHERE K.NGAY_TAO >= :TU_NGAY
+)
+SELECT * FROM BC21;

@@ -69,3 +69,26 @@ def test_sql_du_phong_chay_duoc(bank_b, capsys):
     kiem_sql_du_phong.main(bank_b)
     out = capsys.readouterr().out
     assert "tìm 23/23" in out and "('APP.EF_REQ_0107', 2)" in out
+
+
+def test_tron_hai_ngan_hang(bank_b, tmp_path):
+    """A (hệ thẻ VN) + B (Berka) đổ chung STG/ODS/APP: không lẫn nhóm lõi, soát JOIN không báo nhầm, vẫn tìm đúng form B."""
+    import gen_datalake
+    import gen_bank_tron
+    import danh_gia_b
+    gen_datalake.main(tmp_path / "a")
+    gen_bank_tron.main(tmp_path / "a", bank_b, tmp_path / "tron")
+    kq = danh_gia_b.cham(tmp_path / "tron")
+    assert kq["A_dung_bang_goc"] == "8/8"
+    assert kq["B_bao_nham"].startswith("0/") and kq["B_bat_loi"].split("/")[0] == kq["B_bat_loi"].split("/")[1]
+    lan = kq["A_nhom_lan_2_ngan_hang"]
+    assert not any(x in lan for x in ("BNK2.CLIENT", "BNK2.CARD", "BNK2.ACCOUNT"))   # bảng lõi B không bị gom với A
+    for k, v in kq.items():
+        if k.startswith("C_"):
+            assert v.split(" (đúng=")[0].split("=")[1] == v.split(" (đúng=")[1].split(")")[0], v
+
+
+def test_mat_na_khong_con_du_lieu_that():
+    from colfinder.catalog import che
+    assert che("012345678901") == "999999999999" and che("Trần Văn A") == "XXXX XXX X"
+    assert che("438857******1861") == "999999******9999"

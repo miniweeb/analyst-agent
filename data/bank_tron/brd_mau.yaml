@@ -1,0 +1,140 @@
+- ten: Đề nghị tăng hạn mức thẻ tín dụng
+  anh: Màn hình duyệt đề nghị tăng hạn mức (hệ thống eLimit)
+  truong:
+  - ten: Mã KH
+    vi_du: '9597180'
+    dung: APP.FRM_REQ_HDR.CUST_REF
+  - ten: Họ tên khách hàng
+    vi_du: LY KIM HANH
+    dung: CORE.CLIENT_MASTER.CLI_NM
+  - ten: Số điện thoại liên hệ
+    vi_du: 0729134871
+    dung: APP.FRM_REQ_HDR.ATTR1
+  - ten: Số thẻ
+    vi_du: 422151******0928
+    dung: APP.FRM_REQ_HDR.ATTR2
+  - ten: Hạn mức hiện tại
+    vi_du: 285,000,000
+    dung: CARD.CRD_CARD.CR_LMT
+  - ten: Hạn mức đề nghị
+    vi_du: 315,000,000
+    dung: APP.FRM_REQ_HDR.AMT
+  - ten: Thu nhập hàng tháng
+    vi_du: 115,000,000
+    dung: APP.FRM_REQ_HDR.ATTR4
+  - ten: Lý do
+    vi_du: Mua sam cuoi nam
+    dung: APP.FRM_REQ_HDR.ATTR3
+  - ten: Chi nhánh
+    vi_du: VN027
+    dung: APP.FRM_REQ_HDR.BR
+  - ten: Tên chi nhánh
+    vi_du: CN LE CHAN
+    dung: CORE.BRANCH.BR_NAME
+  - ten: Người tạo
+    vi_du: user113
+    dung: APP.FRM_REQ_HDR.MAKER
+  - ten: Ngày tạo
+    dung: APP.FRM_REQ_HDR.MAKER_DT
+- ten: Đề nghị phát hành thẻ tín dụng
+  anh: Form phát hành thẻ (hệ thống mới, bên dev chưa gửi tài liệu)
+  truong:
+  - ten: Số CIF
+    vi_du: '1863869'
+    dung: APP.CC_ISSUE_REQUEST.CIF_NO
+  - ten: Tên khách hàng
+    vi_du: TRAN THANH BINH
+    dung: CORE.CLIENT_MASTER.CLI_NM
+  - ten: Số CCCD
+    vi_du: 087569152686
+    dung: APP.CC_ISSUE_REQUEST.ID_NUMBER
+  - ten: SĐT
+    vi_du: 0839826166
+    dung: APP.CC_ISSUE_REQUEST.CONTACT_NO
+  - ten: Loại thẻ
+    vi_du: VISA GOLD
+    dung: CARD.CRD_PRODUCT.PRODUCT_NAME
+  - ten: Hạn mức đề xuất
+    vi_du: 145,000,000
+    dung: APP.CC_ISSUE_REQUEST.REQ_LIMIT
+  - ten: Thu nhập
+    vi_du: 36,000,000
+    dung: APP.CC_ISSUE_REQUEST.MONTHLY_INCOME
+  - ten: Mã nhân viên bán
+    vi_du: SALE042
+    dung: APP.CC_ISSUE_REQUEST.SALE_CODE
+  - ten: Đơn vị
+    vi_du: CN DONG DA
+    dung: CORE.BRANCH.BR_NAME
+  - ten: Trạng thái hồ sơ
+    vi_du: ISSUED
+    dung: APP.CC_ISSUE_REQUEST.REQ_STATUS
+- ten: Tra soát giao dịch thẻ
+  anh: eForm tra soát (form dùng chung khung EFORM của bên dev)
+  truong:
+  - ten: Số hồ sơ
+    vi_du: TS202600025
+    dung: APP.EFORM_DATA_0023.FIELD_01
+  - ten: Số thẻ
+    vi_du: 438857******1861
+    dung: APP.EFORM_DATA_0023.FIELD_02
+  - ten: Số tiền tra soát
+    vi_du: 7,000
+    dung: APP.EFORM_DATA_0023.FIELD_04
+  - ten: Mã ĐVCNT
+    vi_du: '000406331452560'
+    dung: APP.EFORM_DATA_0023.FIELD_05
+  - ten: Tên ĐVCNT
+    vi_du: NHA HANG PHUC LOC 202
+    dung: DWH.D_MERCHANT.MER_NAME
+  - ten: Nội dung tra soát
+    vi_du: Khong thuc hien giao dich
+    dung: APP.EFORM_DATA_0023.FIELD_06
+  - ten: SĐT khách hàng
+    vi_du: '0751450122'
+    dung: APP.EFORM_DATA_0023.FIELD_07
+  - ten: Người tiếp nhận
+    vi_du: user025
+    dung: APP.EFORM_DATA_0023.CREATED_USER
+- ten: Yêu cầu khóa thẻ
+  anh: Màn hình khóa thẻ khẩn cấp
+  truong:
+  - ten: Mã khách hàng
+    vi_du: '1159745'
+    dung: APP.TBL_KHOA_THE.MA_KH
+  - ten: Số thẻ
+    vi_du: 356789******7165
+    dung: APP.TBL_KHOA_THE.SO_THE
+  - ten: Lý do khóa
+    vi_du: Nghi ngo gian lan
+    dung: APP.TBL_KHOA_THE.LY_DO_KHOA
+  - ten: Kênh tiếp nhận
+    vi_du: APP
+    dung: APP.TBL_KHOA_THE.KENH
+  - ten: Hạn mức thẻ
+    vi_du: 230,000,000
+    dung: CARD.CRD_CARD.CR_LMT
+  - ten: Chi nhánh quản lý
+    vi_du: CN NINH KIEU
+    dung: CORE.BRANCH.BR_NAME
+- ten: Đăng ký SMS Banking
+  anh: Form đăng ký dịch vụ SMS
+  truong:
+  - ten: CIF
+    vi_du: '7161240'
+    dung: APP.SMS_REG.CIF
+  - ten: Họ tên
+    vi_du: HOANG THANH YEN
+    dung: CORE.CLIENT_MASTER.CLI_NM
+  - ten: Số tài khoản
+    vi_du: '1597453153674'
+    dung: APP.SMS_REG.ACC
+  - ten: Số điện thoại nhận SMS
+    vi_du: '0733313042'
+    dung: APP.SMS_REG.MSISDN
+  - ten: Gói dịch vụ
+    vi_du: SMS_BASIC
+    dung: APP.SMS_REG.PKG
+  - ten: Phí
+    vi_du: 11,000
+    dung: APP.SMS_REG.FEE

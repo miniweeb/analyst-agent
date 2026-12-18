@@ -8,8 +8,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from colfinder.quytrinh import QuyTrinh, chay_gia, chuan_hoa  # noqa: E402
 
-LOAI_TU_KHOA = {"ban_sao": ["bản sao"], "ham_khoa": ["bọc trong hàm"], "sai_khoa": ["nối nhầm", "khóa", "chưa thấy", "khác cách team"],
-                "thua": ["chỉ lấy lại cột khóa", "chỉ dùng để nối", "bỏ JOIN"], "duong_vong": ["đi vòng", "trung gian"]}
+LOAI_TU_KHOA = {"ban_sao": ["bản sao"], "ham_khoa": ["bọc trong hàm"], "sai_khoa": ["nối nhầm", "kiểm tra lại khóa", "chưa thấy", "khác cách team"],
+                "thua": ["chỉ lấy lại cột khóa", "cũng có ở", "chỉ dùng để nối", "bỏ JOIN"], "duong_vong": ["đi vòng", "trung gian", "khác cách team"],
+                "trim": ["bọc trong hàm"]}
 
 
 def cham(d):
@@ -37,6 +38,10 @@ def cham(d):
     rac = [g for g, ts in nhom.items() if not any(g in [k] + v for k, v in dap["nhom"].items())
            and not any(t in [k] + v for k, v in dap["nhom"].items() for t in ts)]
     kq["A_nhom_ao"] = len(rac)
+    if "bang_b" in dap:   # datalake trộn: nhóm nào lẫn bảng của 2 ngân hàng là sai
+        bb = set(dap["bang_b"])
+        lan = [g for g, ts in nhom.items() if len({(t in bb) for t in [g] + ts}) > 1]
+        kq["A_nhom_lan_2_ngan_hang"] = f"{len(lan)} {lan[:4]}"
 
     # B. soát JOIN
     bat, tong, bao_nham, sach = 0, 0, 0, 0

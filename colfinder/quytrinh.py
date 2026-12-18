@@ -167,9 +167,20 @@ class QuyTrinh:
             v = f.get("vi_du")
             if not v or la_ngay(v):
                 continue
-            hop[i] = [c for c in self.cols if 0 < (c.get("num_rows") or 0) <= (GIOI_HAN_DONG if self.chi_meta else 10**12) and valid_ident(c["col"]) and
-                      (kieu_hop(c, v) if self.chi_meta else
-                       value_fit(v, c)[0] > 0 or la_chu(v) and cot_chu(c, len(v)) or cot_so(c, v))]
+            # chọn chế độ THEO TỪNG BẢNG: bảng có mẫu giá trị -> so định dạng; bảng chỉ có metadata -> kiểu/độ dài
+            # + giới hạn dòng (catalog thật thường trộn: thu mẫu được một phần, phần còn lại chỉ metadata)
+            hop[i] = [c for c in self.cols if (c.get("num_rows") or 0) > 0 and valid_ident(c["col"]) and
+                      (self._chi_meta_bang(c) and c["num_rows"] <= GIOI_HAN_DONG and kieu_hop(c, v) or
+                       not self._chi_meta_bang(c) and (value_fit(v, c)[0] > 0 or la_chu(v) and cot_chu(c, len(v))
+                                                        or cot_so(c, v)))]
+        # dò mù (bảng chỉ có metadata): chỉ dùng 2 giá trị ĐẶC THÙ nhất (dài, có chữ số: CCCD, số thẻ, số hồ sơ) để
+        # tìm bảng form; các trường còn lại đọc từ đúng dòng BU nhập (bước sql_dong) -> ít cột dò hơn nhiều lần
+        dac_thu = sorted((i for i in hop if any(ch.isdigit() for ch in fields[i]["vi_du"]) and len(fields[i]["vi_du"]) >= 6),
+                         key=lambda i: -len(fields[i]["vi_du"]))[:2]
+        if len(dac_thu) == 2:
+            for i in hop:
+                if i not in dac_thu:
+                    hop[i] = [c for c in hop[i] if not self._chi_meta_bang(c)]
         dem = defaultdict(set)
         for i, cs in hop.items():
             for c in cs:
@@ -182,11 +193,24 @@ class QuyTrinh:
         bang = sorted(dem, key=lambda t: (-(len(dem[t]) + (2 if t in uu_tien else 0) +
                                             (1.5 if self.su_dung.get(t.split(".")[1]) and self._diem_bang(t)[0] else 0)), t))
         # bảng chứa được nhiều trường cùng lúc lên trước; bằng nhau thì bảng ít dòng trước (rẻ, thường là bảng form)
-        bang = sorted(bang, key=lambda t: (-len(dem[t]) - (2 if t in uu_tien else 0), self._so_dong(t), t))
+        # độ khít: cột VARCHAR2(20) chứa CCCD 12 ký tự đáng tin hơn VARCHAR2(4000); NUMBER coi như khít vừa
+        def khit(t):
+            tong_ = 0
+            for i in dac_thu:
+                ds = [c for c in hop[i] if f"{c['owner']}.{c['tbl']}" == t]
+                tong_ += min(((c.get("dlen") or 4000) - len(fields[i]["vi_du"]) if "CHAR" in (c.get("dtype") or "") else 10)
+                             for c in ds) if ds else 4000
+            return tong_
+        bang = sorted(bang, key=lambda t: (-len(dem[t]) - (2 if t in uu_tien else 0),
+                                           khit(t) if self._meta_t(t) and len(dac_thu) == 2 else 0, self._so_dong(t), t))
         can = max(2, (len(hop) + 1) // 2)        # bảng form phải chứa ít nhất nửa số trường có giá trị
-        if self.chi_meta:   # chỉ có metadata: lọc mạnh để giữ chi phí dò thấp
-            bang = [t for t in bang if len(dem[t]) >= can or t in uu_tien]
-        giu = set(bang[:toi_da_bang]) | (uu_tien & set(dem))
+        # bảng chỉ có metadata: lọc mạnh (phải chứa được nửa số trường) để giữ chi phí dò thấp
+        if len(dac_thu) == 2:   # bảng form phải chứa được CẢ HAI giá trị đặc thù
+            bang = [t for t in bang if not self._meta_t(t) or set(dac_thu) <= dem[t]]
+        else:
+            bang = [t for t in bang if not self._meta_t(t) or len(dem[t]) >= can or t in uu_tien]
+        co_mau = [t for t in bang if not self._meta_t(t)]
+        giu = set(co_mau[:toi_da_bang]) | {t for t in bang if self._meta_t(t)} | (uu_tien & set(dem))
         giu |= {self.goc_cua(t)[0] for t in list(giu)} & set(dem)   # dò bản sao thì luôn dò kèm bảng gốc
         # bảng chỉ khớp 1 trường thì chỉ giữ khi trường đó chưa có bảng nào khác
         out = defaultdict(list)
@@ -196,13 +220,22 @@ class QuyTrinh:
             them = [(i, f"{c['owner']}.{c['tbl']}.{c['col']}") for i, cs in hop.items() for c in cs
                     if f"{c['owner']}.{c['tbl']}" == t]
             quet = len(them) * self._so_dong(t)
-            if self.chi_meta and tong and (tong + len(them) > GIOI_HAN_COT or da_quet + quet > NGAN_SACH_QUET):
-                continue          # bảng này vượt ngân sách: bỏ qua, xét tiếp bảng sau (có thể nhỏ hơn)
+            if self._meta_t(t):   # ngân sách chỉ áp cho phần dò mù (không có mẫu): đó là phần tốn và rủi ro
+                if tong and (tong + len(them) > GIOI_HAN_COT or da_quet + quet > NGAN_SACH_QUET):
+                    continue      # vượt ngân sách: bỏ qua, xét tiếp bảng sau (có thể nhỏ hơn)
+                tong += len(them)
+                da_quet += quet
             for i, r in them:
                 out[i].append(r)
-            tong += len(them)
-            da_quet += quet
         return out
+
+    def _meta_t(self, t):
+        if not hasattr(self, "_bang_co_mau"):
+            self._bang_co_mau = {f"{c['owner']}.{c['tbl']}" for c in self.cols if c.get("samples")}
+        return t not in self._bang_co_mau
+
+    def _chi_meta_bang(self, c):
+        return self._meta_t(f"{c['owner']}.{c['tbl']}")
 
     def _so_dong(self, t):
         cs = self.by_tbl.get(t)

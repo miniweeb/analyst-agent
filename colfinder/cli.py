@@ -32,6 +32,8 @@ def main(argv=None):
     p = sub.add_parser("harvest", help="Thu metadata từ Oracle (chỉ đọc dictionary)")
     p.add_argument("--dsn", required=True), p.add_argument("--user", required=True)
     p.add_argument("--owner", action="append", required=True), p.add_argument("--sample-tables", type=int, default=0)
+    p.add_argument("--mau-that", action="store_true",
+                   help="Lưu giá trị mẫu THẬT (chỉ cho UAT/test có dữ liệu giả, đã được duyệt). Mặc định chỉ lưu mặt nạ định dạng.")
     p = sub.add_parser("import-csv", help="Nạp metadata export từ Toad (chạy catalog.HARVEST_SQL)")
     p.add_argument("file")
     p = sub.add_parser("find", help="Tìm cột cho 1 trường")
@@ -136,7 +138,7 @@ def main(argv=None):
         cif = demo.build(a.db)
         return print(f"Đã tạo catalog giả: {a.db}. Thử: python -m colfinder find 'Mã khách hàng' --vi-du {cif[0]}")
     if a.cmd == "harvest":
-        n = catalog.harvest_oracle(db, a.dsn, a.user, getpass.getpass("Mật khẩu: "), a.owner, a.sample_tables)
+        n = catalog.harvest_oracle(db, a.dsn, a.user, getpass.getpass("Mật khẩu: "), a.owner, a.sample_tables, a.mau_that)
         return print(f"Đã thu {n} cột.")
     if a.cmd == "import-csv":
         return print(f"Đã nạp {catalog.import_csv(db, a.file)} cột.")

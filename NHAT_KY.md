@@ -85,3 +85,16 @@ Chi phí SQL thuần: ~1.600–2.100 câu dò, xấu nhất ~350–390 triệu d
 - [ ] DBA đồng ý cho chạy SQL dò (03) trên UAT, ngoài giờ, theo lô 200 câu.
 - [ ] Gom SQL cũ của team (đã có trên máy công ty) vào một thư mục.
 - [ ] Thử đối chứng: 3–5 BRD đã map tay → so kết quả tool → con số báo cáo sếp.
+
+## Vòng 5 – Trộn 2 ngân hàng khác cấu trúc + pháp lý (2026-12-18)
+- `gen_bank_tron.py`: A (hệ thẻ VN, 1000 bảng) + B (Berka, 800 bảng) đổ **chung STG/ODS/APP/DWH/MART** (giống sáp nhập),
+  1.800 bảng, 32.848 cột, 124 SQL cũ của 2 team.
+- Chấm mù lần đầu: soát JOIN 26/26, báo nhầm 0/98; **tìm form B: 0/2** (catalog trộn: A có mẫu, B không → tool chọn
+  chế độ cho cả catalog). Sửa: chọn chế độ **theo từng bảng** → 2/2. A trên datalake trộn: 42/42, không JOIN chéo 2 hệ.
+  Còn 1 nhóm lẫn 2 ngân hàng (2 bảng rác trùng tên cột ngẫu nhiên) — bảng lõi không lẫn.
+- **Phát hiện lớn**: đo A ở chế độ an toàn dữ liệu: mẫu thật 42/42 · mặt nạ 27/42 · không mẫu 17/42 (bỏ ngân sách: 18/42).
+  B đạt tối đa chỉ vì nhỏ/đơn giản. → Tìm form **phụ thuộc mẫu giá trị** → chỉ khả thi khi dựa vào **UAT**.
+- Sửa bảo mật trong code: (1) thu mẫu từ Oracle **mặc định chỉ lưu mặt nạ** (`--mau-that` cho UAT dữ liệu giả);
+  (2) ảnh BRD OCR tạm **xóa ngay** (trước đây nằm lại %TEMP%).
+- Gói cần duyệt: **không dùng npm**; phần có giá trị chạy đủ với **sqlglot + pyyaml** (MIT, thuần Python) — đã kiểm bằng chặn import.
+- Phân tích kỹ thuật + pháp lý đầy đủ: `PHAP_LY_KY_THUAT.md`.

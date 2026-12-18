@@ -38,7 +38,7 @@ def connect(path):
     return db
 
 
-def harvest_oracle(db, dsn, user, password, owners, sample_tables=0):
+def harvest_oracle(db, dsn, user, password, owners, sample_tables=0, mau_that=False):
     """Chạy trên máy công ty (khi được phép). Cần: pip install oracledb (thin mode, không cần Oracle client)."""
     import oracledb
     con = oracledb.connect(user=user, password=password, dsn=dsn)
@@ -49,12 +49,19 @@ def harvest_oracle(db, dsn, user, password, owners, sample_tables=0):
     db.executemany("INSERT OR REPLACE INTO cols VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,NULL)", rows)
     db.commit()
     if sample_tables:
-        profile_oracle(db, cur, sample_tables)
+        profile_oracle(db, cur, sample_tables, mau_that)
     return len(rows)
 
 
-def profile_oracle(db, cur, max_tables):
-    """Lấy tối đa 20 giá trị mẫu/cột (SAMPLE + ROWNUM: nhẹ). Chỉ bảng có dữ liệu, lớn nhất trước."""
+def che(v):
+    """Mặt nạ định dạng: '012345678901' -> '999999999999', 'MAT THE' -> 'XXX XXX'. Không còn thông tin định danh."""
+    return re.sub(r"[^\W\d_]", "X", re.sub(r"\d", "9", v))
+
+
+def profile_oracle(db, cur, max_tables, mau_that=False):
+    """Lấy tối đa 20 giá trị mẫu/cột (SAMPLE + ROWNUM: nhẹ). Chỉ bảng có dữ liệu, lớn nhất trước.
+    MẶC ĐỊNH chỉ lưu MẶT NẠ định dạng (không lưu dữ liệu khách hàng xuống máy trạm).
+    mau_that=True: chỉ dùng với môi trường UAT/test có dữ liệu giả, đã được đơn vị quản lý dữ liệu đồng ý."""
     tables = db.execute("SELECT DISTINCT owner, tbl FROM cols WHERE COALESCE(num_rows,1)>0 "
                         "ORDER BY num_rows DESC LIMIT ?", (max_tables,)).fetchall()
     for owner, tbl in tables:
@@ -74,6 +81,8 @@ def profile_oracle(db, cur, max_tables):
             continue
         for i, c in enumerate(cols):
             vals = [str(r[i]) for r in data if r[i] is not None][:20]
+            if not mau_that:
+                vals = [che(v) for v in vals]
             db.execute("UPDATE cols SET samples=? WHERE owner=? AND tbl=? AND col=?", (json.dumps(vals), owner, tbl, c))
         db.commit()
 
