@@ -137,3 +137,9 @@ UNION ALL, JOIN … USING; hàm bọc khóa thêm CAST/LPAD/TO_NUMBER/||.
 - 50 NH mới (seed 7100+, 20.491 bảng): bắt lỗi JOIN 1083/1084, báo nhầm 0/3054, ảnh hưởng 2347/2347, gom nhầm 0.
 - Hiệu năng 8.082 bảng/88.652 cột: nhóm trùng 30 s, soát 0,09 s/SQL. Đang đo 25.000 bảng.
 - README viết lại theo cấu trúc từ mức cao đến mức file.
+
+## Vòng 11 – Hiệu năng quy mô lớn (2026-12-18)
+- 25.000 bảng không chạy xong sau 10 phút: 2 chỗ bình phương (ngưỡng "cột chung chung" tăng theo số bảng; so vân quét mọi cặp cùng số dòng).
+  Sửa: trần 60 bảng/cột + chỉ mục ngược theo giá trị hiếm.
+- Kết quả: 8.000 bảng 30 s → 0,2 s; 25.000 bảng/275.000 cột: nhóm trùng 1,8 s, soát 0,3 s/SQL.
+- Chất lượng ở 25.000 bảng/NH (5 NH, 125.000 bảng, 1,37 triệu cột): bản sao 101/101, gom nhầm 0, bắt lỗi JOIN 102/102, báo nhầm 0/306.

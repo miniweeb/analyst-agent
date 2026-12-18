@@ -101,7 +101,7 @@ cùng tên khác schema, synonym, SQL 16 kiểu viết, 7 loại lỗi cài sẵ
 | Bảng gốc đúng | 100% |
 | Soát JOIN bắt lỗi / báo nhầm | ~100% (1083/1084) / 0% |
 | Ảnh hưởng / chọn nguồn | 100% không báo thừa / 100% |
-| Hiệu năng 8.000 bảng, 88.000 cột | nhóm trùng 30 s; soát 1 SQL 0,1 s; ảnh hưởng 0,4 s |
+| Hiệu năng 25.000 bảng, 275.000 cột | nhóm trùng 1,8 s; soát 1 SQL 0,3 s; ảnh hưởng 0,4 s; chất lượng giữ nguyên (5 NH × 25.000 bảng) |
 
 **Giới hạn**: dữ liệu do bộ sinh tự viết → con số thật chỉ có khi chạy trên SQL/metadata thật của team (sau khi được duyệt).
 Tìm form không mẫu thật: 17–27/42 (xem NHAT_KY vòng 5).

@@ -40,7 +40,8 @@ def trung_lap(cols, nguong=0.6, toi_thieu=2, su_dung=None):
         for c in cs:
             theo_cot[c].add(t)
     # cột chung chung (ID, CREATED_BY, ATTR1...) có ở quá nhiều bảng: không nói lên hai bảng là bản sao của nhau
-    chung_chung = {c for c, ts in theo_cot.items() if len(ts) > max(len(b) // 40, 12)}
+    # trần 60 bảng: bản sao thật hiếm khi quá vài chục; không có trần thì datalake 25.000 bảng sinh hàng trăm triệu cặp
+    chung_chung = {c for c, ts in theo_cot.items() if len(ts) > min(max(len(b) // 40, 12), 60)}
     rieng = {t: [c for c in cs if c not in chung_chung] for t, cs in b.items()}
     chung = defaultdict(int)
     for c, ts in theo_cot.items():
@@ -157,27 +158,37 @@ def trung_cau_truc(b, nguong=0.6):
             tan_so[v].add(t)
     hiem = lambda cs: [v for v in _dau_van(cs) if len(tan_so[v]) <= 12]  # noqa: E731
     dong = {t: next(iter(cs.values())).get("num_rows") or 0 for t, cs in b.items()}
-    ung = sorted((t for t in b if dong[t] >= 100 and hiem(b[t])), key=lambda t: dong[t])
+    ung = [t for t in b if dong[t] >= 100 and hiem(b[t])]
+    # chỉ mục ngược: chỉ so các cặp có chung ít nhất 1 giá trị hiếm (mỗi giá trị <= 12 bảng) -> tuyến tính, không bình phương
+    chi_muc = defaultdict(set)
+    for t in ung:
+        for v in set(hiem(b[t])):
+            chi_muc[v].add(t)
+    cap = set()
+    for ts in chi_muc.values():
+        ts = sorted(ts)
+        for i in range(len(ts)):
+            for j in range(i + 1, len(ts)):
+                x, y = (ts[i], ts[j]) if (dong[ts[i]], ts[i]) <= (dong[ts[j]], ts[j]) else (ts[j], ts[i])
+                if dong[y] <= dong[x] * 1.02:
+                    cap.add((x, y))
     out = []
-    for i, x in enumerate(ung):
+    for x, y in sorted(cap):
         a = hiem(b[x])
-        for y in ung[i + 1:]:
-            if dong[y] > dong[x] * 1.02:
-                break
-            c = hiem(b[y])
-            con = list(c)
-            khop = 0
-            for v in a:
-                if v in con:
-                    con.remove(v)
-                    khop += 1
-            # đủ cột khớp: >= 60% số cột không duy nhất của bảng ít cột hơn, và ít nhất 2 (1 nếu bảng chỉ có 1 cột như vậy)
-            if dong[x] < 1000 and khop < 3:
-                continue          # bảng nhỏ: thống kê dễ trùng ngẫu nhiên -> cần >= 3 cột khớp
-            if khop == 1 and not _cung_khung(b[x], b[y]):
-                continue          # chỉ 1 cột khớp: phải có thêm bằng chứng là cùng khung bảng (số cột + kiểu cột)
-            if khop >= max(1, min(2, len(a), len(c))) and khop >= nguong * min(len(a), len(c)):
-                out.append((x, y, round(khop / min(len(a), len(c)), 2)))
+        c = hiem(b[y])
+        con = list(c)
+        khop = 0
+        for v in a:
+            if v in con:
+                con.remove(v)
+                khop += 1
+        # đủ cột khớp: >= 60% số cột không duy nhất của bảng ít cột hơn, và ít nhất 2 (1 nếu bảng chỉ có 1 cột như vậy)
+        if dong[x] < 1000 and khop < 3:
+            continue          # bảng nhỏ: thống kê dễ trùng ngẫu nhiên -> cần >= 3 cột khớp
+        if khop == 1 and not _cung_khung(b[x], b[y]):
+            continue          # chỉ 1 cột khớp: phải có thêm bằng chứng là cùng khung bảng (số cột + kiểu cột)
+        if khop >= max(1, min(2, len(a), len(c))) and khop >= nguong * min(len(a), len(c)):
+            out.append((x, y, round(khop / min(len(a), len(c)), 2)))
     return out
 
 
