@@ -53,3 +53,15 @@ END;
     cols = [dict(owner=o, tbl=t, col=c, dtype="NUMBER", num_distinct=n, num_rows=5000, is_pk=0)
             for o, t in (("CORE", "KH"), ("RPT", "V_KH")) for c, n in (("MA_KH", 5000), ("TEN_KH", 4000), ("MA_CN", 300))]
     assert tj.trung_lap(cols) and not tj.trung_lap(cols, views={"RPT.V_KH": "SELECT * FROM CORE.KH"})
+
+
+def test_sql_rac_khong_crash():
+    """SQL cắt cụt, ký tự lạ, comment không đóng, 300 bảng: soát không được crash."""
+    import random
+    r = random.Random(3)
+    goc = "SELECT a.x, b.y FROM CORE.A a JOIN CORE.B b ON TRIM(a.k) = b.k WHERE a.d >= :D;"
+    mau = [goc[:r.randint(1, len(goc))] for _ in range(30)]
+    mau += ["".join(c if r.random() > .05 else r.choice("()';,\"@&%$#") for c in goc) for _ in range(30)]
+    mau += ["/* " + goc, "SELECT " + ",".join(f"A{i}.X" for i in range(300)) + " FROM " + ", ".join(f"T{i} A{i}" for i in range(300))]
+    for s in mau:
+        assert isinstance(tj.soat_join(s), list)

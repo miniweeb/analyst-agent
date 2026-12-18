@@ -162,3 +162,6 @@ Rủi ro: tool học cách nối từ SQL cũ → nếu team quen nối SAI (cop
   khóa chính đó → báo LỖI. Lặp 10 file: 103/103 (100%), báo nhầm 2/1500.
 - 50 NH mới (seed 13000+, 20.940 bảng): bản sao 1341/1341, gom nhầm 0, bắt lỗi JOIN 1005/1005, báo nhầm 2/3.400, ảnh hưởng 2250/2251.
 - Còn mù: thói quen sai mà bảng KHÔNG có sẵn cột đúng tên (khóa đặt tên lệch hẳn) – chỉ người nắm nghiệp vụ mới biết.
+
+## Vòng 14 – Độ bền (2026-12-18)
+- 400 SQL rác (cắt cụt, ký tự lạ, comment không đóng, sai mã hóa, lặp 80 lần, 300 bảng): 0 crash, TB 0,04 s, chậm nhất 0,3 s.

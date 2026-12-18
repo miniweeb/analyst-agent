@@ -44,7 +44,7 @@ mặc định chỉ lưu **mặt nạ định dạng** thay cho giá trị thậ
 | `analyst/` | Hướng phụ: AI viết nhận xét số liệu có kiểm chứng (chỉ LLM localhost) |
 | `sql_du_phong/` | 4 file SQL Oracle thuần làm phương án khi không được cài Python |
 | `scripts/` | Bộ sinh dữ liệu giả lập + bộ chấm (không dùng trên máy công ty) |
-| `tests/` | 164 test, chạy với mạng bị chặn |
+| `tests/` | 166 test, chạy với mạng bị chặn |
 | `bench/` | Benchmark gợi ý cột và OCR |
 | `NHAT_KY.md` · `PHAP_LY_KY_THUAT.md` · `PHUONG_AN_CHO_SEP.md` | Nhật ký kiểm thử · quyền & pháp lý · đề xuất cho sếp |
 
@@ -89,7 +89,7 @@ Giao diện: `run.bat` → http://127.0.0.1:8765. Cài đặt: [HUONG_DAN_CAI_DA
 ## 6. Kiểm thử
 
 ```bash
-python -m pytest -q                       # 164 test, mạng bị chặn
+python -m pytest -q                       # 166 test, mạng bị chặn
 python scripts/stress.py 50 <seed>        # 50 ngân hàng ngẫu nhiên, seed mới = dữ liệu chưa từng thấy
 ```
 `stress.py` sinh mỗi seed một ngân hàng khác: 4 kiểu đặt tên cột, 8 kiểu bản sao, bảng theo kỳ, bảng giống-mà-khác,
@@ -99,7 +99,8 @@ cùng tên khác schema, synonym, view, materialized view, staging toàn VARCHAR
 |---|---|
 | Tìm bản sao | ~99% (1155/1161) · gom nhầm 0 · bảng theo kỳ bị coi là bản sao 0/300 |
 | Bảng gốc đúng | 100% |
-| Soát JOIN bắt lỗi / báo nhầm | ~100% (1083/1084) / 0% |
+| Soát JOIN bắt lỗi / báo nhầm | 100% (1005/1005, 8 loại lỗi, kể cả thói quen sai lặp 10 file) / 0,06% |
+| Độ bền | 400 SQL rác (cắt cụt, ký tự lạ, 300 bảng): 0 crash, chậm nhất 0,3 s |
 | Ảnh hưởng / chọn nguồn | 100% không báo thừa / 100% |
 | Hiệu năng 25.000 bảng, 275.000 cột | nhóm trùng 1,8 s; soát 1 SQL 0,3 s; ảnh hưởng 0,4 s; chất lượng giữ nguyên (5 NH × 25.000 bảng) |
 
