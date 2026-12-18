@@ -295,7 +295,26 @@ _DBLINK = re.compile(r"(?<=[A-Za-z0-9_$#\"])@[A-Za-z][A-Za-z0-9_$#.]*")
 def bo_dblink(sql):
     """Bỏ hậu tố @DBLINK (T_A@DWH_LINK -> T_A) để nhận đúng tên bảng; bỏ qua chuỗi trong nháy đơn."""
     phan = re.split(r"('(?:[^']|'')*')", sql)
-    return "".join(x if i % 2 else _DBLINK.sub("", x) for i, x in enumerate(phan))
+    return "".join(x if i % 2 else _toad(_DBLINK.sub("", x)) for i, x in enumerate(phan))
+
+
+def _toad(x):
+    """Biến thay thế của Toad/SQL*Plus: BC_&THANG -> BC_X (trong tên), >= &TU_NGAY -> >= :TU_NGAY (giá trị)."""
+    x = re.sub(r"(?<=[A-Za-z0-9_$#])&&?[A-Za-z_][A-Za-z0-9_]*\.?", "X", x)
+    return re.sub(r"&&?([A-Za-z_][A-Za-z0-9_]*)\.?", r":\1", x)
+
+
+def _nhom_kieu(d):
+    d = (d or "").upper()
+    if not d:
+        return None
+    if d.startswith(("NUMBER", "INTEGER", "FLOAT", "BINARY", "DECIMAL")):
+        return "SO"
+    if d.startswith(("VARCHAR", "NVARCHAR", "CHAR", "NCHAR")):
+        return "CHU"
+    if d.startswith(("DATE", "TIMESTAMP")):
+        return "NGAY"
+    return None
 
 
 def _cot_ham(e):
@@ -399,10 +418,35 @@ def soat_join(sql, know=None, cols=None):
                         out.append(("GOI_Y", f"Khóa {a} = {b} chưa thấy trong SQL cũ, nên nhờ người nắm nghiệp vụ xác nhận."))
                 # nguy cơ nhân dòng: cả 2 phía không phải khóa chính
                 ma, mb = bmeta.get(ta, {}).get(lc.name.upper()), bmeta.get(tb, {}).get(rc.name.upper())
+                if (n_nay < 3 or lc.name.upper() != rc.name.upper()) and ma and mb and _nhom_kieu(ma.get("dtype")) != _nhom_kieu(mb.get("dtype")) and \
+                        None not in (_nhom_kieu(ma.get("dtype")), _nhom_kieu(mb.get("dtype"))):
+                    out.append(("LOI", f"{a} = {b}: nối lệch kiểu ({ma.get('dtype')} với {mb.get('dtype')}). Oracle tự đổi kiểu -> "
+                                "mất index, dễ lỗi ORA-01722; thường là nối nhầm cột."))
                 if ma and mb and not ma.get("is_pk") and not mb.get("is_pk") and \
                         any(x.get("is_pk") for x in bmeta[ta].values()) and any(x.get("is_pk") for x in bmeta[tb].values()):
                     out.append(("CANH_BAO", f"{a} = {b}: cả hai cột đều không phải khóa chính, dễ nhân dòng làm SUM/COUNT bị phình. "
                                 "Kiểm tra COUNT(*) trước và sau khi nối."))
+            # LEFT JOIN rồi lọc cột bảng bên phải ở WHERE -> thực chất thành INNER JOIN, mất dòng không khớp
+            where = sel.args.get("where")
+            if where is not None:
+                for j in sel.args.get("joins") or []:
+                    if (j.side or "").upper() != "LEFT" or not isinstance(j.this, exp.Table):
+                        continue
+                    al = (j.this.alias or j.this.name).upper()
+                    for c in where.find_all(exp.Column):
+                        if (c.table or "").upper() != al:
+                            continue
+                        p_ = c.parent
+                        an_toan = False
+                        while p_ is not None and p_ is not where.parent:
+                            if isinstance(p_, (exp.Is, exp.Or, exp.Coalesce)) or type(p_).__name__.upper() in ("NVL", "NVL2"):
+                                an_toan = True
+                                break
+                            p_ = p_.parent
+                        if not an_toan:
+                            out.append(("LOI", f"LEFT JOIN {j.this.name.upper()} nhưng WHERE lại lọc {c.sql()}: phép nối thành INNER, "
+                                        "mất các dòng không khớp. Chuyển điều kiện này vào ON."))
+                            break
             # thiếu điều kiện nối
             ten = list(dict.fromkeys(tmap.values()))
             for t in ten:

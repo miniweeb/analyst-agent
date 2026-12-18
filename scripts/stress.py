@@ -1,4 +1,4 @@
-"""KIỂM THỬ SÂU 3 chức năng ổn định (không cần dữ liệu khách hàng): nhóm bảng trùng/bảng gốc, soát JOIN, công dụng báo cáo.
+﻿"""KIỂM THỬ SÂU 3 chức năng ổn định (không cần dữ liệu khách hàng): nhóm bảng trùng/bảng gốc, soát JOIN, công dụng báo cáo.
 Mỗi seed sinh MỘT ngân hàng giả khác hẳn (chỉ metadata + SQL, không cần dữ liệu -> nhanh):
   - 6-14 thực thể lõi, tên cột lấy ngẫu nhiên từ nhiều "trường phái" đặt tên (VN viết tắt, tiếng Anh, Berka, T24-like)
   - bản sao 7 kiểu: y nguyên / đổi tên cột / bớt cột / thêm cột ETL / backup ít dòng / lịch sử nhiều dòng / thống kê cũ
@@ -8,6 +8,7 @@ Mỗi seed sinh MỘT ngân hàng giả khác hẳn (chỉ metadata + SQL, khôn
   - lỗi cài sẵn: ban_sao, ham_khoa (TRIM/TO_CHAR/NVL/UPPER/SUBSTR), sai_khoa, thua, thieu_dk (tích Descartes)
 Chạy: .venv\\Scripts\\python scripts\\stress.py [số_seed] [seed_đầu]"""
 import json
+import os
 import re
 import random
 import shutil
@@ -172,7 +173,7 @@ def sinh(seed, so_the=None):
             L.cung_ten.append((L.add(oo, t, cs, r.randint(2000, 10**6)), ten_goc[e]))
     # bảng rác
     vocab = ["ID", "CODE", "NAME", "STATUS", "AMT", "DT", "FLAG", "NOTE", "VAL", "TYPE", "REF", "CREATED_BY", "UPDATED_DT"]
-    for k in range(r.randint(150, 600)):
+    for k in range(int(os.environ.get("STRESS_RAC", 0)) or r.randint(150, 600)):
         cs = [(c, r.choice(["NUMBER", "VARCHAR2", "DATE"]), r.randint(1, 10**5)) for c in r.sample(vocab, r.randint(3, 10))]
         cs += [(f"{r.choice(THUC_THE)}_{r.choice(vocab)}", "VARCHAR2", r.randint(1, 10**5)) for _ in range(r.randint(1, 8))]
         cs = list({c[0]: c for c in cs}.values())
@@ -221,6 +222,10 @@ def viet_sql(r, cap, goc, ten_goc, phai, kieu_viet, thay=None, them=None):
         for e in ent:
             o_, t_ = bang[e].split(".")
             s = s.replace(f"{bang[e]} {al[e]}", f'"{o_}"."{t_}" {al[e]}')
+    if kieu_viet == "ctas":
+        s = f"CREATE TABLE SAND.BC_TMP_&THANG AS\n{s.replace(':TU_NGAY', '&TU_NGAY')}"
+    if kieu_viet == "insert":
+        s = f"-- nap bang tam; luu y: chay lai thang 1; khong xoa\nINSERT INTO RPT.BC_OUT\n{s}"
     if kieu_viet == "noschema":      # dùng synonym, không ghi schema (chỉ khi có synonym – không có thì Oracle báo lỗi)
         for e in ent:
             if not CO_SYN or SYN_HIEN.get(bang[e].split(".")[1]) == bang[e]:
@@ -255,7 +260,7 @@ def sinh_sql(L, phai, ents, goc, info, ten_goc, so_sach=60, so_loi=30):
     SYN_HIEN.clear()
     SYN_HIEN.update(L.syn)
     out, dap = {}, {}
-    kieu_viet = ["ansi", "left", "comma", "plus", "cte", "sub", "lower", "hint", "quote", "noschema", "dblink", "union", "using"]
+    kieu_viet = ["ansi", "left", "comma", "plus", "cte", "sub", "lower", "hint", "quote", "noschema", "dblink", "union", "using", "ctas", "insert"]
     k = 0
     for _ in range(so_sach):
         cap = duong(r, info, ents)
@@ -289,7 +294,7 @@ def sinh_sql(L, phai, ents, goc, info, ten_goc, so_sach=60, so_loi=30):
         if not cap:
             continue
         kv = r.choice(kieu_viet)
-        loai = r.choice(["ban_sao", "ham_khoa", "sai_khoa", "thua", "thieu_dk"])
+        loai = r.choice(["ban_sao", "ham_khoa", "sai_khoa", "thua", "thieu_dk", "left_inner", "lech_kieu"])
         ent = list(dict.fromkeys([x for c in cap for x in c]))
         if loai == "ban_sao":
             co = [e for e in ent if ban_sao.get(ten_goc[e])]
@@ -322,6 +327,22 @@ def sinh_sql(L, phai, ents, goc, info, ten_goc, so_sach=60, so_loi=30):
                 sai = ten_cot(phai, "amt", cha, "X") if False else goc[cha][2][4][0]   # nối vào cột số tiền của bảng cha
                 sai = sai.lower() if kv == "lower" else sai
                 moi = f"{a} = {b.rsplit('.', 1)[0]}.{sai}"
+            elif loai == "left_inner":     # LEFT JOIN rồi lọc cột bảng phải trong WHERE -> thành INNER, mất dòng
+                if kv != "left":
+                    continue
+                cot_loc = goc[cha][2][5][0]
+                moi = None
+                s = s.replace(" WHERE ", f" WHERE {al[cha]}.{cot_loc} = 'A' AND ", 1)
+                k += 1
+                out[f"L{k:03d}_{loai}_{kv}.sql"] = s + ("" if s.endswith(";") else ";")
+                dap[f"L{k:03d}_{loai}_{kv}.sql"] = (loai, kv)
+                continue
+            elif loai == "lech_kieu":      # nối cột số với cột chữ (mã chi nhánh VARCHAR2 vs khóa NUMBER)
+                vc = [c for c in goc[cha][2] if c[1] == "VARCHAR2" and c[2] > 20 and c[0].upper() != b.rsplit(".", 1)[1].upper()]
+                if not vc:
+                    continue
+                sai = vc[0][0].lower() if kv == "lower" else vc[0][0]
+                moi = f"{a} = {b.rsplit('.', 1)[0]}.{sai}"
             else:   # thieu_dk: bỏ điều kiện nối (chỉ làm được với kiểu dấu phẩy)
                 if kv not in ("comma",) or len(dk) < 1:
                     continue
@@ -342,7 +363,8 @@ def sinh_sql(L, phai, ents, goc, info, ten_goc, so_sach=60, so_loi=30):
 CO_SYN = True
 SYN_HIEN = {}
 TU_KHOA = {"ban_sao": ["bản sao"], "ham_khoa": ["bọc trong hàm"], "sai_khoa": ["nối nhầm", "kiểm tra lại khóa", "khác cách team", "chưa thấy", "không phải khóa"],
-           "thua": ["chỉ lấy lại cột khóa", "chỉ dùng để nối", "cũng có ở"], "thieu_dk": ["không có điều kiện nối", "Descartes"]}
+           "thua": ["chỉ lấy lại cột khóa", "chỉ dùng để nối", "cũng có ở"], "thieu_dk": ["không có điều kiện nối", "Descartes"],
+           "left_inner": ["thành INNER"], "lech_kieu": ["lệch kiểu", "khác kiểu"]}
 
 
 # ------------------------------------------------------------------ chấm
@@ -421,10 +443,10 @@ def cham(seed):
         chuan = {f: s.upper().replace('"."', ".").replace('"', "").replace("@DWH_LINK", "") for f, s in sqls.items()}
         that = {f for f, s in chuan.items() if any(f"{x} ".upper() in s or f"{x}\n".upper() in s for x in ho)}
         ngan = {x.split(".")[1].upper() for x in ho}          # tên trần (synonym) trùng tên bảng trong họ: cũng bị ảnh hưởng
-        that |= {f for f, s in chuan.items() if any(re.search(rf"(?<![.\w]){re.escape(n)}\b", s) for n in ngan)}
+        that |= {f for f, s in chuan.items() if any(re.search(rf"(?<![.\w]){re.escape(n)}\b(?!\.)", s) for n in ngan)}
         bao = {x[0] for x in bc.anh_huong(ten_goc[e])}
         kq["anh_huong"] = [len(that & bao), len(that), len(bao - that)]
-        kq["mau_lo"] += [f"THỪA ảnh hưởng {f}" for f in sorted(bao - that)[:2]]
+        kq["mau_lo"] += [f"THỪA ảnh hưởng {f}" for f in sorted(bao - that)[:2]] + [f"THIẾU ảnh hưởng {f}" for f in sorted(that - bao)[:2]]
         # D. chọn nguồn: cột tên của mỗi thực thể -> phải ra bảng gốc
         cot = [goc[x][2][1][0] for x in ents[:4]]
         chon, *_ = bc.chon_nguon(cot)

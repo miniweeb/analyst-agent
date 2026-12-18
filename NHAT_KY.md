@@ -127,3 +127,13 @@ UNION ALL, JOIN … USING; hàm bọc khóa thêm CAST/LPAD/TO_NUMBER/||.
 - Lỗi thật: bảng nhỏ có cột duy nhất bị coi là "backup ít dòng" của bảng lớn khác thực thể → backup phải còn >= 10% số dòng.
 - 50 NH mới (seed 5000+, 22.752 bảng, 241.850 cột): bản sao 1159/1161, gom nhầm 0, bảng gốc 517/517, bắt lỗi JOIN 1206/1206 (100%),
   báo nhầm 2/3251, ảnh hưởng 2240/2241 không thừa, chọn nguồn 200/200. Có test hồi quy `tests/test_stress.py`.
+
+## Vòng 10 – Lỗi báo cáo hay gặp + SQL bẩn (2026-12-18)
+- Thêm lỗi cài sẵn: LEFT JOIN rồi lọc bảng phải ở WHERE (thành INNER, mất dòng), nối lệch kiểu NUMBER/VARCHAR2.
+  Thêm SQL: CTAS với biến Toad `&THANG`, INSERT…SELECT có comment chứa `;`.
+- Lỗi thật lộ ra & đã sửa: (1) biến `&X` làm sqlglot không đọc được → CTAS bắt 0% → 100%; (2) chưa có kiểm LEFT→INNER và lệch kiểu → thêm.
+  Lệch kiểu chỉ báo khi cách nối hiếm (<3 lần) hoặc khác tên cột – tránh báo mãi lỗi thiết kế DB sẵn có.
+- Bộ sinh/chấm có 2 lỗi (chọn cột "sai" trùng cột khóa; schema CARD trùng tên bảng CARD) → đã sửa.
+- 50 NH mới (seed 7100+, 20.491 bảng): bắt lỗi JOIN 1083/1084, báo nhầm 0/3054, ảnh hưởng 2347/2347, gom nhầm 0.
+- Hiệu năng 8.082 bảng/88.652 cột: nhóm trùng 30 s, soát 0,09 s/SQL. Đang đo 25.000 bảng.
+- README viết lại theo cấu trúc từ mức cao đến mức file.
