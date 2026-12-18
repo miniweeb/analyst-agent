@@ -629,10 +629,15 @@ class QuyTrinh:
         theo_ten = defaultdict(set)
         for c in self.cols:
             theo_ten[c["tbl"].upper()].add(f"{c['owner']}.{c['tbl']}".upper())
+        syn = catalog.synonyms(self.db)
         for t in ds_t:
             if t.db or t.name.upper() in cte:
                 continue
             ung = theo_ten.get(t.name.upper(), set())
+            dich = syn.get(t.name.upper(), {})
+            if dich and (len(set(dich.values())) == 1 or "PUBLIC" in dich):
+                bang.add(dich.get("PUBLIC") or next(iter(dich.values())))   # synonym quyết định bảng thật
+                continue
             if len(ung) == 1:
                 bang |= ung                     # tên duy nhất trong catalog -> chắc chắn là bảng đó (qua synonym)
             elif len(ung) > 1:
@@ -648,8 +653,12 @@ class QuyTrinh:
                     bang |= ung
                     continue
                 goc_ds = {self.goc_cua(x)[0] for x in ung}
+                if len(goc_ds) == 1 and not syn:
+                    continue                    # chưa thu synonym: các bảng cùng tên chỉ là bản sao của nhau -> bỏ qua
                 if len(goc_ds) == 1:
-                    continue                    # các bảng cùng tên chỉ là bản sao của nhau -> không gây sai thực thể
+                    ds.append(("CANH_BAO", f"{t.name.upper()} không ghi schema, không có synonym, có ở {len(ung)} schema "
+                               f"({', '.join(sorted(ung))}); có thể đang đọc bản sao. Ghi rõ {next(iter(goc_ds))}."))
+                    continue
                 ds.append(("CANH_BAO", f"{t.name.upper()} không ghi schema, có ở {len(ung)} schema ({', '.join(sorted(ung))}): "
                            f"kiểm tra synonym trỏ tới bảng nào" + (f"; bảng gốc nên dùng: {', '.join(sorted(goc_ds))}." if goc_ds else ".")))
         for t in sorted(bang):

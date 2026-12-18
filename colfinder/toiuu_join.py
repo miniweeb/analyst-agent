@@ -126,7 +126,8 @@ def _ndv_khop(p, q, chung, nguong=0.5):
             continue
         xet += 1
         nho = min(np_, nq) or 1
-        ok += 0.9 <= a / b <= 1.1 or min(a, b) >= 0.98 * min(nho, max(a, b)) and min(a, b) >= 0.98 * nho
+        backup = min(np_, nq) >= 0.1 * max(np_, nq, 1)        # backup/lọc bớt: vẫn giữ >= 10% số dòng
+        ok += 0.9 <= a / b <= 1.1 or backup and min(a, b) >= 0.98 * min(nho, max(a, b)) and min(a, b) >= 0.98 * nho
     return xet == 0 or ok >= nguong * xet
 
 
@@ -407,6 +408,25 @@ def soat_join(sql, know=None, cols=None):
             for t in ten:
                 if not noi[t] and len(ten) > 1:
                     out.append(("LOI", f"Bảng {t} không có điều kiện nối với bảng nào: tích Descartes, số dòng nhân lên."))
+            # mọi bảng đều có điều kiện nối nhưng tách thành nhiều cụm rời nhau -> vẫn tích Descartes giữa các cụm
+            co_noi = [t for t in ten if noi[t]]
+            if len(co_noi) > 1:
+                cum, da_xet = [], set()
+                for t in co_noi:
+                    if t in da_xet:
+                        continue
+                    hang, c1 = [t], set()
+                    while hang:
+                        u = hang.pop()
+                        if u in c1:
+                            continue
+                        c1.add(u)
+                        hang += [v for v in noi[u] if v not in c1]
+                    da_xet |= c1
+                    cum.append(sorted(c1))
+                if len(cum) > 1:
+                    out.append(("LOI", "Các bảng tách thành " + str(len(cum)) + " cụm không nối với nhau (" +
+                                " | ".join(", ".join(c) for c in cum) + "): tích Descartes giữa các cụm, số dòng nhân lên."))
             # bảng chỉ dùng để nối, không lấy cột nào
             dung = defaultdict(set)
             for c in sel.find_all(exp.Column):

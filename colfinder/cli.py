@@ -36,6 +36,8 @@ def main(argv=None):
                    help="Lưu giá trị mẫu THẬT (chỉ cho UAT/test có dữ liệu giả, đã được duyệt). Mặc định chỉ lưu mặt nạ định dạng.")
     p = sub.add_parser("import-csv", help="Nạp metadata export từ Toad (chạy catalog.HARVEST_SQL)")
     p.add_argument("file")
+    p = sub.add_parser("import-syn", help="Nạp synonym export từ Toad (chạy catalog.SYN_SQL)")
+    p.add_argument("file")
     p = sub.add_parser("find", help="Tìm cột cho 1 trường")
     p.add_argument("ten"), p.add_argument("--vi-du"), p.add_argument("--top", type=int, default=8)
     p = sub.add_parser("map", help="Map cả BRD (file YAML danh sách trường)")
@@ -140,6 +142,8 @@ def main(argv=None):
     if a.cmd == "harvest":
         n = catalog.harvest_oracle(db, a.dsn, a.user, getpass.getpass("Mật khẩu: "), a.owner, a.sample_tables, a.mau_that)
         return print(f"Đã thu {n} cột.")
+    if a.cmd == "import-syn":
+        return print(f"Đã nạp {catalog.import_syn_csv(db, a.file)} synonym.")
     if a.cmd == "import-csv":
         return print(f"Đã nạp {catalog.import_csv(db, a.file)} cột.")
     if a.cmd == "confirm":

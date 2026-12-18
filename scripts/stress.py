@@ -139,6 +139,14 @@ def sinh(seed, so_the=None):
              [(f"{e}_X{k}", "VARCHAR2", r.randint(30, 900)) for k in range(4)]
         ten = L.add(r.choice(["RPT", "MART"]), f"RPT_{e}_{r.randint(1, 99)}", cs, r.randint(1000, 10**6))
         L.am.append((ten, ten_goc[e]))
+    L.syn = {}
+    for e in ents:
+        if r.random() < .7:
+            L.syn[goc[e][1]] = ten_goc[e]
+    for x, g in list(L.goc.items()):
+        n_ = x.split(".")[1]
+        if n_ not in L.syn and r.random() < .5:
+            L.syn[n_] = x
     # bẫy vòng 7
     L.phan_ky, L.cung_ten = [], []
     for e in r.sample(ents, min(2, len(ents))):          # TXN_2023/TXN_2024: cùng cấu trúc, khác dữ liệu -> không phải bản sao
@@ -213,9 +221,10 @@ def viet_sql(r, cap, goc, ten_goc, phai, kieu_viet, thay=None, them=None):
         for e in ent:
             o_, t_ = bang[e].split(".")
             s = s.replace(f"{bang[e]} {al[e]}", f'"{o_}"."{t_}" {al[e]}')
-    if kieu_viet == "noschema":      # dùng synonym, không ghi schema
+    if kieu_viet == "noschema":      # dùng synonym, không ghi schema (chỉ khi có synonym – không có thì Oracle báo lỗi)
         for e in ent:
-            s = s.replace(f"{bang[e]} {al[e]}", f"{bang[e].split('.')[1]} {al[e]}")
+            if not CO_SYN or SYN_HIEN.get(bang[e].split(".")[1]) == bang[e]:
+                s = s.replace(f"{bang[e]} {al[e]}", f"{bang[e].split('.')[1]} {al[e]}")
     if kieu_viet == "dblink":
         for e in ent:
             s = s.replace(f"{bang[e]} {al[e]}", f"{bang[e]}@DWH_LINK {al[e]}")
@@ -243,6 +252,8 @@ def duong(r, info, ents):
 
 def sinh_sql(L, phai, ents, goc, info, ten_goc, so_sach=60, so_loi=30):
     r = L.r
+    SYN_HIEN.clear()
+    SYN_HIEN.update(L.syn)
     out, dap = {}, {}
     kieu_viet = ["ansi", "left", "comma", "plus", "cte", "sub", "lower", "hint", "quote", "noschema", "dblink", "union", "using"]
     k = 0
@@ -285,7 +296,10 @@ def sinh_sql(L, phai, ents, goc, info, ten_goc, so_sach=60, so_loi=30):
             if not co:
                 continue
             e = r.choice(co)
-            s, _, _ = viet_sql(r, cap, goc, ten_goc, phai, kv, thay={ten_goc[e]: r.choice(ban_sao[ten_goc[e]])})
+            sao = r.choice(ban_sao[ten_goc[e]])
+            if kv == "noschema" and CO_SYN and L.syn.get(sao.split(".")[1]) == ten_goc[e]:
+                continue
+            s, _, _ = viet_sql(r, cap, goc, ten_goc, phai, kv, thay={ten_goc[e]: sao})
         elif loai == "thua":
             con, cha = cap[-1]
             if len(ent) < 2:
@@ -325,6 +339,8 @@ def sinh_sql(L, phai, ents, goc, info, ten_goc, so_sach=60, so_loi=30):
     return out, dap
 
 
+CO_SYN = True
+SYN_HIEN = {}
 TU_KHOA = {"ban_sao": ["bản sao"], "ham_khoa": ["bọc trong hàm"], "sai_khoa": ["nối nhầm", "kiểm tra lại khóa", "khác cách team", "chưa thấy", "không phải khóa"],
            "thua": ["chỉ lấy lại cột khóa", "chỉ dùng để nối", "cũng có ở"], "thieu_dk": ["không có điều kiện nối", "Descartes"]}
 
@@ -343,6 +359,8 @@ def cham(seed):
             (d / "sql" / f).write_text(s, encoding="utf-8")
         db = catalog.connect(d / "catalog.sqlite")
         db.executemany("INSERT OR REPLACE INTO cols VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)", L.cols)
+        if CO_SYN:
+            db.executemany("INSERT OR REPLACE INTO syn VALUES('PUBLIC',?,?,?)", [(k, *v.split(".")) for k, v in L.syn.items()])
         db.commit()
         sqllearn.learn(db, d / "sql")
         db.close()
@@ -450,6 +468,9 @@ def tong_hop(ds):
 
 
 if __name__ == "__main__":
+    if "--khong-syn" in sys.argv:
+        CO_SYN = False
+        sys.argv.remove("--khong-syn")
     n = int(sys.argv[1]) if len(sys.argv) > 1 else 20
     s0 = int(sys.argv[2]) if len(sys.argv) > 2 else 1
     ds = []

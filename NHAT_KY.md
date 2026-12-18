@@ -119,3 +119,11 @@ UNION ALL, JOIN … USING; hàm bọc khóa thêm CAST/LPAD/TO_NUMBER/||.
 - Kết quả 50 NH mới (seed 3000+, ~19.600 bảng): bản sao 1108/1110, gom nhầm ≤1/NH, bảng kỳ 0/300 bị gom, cùng tên khác thực thể 0/100,
   bảng gốc 491/491, bắt lỗi JOIN 1171/1176, báo nhầm 2/3250, ảnh hưởng 2360/2361 không thừa, chọn nguồn 200/200.
 - Giới hạn còn lại: bản sao CÙNG TÊN ở schema khác mà SQL không ghi schema → không biết synonym trỏ đâu (5 ca) – cần hỏi DBA/ALL_SYNONYMS.
+
+## Vòng 9 – Synonym, cụm bảng rời, backup quá nhỏ (2026-12-18)
+- Thu thêm `ALL_SYNONYMS` (metadata, cùng quyền ALL_*) – lệnh `import-syn` cho file export Toad. Bảng không ghi schema được phân giải
+  theo synonym → hết giới hạn vòng 8. Bộ sinh sửa cho thực tế: tên trần chỉ dùng khi có synonym (Oracle không chạy nếu không có).
+- Lỗi thật: 4 bảng chia 2 cụm rời (A=B, C=D) không bị bắt → thêm kiểm đồ thị nối liền khối.
+- Lỗi thật: bảng nhỏ có cột duy nhất bị coi là "backup ít dòng" của bảng lớn khác thực thể → backup phải còn >= 10% số dòng.
+- 50 NH mới (seed 5000+, 22.752 bảng, 241.850 cột): bản sao 1159/1161, gom nhầm 0, bảng gốc 517/517, bắt lỗi JOIN 1206/1206 (100%),
+  báo nhầm 2/3251, ảnh hưởng 2240/2241 không thừa, chọn nguồn 200/200. Có test hồi quy `tests/test_stress.py`.

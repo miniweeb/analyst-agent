@@ -8,6 +8,7 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS cols(owner TEXT, tbl TEXT, col TEXT, dtype TEXT, dlen INT, nullable TEXT,
   num_distinct INT, num_rows INT, last_analyzed TEXT, col_comment TEXT, tbl_comment TEXT, is_pk INT, fk_to TEXT,
   samples TEXT, PRIMARY KEY(owner, tbl, col));
+CREATE TABLE IF NOT EXISTS syn(owner TEXT, syn TEXT, t_owner TEXT, t_name TEXT, PRIMARY KEY(owner, syn));
 CREATE TABLE IF NOT EXISTS confirmed(field TEXT, owner TEXT, tbl TEXT, col TEXT, note TEXT, ts TEXT DEFAULT CURRENT_TIMESTAMP);
 """
 
@@ -31,6 +32,12 @@ LEFT JOIN all_tab_comments tc ON tc.owner=c.owner AND tc.table_name=c.table_name
 WHERE c.owner IN ({owners})
 """
 
+# Synonym (metadata): để biết tên bảng không ghi schema trong SQL cũ trỏ tới bảng nào
+SYN_SQL = """
+SELECT owner, synonym_name, table_owner, table_name FROM all_synonyms
+WHERE table_owner IN ({owners}) AND db_link IS NULL
+"""
+
 
 def connect(path):
     db = sqlite3.connect(path)
@@ -47,6 +54,8 @@ def harvest_oracle(db, dsn, user, password, owners, sample_tables=0, mau_that=Fa
     cur.execute(HARVEST_SQL.format(owners=",".join(":" + k for k in binds)), binds)
     rows = cur.fetchall()
     db.executemany("INSERT OR REPLACE INTO cols VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,NULL)", rows)
+    cur.execute(SYN_SQL.format(owners=",".join(":" + k for k in binds)), binds)
+    db.executemany("INSERT OR REPLACE INTO syn VALUES(?,?,?,?)", cur.fetchall())
     db.commit()
     if sample_tables:
         profile_oracle(db, cur, sample_tables, mau_that)
@@ -95,6 +104,24 @@ def import_csv(db, path):
     db.executemany("INSERT OR REPLACE INTO cols VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)", rows)
     db.commit()
     return len(rows)
+
+
+def import_syn_csv(db, path):
+    """Synonym export từ Toad (chạy SYN_SQL): owner, synonym_name, table_owner, table_name."""
+    import csv
+    with open(path, encoding="utf-8-sig") as f:
+        rows = [tuple((r + [None] * 4)[:4]) for r in csv.reader(f)][1:]
+    db.executemany("INSERT OR REPLACE INTO syn VALUES(?,?,?,?)", rows)
+    db.commit()
+    return len(rows)
+
+
+def synonyms(db):
+    """tên synonym -> {OWNER.TABLE đích}; PUBLIC ưu tiên (Oracle tra schema hiện hành trước, rồi PUBLIC)."""
+    out = {}
+    for o, sname, to, tn in db.execute("SELECT owner, syn, t_owner, t_name FROM syn ORDER BY owner = 'PUBLIC'"):
+        out.setdefault(sname.upper(), {})[o.upper()] = f"{to}.{tn}".upper()
+    return out
 
 
 def load_all(db):
