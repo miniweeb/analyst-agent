@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from colfinder.quytrinh import QuyTrinh, chay_gia, chuan_hoa  # noqa: E402
 
-LOAI_TU_KHOA = {"ban_sao": ["bản sao"], "ham_khoa": ["bọc trong hàm"], "sai_khoa": ["nối nhầm", "kiểm tra lại khóa", "chưa thấy", "khác cách team"],
+LOAI_TU_KHOA = {"ban_sao": ["bản sao"], "ham_khoa": ["bọc trong hàm"], "sai_khoa": ["nối nhầm", "kiểm tra lại khóa", "chưa thấy", "khác cách team", "không phải khóa"],
                 "thua": ["chỉ lấy lại cột khóa", "cũng có ở", "chỉ dùng để nối", "bỏ JOIN"], "duong_vong": ["đi vòng", "trung gian", "khác cách team"],
                 "trim": ["bọc trong hàm"]}
 
