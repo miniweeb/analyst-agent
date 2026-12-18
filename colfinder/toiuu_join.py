@@ -454,6 +454,14 @@ def soat_join(sql, know=None, cols=None):
                         out.append(("GOI_Y", f"Khóa {a} = {b} chưa thấy trong SQL cũ, nên nhờ người nắm nghiệp vụ xác nhận."))
                 # nguy cơ nhân dòng: cả 2 phía không phải khóa chính
                 ma, mb = bmeta.get(ta, {}).get(lc.name.upper()), bmeta.get(tb, {}).get(rc.name.upper())
+                # nối vào khóa chính của bảng kia bằng một cột KHÁC TÊN, trong khi bảng này có sẵn cột trùng tên khóa chính đó
+                # -> gần như chắc chắn nối nhầm. Không phụ thuộc số lần team đã dùng (thói quen sai copy-paste vẫn bắt được).
+                for (t1, c1, m1), (t2, c2, m2) in (((ta, lc, ma), (tb, rc, mb)), ((tb, rc, mb), (ta, lc, ma))):
+                    k2 = c2.name.upper()
+                    if m2 and m2.get("is_pk") and c1.name.upper() != k2 and k2 in bmeta.get(t1, {}):
+                        out.append(("LOI", f"Nghi nối nhầm khóa: {t1}.{c1.name.upper()} = {t2}.{k2} (khóa chính của {t2}), "
+                                    f"trong khi {t1} có sẵn cột {k2}. Thường phải là {t1}.{k2} = {t2}.{k2}."))
+                        break
                 if (n_nay < 3 or lc.name.upper() != rc.name.upper()) and ma and mb and _nhom_kieu(ma.get("dtype")) != _nhom_kieu(mb.get("dtype")) and \
                         None not in (_nhom_kieu(ma.get("dtype")), _nhom_kieu(mb.get("dtype"))):
                     out.append(("LOI", f"{a} = {b}: nối lệch kiểu ({ma.get('dtype')} với {mb.get('dtype')}). Oracle tự đổi kiểu -> "

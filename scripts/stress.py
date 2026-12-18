@@ -321,7 +321,7 @@ def sinh_sql(L, phai, ents, goc, info, ten_goc, so_sach=60, so_loi=30):
         if not cap:
             continue
         kv = r.choice(kieu_viet)
-        loai = r.choice(["ban_sao", "ham_khoa", "sai_khoa", "thua", "thieu_dk", "left_inner", "lech_kieu"])
+        loai = r.choice(["ban_sao", "ham_khoa", "sai_khoa", "thua", "thieu_dk", "left_inner", "lech_kieu", "sai_khoa_pk"])
         ent = list(dict.fromkeys([x for c in cap for x in c]))
         if loai == "ban_sao":
             co = [e for e in ent if ban_sao.get(ten_goc[e])]
@@ -364,6 +364,12 @@ def sinh_sql(L, phai, ents, goc, info, ten_goc, so_sach=60, so_loi=30):
                 out[f"L{k:03d}_{loai}_{kv}.sql"] = s + ("" if s.endswith(";") else ";")
                 dap[f"L{k:03d}_{loai}_{kv}.sql"] = (loai, kv)
                 continue
+            elif loai == "sai_khoa_pk":    # nối khóa ngoại của bảng con vào MỘT KHÓA NGOẠI KHÁC cùng kiểu số (trông rất hợp lý)
+                fk = [c[0] for c in goc[con][2][7:] if c[1] == "NUMBER" and c[0].upper() != a.rsplit(".", 1)[1].upper()]
+                if not fk:
+                    continue
+                sai = fk[0].lower() if kv == "lower" else fk[0]
+                moi = f"{a.rsplit('.', 1)[0]}.{sai} = {b}"
             elif loai == "lech_kieu":      # nối cột số với cột chữ (mã chi nhánh VARCHAR2 vs khóa NUMBER)
                 vc = [c for c in goc[cha][2] if c[1] == "VARCHAR2" and c[2] > 20 and c[0].upper() != b.rsplit(".", 1)[1].upper()]
                 if not vc:
@@ -384,6 +390,18 @@ def sinh_sql(L, phai, ents, goc, info, ten_goc, so_sach=60, so_loi=30):
         k += 1
         out[f"L{k:03d}_{loai}_{kv}.sql"] = s
         dap[f"L{k:03d}_{loai}_{kv}.sql"] = (loai, kv)
+    # thói quen sai: một cách nối SAI được copy-paste qua nhiều báo cáo (STRESS_THOI_QUEN = số file)
+    lap = int(os.environ.get("STRESS_THOI_QUEN", 0))
+    if lap:
+        loi = [f for f, (l_, kv) in dap.items() if l_ in ("sai_khoa_pk",) and kv in ("ansi", "left", "cte")]
+        if loi:
+            goc_f = loi[0]
+            for i in range(lap - 1):
+                k += 1
+                ten = f"L{k:03d}_thoiquen_{i}.sql"
+                out[ten] = out[goc_f].replace(":TU_NGAY", f":TU_NGAY{i}")
+                dap[ten] = (dap[goc_f][0], "thoiquen")
+            dap[goc_f] = (dap[goc_f][0], "thoiquen")
     return out, dap
 
 
@@ -391,16 +409,17 @@ CO_SYN = True
 SYN_HIEN = {}
 TU_KHOA = {"ban_sao": ["bản sao"], "ham_khoa": ["bọc trong hàm"], "sai_khoa": ["nối nhầm", "kiểm tra lại khóa", "khác cách team", "chưa thấy", "không phải khóa"],
            "thua": ["chỉ lấy lại cột khóa", "chỉ dùng để nối", "cũng có ở"], "thieu_dk": ["không có điều kiện nối", "Descartes"],
-           "left_inner": ["thành INNER"], "lech_kieu": ["lệch kiểu", "khác kiểu"]}
+           "left_inner": ["thành INNER"], "lech_kieu": ["lệch kiểu", "khác kiểu"],
+           "sai_khoa_pk": ["nối nhầm", "kiểm tra lại khóa", "khác cách team", "chưa thấy", "không phải khóa", "nhầm"]}
 
 
 # ------------------------------------------------------------------ chấm
-def cham(seed):
+def cham(seed, so_sach=60, so_loi=30):
     from colfinder import catalog, sqllearn
     from colfinder.baocao import BaoCao
     from colfinder.quytrinh import QuyTrinh
     L, phai, ents, goc, info, ten_goc = sinh(seed)
-    sqls, dap = sinh_sql(L, phai, ents, goc, info, ten_goc)
+    sqls, dap = sinh_sql(L, phai, ents, goc, info, ten_goc, so_sach=so_sach, so_loi=so_loi)
     d = Path(tempfile.mkdtemp(prefix=f"stress{seed}_"))
     try:
         (d / "sql").mkdir()
@@ -527,7 +546,7 @@ if __name__ == "__main__":
     s0 = int(sys.argv[2]) if len(sys.argv) > 2 else 1
     ds = []
     for s in range(s0, s0 + n):
-        ds.append(cham(s))
+        ds.append(cham(s, so_loi=int(os.environ.get("STRESS_SO_LOI", 30))))
     for k, v in tong_hop(ds).items():
         print(f"{k}: {json.dumps(v, ensure_ascii=False) if isinstance(v, dict) else v}")
     print("--- mẫu lỗi:")

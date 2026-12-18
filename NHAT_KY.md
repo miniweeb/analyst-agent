@@ -152,3 +152,13 @@ UNION ALL, JOIN … USING; hàm bọc khóa thêm CAST/LPAD/TO_NUMBER/||.
 - HARVEST_SQL đổi JOIN → LEFT JOIN all_tables để không mất cột của view.
 - 50 NH mới (seed 11000+, 19.571 bảng): bản sao 1374/1374, gom nhầm 0, view bị gom 0/200, bắt lỗi JOIN 1039/1039, báo nhầm 6/3551 (0,2%),
   ảnh hưởng 2237/2238. 25.000 bảng/NH: bản sao 100%, gom nhầm 0.
+
+## Vòng 13 – SQL cũ của team có lỗi, thói quen sai lặp lại (2026-12-18)
+Rủi ro: tool học cách nối từ SQL cũ → nếu team quen nối SAI (copy-paste qua nhiều file) thì tool coi đó là chuẩn.
+- Tăng tỉ lệ file lỗi lên 50%: không ảnh hưởng (bắt 100%, báo nhầm 0).
+- Thêm lỗi khó: nối khóa ngoại vào **nhầm khóa ngoại khác cùng kiểu số** (trông hợp lý). Kết quả trước khi sửa:
+  dùng 1 lần 93% · lặp 3 file 60% (bản lặp 0%) · lặp 6 file 51% · **lặp 10 file 28% (bản lặp 0%)** → điểm yếu thật.
+- Sửa: luật không phụ thuộc tần suất – nối vào khóa chính của bảng kia bằng cột khác tên, trong khi bảng này có sẵn cột trùng tên
+  khóa chính đó → báo LỖI. Lặp 10 file: 103/103 (100%), báo nhầm 2/1500.
+- 50 NH mới (seed 13000+, 20.940 bảng): bản sao 1341/1341, gom nhầm 0, bắt lỗi JOIN 1005/1005, báo nhầm 2/3.400, ảnh hưởng 2250/2251.
+- Còn mù: thói quen sai mà bảng KHÔNG có sẵn cột đúng tên (khóa đặt tên lệch hẳn) – chỉ người nắm nghiệp vụ mới biết.
