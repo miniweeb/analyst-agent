@@ -1,4 +1,4 @@
-"""Tối ưu JOIN dựa trên kho SQL cũ của team và từ điển Oracle (chạy local, không gọi API).
+﻿"""Tối ưu JOIN dựa trên kho SQL cũ của team và từ điển Oracle (chạy local, không gọi API).
 1) trung_lap: bảng nào giống nhau 60-70% cột -> chọn một bảng gốc, tránh mỗi người join một kiểu.
 2) duong_join: cho danh sách bảng cần dùng -> đường nối ngắn nhất, ưu tiên khóa team đã dùng nhiều.
 3) soat_join: soát một câu SQL: thiếu điều kiện nối, bọc hàm trên cột nối, khóa lạ, bảng thừa, nguy cơ nhân dòng."""
@@ -20,7 +20,7 @@ def _bang(cols, owner=False):
     return b
 
 
-def trung_lap(cols, nguong=0.6, toi_thieu=2):
+def trung_lap(cols, nguong=0.6, toi_thieu=2, su_dung=None):
     """Cặp bảng có tỉ lệ cột trùng tên >= nguong (so với bảng nhỏ hơn). Trả (a, b, tỉ lệ, gợi ý bảng gốc).
     Tên bảng dạng OWNER.TABLE: cùng tên bảng ở 2 schema là 2 bảng khác nhau."""
     b = _bang(cols, owner=True)
@@ -44,43 +44,139 @@ def trung_lap(cols, nguong=0.6, toi_thieu=2):
         nho = min(len(rieng[x]), len(rieng[y])) or 1
         if n < toi_thieu or n / nho < nguong:
             continue
-        out.append((x, y, round(n / nho, 2), _chon_goc(x, y, b)))
+        out.append((x, y, round(n / nho, 2), _chon_goc(x, y, b, su_dung)))
+    da = {(x, y) for x, y, _, _ in out}
+    for x, y, r in trung_cau_truc(b) + trung_ten_bang(b):
+        if (x, y) not in da and (y, x) not in da:
+            out.append((x, y, r, _chon_goc(x, y, b, su_dung)))
     return sorted(out, key=lambda r: -r[2])
 
 
-def nhom_trung_lap(cols, nguong=0.6):
-    """Gom các cặp trùng thành nhóm (union-find); mỗi nhóm một bảng gốc. Bảng gốc 'thật' (không phải STG/BK/TMP) lên trước."""
-    b = _bang(cols, owner=True)
-    cha = {}
+_TIEN_TO = re.compile(r"^(STG|ODS|TMP|BK|BAK|AUD|HIS|OLD|COPY|TEST|APP|SRC)_")
+_HAU_TO = re.compile(r"_(STG|TMP|BK|BAK|HIS|HIST|OLD|COPY|TEST|BACKUP|ARCH)?\d{0,8}$")
 
-    def goc(x):
-        cha.setdefault(x, x)
-        while cha[x] != x:
-            cha[x] = cha[cha[x]]
-            x = cha[x]
-        return x
-    for x, y, _, _ in trung_lap(cols, nguong):
-        cha[goc(x)] = goc(y)
+
+def goc_ten(t):
+    """Gốc tên bảng: STG.STG_APP_EFORM_DATA_0023 / TMP.EFORM_DATA_0023_BK2022 -> EFORM_DATA_0023."""
+    ten = t.split(".")[-1]
+    for _ in range(3):
+        moi = _TIEN_TO.sub("", ten)
+        m = _HAU_TO.search(moi)
+        if m and m.group(1):
+            moi = moi[: m.start()]
+        elif m and re.search(r"_(19|20)\d{2}$", moi):
+            moi = moi[: m.start()]
+        if moi == ten:
+            break
+        ten = moi
+    return ten
+
+
+def trung_ten_bang(b, nguong=0.8):
+    """Cặp bảng cùng gốc tên và trùng >= 80% cột (tính cả cột chung chung như FIELD_01): bắt bản sao của bảng form
+    mà cột toàn tên chung chung, cách so cột riêng không thấy."""
+    theo_goc = defaultdict(list)
+    for t in b:
+        theo_goc[goc_ten(t)].append(t)
+    out = []
+    for ts in theo_goc.values():
+        for i in range(len(ts)):
+            for j in range(i + 1, len(ts)):
+                x, y = ts[i], ts[j]
+                n = len(set(b[x]) & set(b[y]))
+                r = n / (min(len(b[x]), len(b[y])) or 1)
+                if r >= nguong and n >= 3:
+                    out.append((x, y, round(r, 2)))
+    return out
+
+
+def _dau_van(cs):
+    """Dấu vân cấu trúc của bảng: (kiểu, NUM_DISTINCT) từng cột. Bản sao đổi tên cột vẫn giữ nguyên dấu vân."""
+    return [((c.get("dtype") or "")[:4], c.get("num_distinct")) for c in cs.values()
+            if (c.get("num_distinct") or 0) > 20]
+
+
+def trung_cau_truc(b, nguong=0.7):
+    """Cặp bảng trùng dù ĐÃ ĐỔI TÊN CỘT: cùng số dòng (±2%) và phần lớn cột có NUM_DISTINCT giống hệt.
+    Chỉ dùng thống kê có sẵn trong dictionary (không đọc dữ liệu)."""
+    # giá trị thống kê lặp ở nhiều bảng (vd. NUM_DISTINCT = 2, 100, 1000) không nói lên hai bảng là bản sao
+    tan_so = defaultdict(set)
+    for t, cs in b.items():
+        for v in set(_dau_van(cs)):
+            tan_so[v].add(t)
+    hiem = lambda cs: [v for v in _dau_van(cs) if len(tan_so[v]) <= 12]  # noqa: E731
+    theo_dong = defaultdict(list)
+    for t, cs in b.items():
+        n = next(iter(cs.values())).get("num_rows") or 0
+        if n >= 100 and len(hiem(cs)) >= 2:
+            theo_dong[round(n, -max(len(str(n)) - 2, 0))].append(t)
+    out = []
+    for ts in theo_dong.values():
+        for i in range(len(ts)):
+            for j in range(i + 1, len(ts)):
+                x, y = ts[i], ts[j]
+                a, c = hiem(b[x]), hiem(b[y])
+                con = list(c)
+                khop = khop_u = 0
+                nx0 = next(iter(b[x].values())).get("num_rows") or 0
+                for v in a:
+                    if v in con:
+                        con.remove(v)
+                        khop += 1
+                        khop_u += bool(v[1] and v[1] < 0.99 * nx0)
+                r = khop / min(len(a), len(c))
+                nx = next(iter(b[x].values())).get("num_rows") or 0
+                ny = next(iter(b[y].values())).get("num_rows") or 0
+                # cột duy nhất (NUM_DISTINCT = số dòng) bảng nào cùng số dòng cũng khớp: không tính vào số cột khớp đủ
+                if r >= nguong and abs(nx - ny) <= 0.02 * max(nx, ny) and khop >= min(3, len(a), len(c)) and \
+                        khop_u >= 1 and min(nx, ny) >= 1000:
+                    out.append((x, y, round(r, 2)))
+    return out
+
+
+def nhom_trung_lap(cols, nguong=0.6, su_dung=None):
+    """Mỗi bản sao gắn vào ĐÚNG MỘT bảng gốc (cặp trùng mạnh nhất), không bắc cầu: bảng MART gộp thẻ + khách hàng
+    không được kéo bảng thẻ và bảng khách hàng vào chung một nhóm. Bảng gốc 'thật' lên trước."""
+    b = _bang(cols, owner=True)
+    diem = {t: _diem_goc(t, b[t], su_dung) for t in b}
+    tot = {}
+    for x, y, r, g in trung_lap(cols, nguong, su_dung=su_dung):
+        sao = y if g == x else x
+        if r > tot.get(sao, (0, None))[0] or r == tot.get(sao, (0, None))[0] and diem[g] > diem[tot[sao][1]]:
+            tot[sao] = (r, g)
+    cha = {t: g for t, (_, g) in tot.items()}
+
+    def goc(t, n=0):
+        g = cha.get(t, t)
+        # chỉ đi tiếp khi bảng gốc tạm thời lại là bản sao của bảng tốt hơn (vd. STG_X_BK -> STG_X -> X)
+        return goc(g, n + 1) if g != t and n < 5 and g in cha and diem[cha[g]] > diem[g] else g
     nhom = defaultdict(list)
     for t in cha:
-        nhom[goc(t)].append(t)
-    out = []
-    for ts in nhom.values():
-        g = max(ts, key=lambda t: _diem_goc(t, b[t]))
-        out.append((g, sorted(t for t in ts if t != g)))
-    return sorted(out, key=lambda r: (not _diem_goc(r[0], b[r[0]])[0], -len(r[1])))
+        g = goc(t)
+        if g != t:
+            nhom[g].append(t)
+    out = [(g, sorted(set(ts))) for g, ts in nhom.items()]
+    return sorted(out, key=lambda r: (not diem[r[0]][0], -len(r[1])))
 
 
-def _diem_goc(t, cs):
+SCD = {"EFF_FROM", "EFF_TO", "CURR_FLG", "VALID_FROM", "VALID_TO", "IS_CURRENT", "ETL_BATCH_ID", "LOAD_DT", "SNAPSHOT_DT", "RPT_DT"}
+
+
+def _diem_goc(t, cs, su_dung=None):
+    """Bảng gốc: không phải bảng tạm/sao lưu > team thật sự dùng trong SQL cũ > không phải bảng dẫn xuất
+    (DWH/MART có khóa thay thế *_SK, cột lịch sử/nạp dữ liệu) > có khóa chính > mới phân tích > nhiều dòng."""
     c0 = next(iter(cs.values()))
     ten = t.split(".")[-1]
+    dan_xuat = t.split(".")[0] in ("DWH", "DW", "MART", "DM", "RPT") or any(c in SCD or c.endswith("_SK") for c in cs)
     ten_tam = any(k in ten for k in ("STG", "TMP", "BK", "BAK", "HIS", "OLD", "TEST", "COPY")) or bool(re.search(r"(19|20)\d{2}$", ten)) or \
         ten.startswith(("AUD_", "STG_", "TMP_")) or t.split(".")[0] in ("STG", "ODS", "TMP", "ETL") and "." in t
-    return (not ten_tam, any(c.get("is_pk") for c in cs.values()), c0.get("last_analyzed") or "", c0.get("num_rows") or 0)
+    dung = (su_dung or {}).get(t, 0) + (su_dung or {}).get(ten, 0)
+    return (not ten_tam, dung > 0, not dan_xuat, any(c.get("is_pk") for c in cs.values()), c0.get("last_analyzed") or "",
+            c0.get("num_rows") or 0)
 
 
-def _chon_goc(x, y, b):
-    return x if _diem_goc(x, b[x]) >= _diem_goc(y, b[y]) else y
+def _chon_goc(x, y, b, su_dung=None):
+    return x if _diem_goc(x, b[x], su_dung) >= _diem_goc(y, b[y], su_dung) else y
 
 
 def _do_thi(know, cols=None):
@@ -163,6 +259,10 @@ def soat_join(sql, know=None, cols=None):
     for a, b, n in (know or {}).get("joins", []):
         hoc_theo_cap[frozenset((a.rsplit(".", 1)[0], b.rsplit(".", 1)[0]))].append((n, f"{a} = {b}"))
     bmeta = _bang(cols or [])
+    theo_cot = defaultdict(dict)        # cột -> {cột đối tác: số lần nối}
+    for a, b, n in (know or {}).get("joins", []):
+        theo_cot[a][b] = theo_cot[a].get(b, 0) + n
+        theo_cot[b][a] = theo_cot[b].get(a, 0) + n
     try:
         trees = sqlglot.parse(sql, read="oracle")
     except Exception as e:
@@ -204,6 +304,16 @@ def soat_join(sql, know=None, cols=None):
                 if (a, b) in da_hoc and quen and quen[0][1] != f"{a} = {b}" and quen[0][0] >= 3 * max(n_nay, 1):
                     out.append(("CANH_BAO", f"Nối {ta}-{tb} bằng {a} = {b} (chỉ {n_nay} báo cáo dùng), trong khi team thường nối "
                                 f"bằng {quen[0][1]} ({quen[0][0]} lần): kiểm tra lại khóa."))
+                # khóa lệch tên, ít dùng, trong khi mỗi cột thường được nối với cột khác -> nghi nối nhầm (vẫn chạy được vì cùng kiểu)
+                if a.rsplit(".", 1)[1] != b.rsplit(".", 1)[1] and n_nay <= 2:
+                    ban = {}
+                    for x in (a, b):
+                        ds = sorted(((n, j) for j, n in theo_cot.get(x, {}).items() if j not in (a, b)), reverse=True)
+                        if ds and ds[0][0] >= 3:
+                            ban[x] = ds[0]
+                    if len(ban) == 2:
+                        out.append(("CANH_BAO", f"Nghi nối nhầm khóa: {a} = {b} (tên cột khác nhau, chỉ {n_nay} lần dùng). Team thường nối "
+                                    + "; ".join(f"{x} với {j} ({n} lần)" for x, (n, j) in ban.items()) + "."))
                 if da_hoc and (a, b) not in da_hoc:
                     quen = sorted(hoc_theo_cap.get(cap, []), reverse=True)
                     if quen:

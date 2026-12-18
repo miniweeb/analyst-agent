@@ -1,4 +1,4 @@
-"""Luồng mapping khi CHỈ có BRD (ảnh form / danh sách trường), không biết dữ liệu nằm ở bảng nào.
+﻿"""Luồng mapping khi CHỈ có BRD (ảnh form / danh sách trường), không biết dữ liệu nằm ở bảng nào.
 
 1. Nhập BRD: tên trường + giá trị thấy trên ảnh (nếu có).
 2. Gợi ý cột theo tên, comment, alias trong SQL cũ của team, định dạng giá trị.
@@ -74,6 +74,29 @@ def cot_so(c, v):
     return len(so) >= 0.6 * len(s) and any(abs(len(x.split(".")[0]) - len(v)) <= 2 for x in so)
 
 
+GIOI_HAN_DONG = 5_000_000      # không dò bảng lớn hơn (bảng giao dịch tỷ dòng): tránh quét toàn bảng trên prod
+GIOI_HAN_COT = 400             # trần số cột dò cho một BRD
+NGAN_SACH_QUET = 300_000_000   # trần tổng số dòng phải quét (trường hợp xấu nhất: không thấy giá trị) - con số để xin DBA
+
+
+def kieu_hop(c, v):
+    """Catalog chỉ có metadata (không mẫu giá trị): cột hợp nếu kiểu + độ dài chứa được giá trị.
+    Bỏ cột ngày, cột cờ/mã quá ngắn, và cột có quá ít giá trị khác nhau (trạng thái) khi giá trị là mã dài."""
+    t = (c.get("dtype") or "").upper()
+    if "DATE" in t or "TIME" in t:
+        return False
+    if v.isdigit():
+        if "NUMBER" in t:
+            return True
+    elif "NUMBER" in t:
+        return False
+    if (c.get("dlen") or 4000) < len(v):
+        return False
+    nd = c.get("num_distinct")
+    # mã/số dài (số thẻ, CCCD, số tiền) không thể nằm ở cột trạng thái ít giá trị; chữ (lý do, mục đích) thì có thể
+    return not (nd is not None and nd < 50 and len(v) >= 9 and any(ch.isdigit() for ch in v))
+
+
 def cung_gia_tri(a, b):
     a, b = str(a or "").strip(), str(b or "").strip()
     if a == b:
@@ -101,6 +124,8 @@ class QuyTrinh:
         for (t, _), n in self.know["use"].items():
             su_dung[t] += n
         self.su_dung = su_dung   # tên bảng (không owner) -> số lần dùng trong SQL cũ
+        # catalog không có mẫu giá trị nào (điều kiện bảo mật thật): dò theo kiểu/độ dài, lọc mạnh, có ngân sách quét
+        self.chi_meta = not any(c.get("samples") for c in self.cols)
 
     def learned(self):
         return frozenset((strip_accents(f), o, t, c) for f, o, t, c in catalog.confirmed(self.db))
@@ -108,7 +133,7 @@ class QuyTrinh:
     # ---------------------------------------------------------------- bảng trùng / bảng gốc
     def nhom(self):
         if self._nhom is None:
-            self._nhom = tj.nhom_trung_lap(self.cols)
+            self._nhom = tj.nhom_trung_lap(self.cols, su_dung=self.su_dung)
         return self._nhom
 
     def goc_cua(self, bang):
@@ -122,7 +147,7 @@ class QuyTrinh:
         """Ưu tiên khi nhiều bảng cùng chứa giá trị: bảng gốc, team hay dùng, có khóa chính, nhiều dòng."""
         o, t = bang.split(".")
         cs = self.by_tbl.get(bang, [])
-        tam = o in OWNER_TAM or not tj._diem_goc(bang, {c["col"]: c for c in cs})[0] if cs else True
+        tam = o in OWNER_TAM or not tj._diem_goc(bang, {c["col"]: c for c in cs}, self.su_dung)[0] if cs else True
         g, _ = self.goc_cua(bang)
         return (not tam, g == bang, self.su_dung.get(t, 0) if o not in OWNER_TAM else 0,
                 any(c.get("is_pk") for c in cs), max((c.get("num_rows") or 0) for c in cs) if cs else 0)
@@ -142,8 +167,9 @@ class QuyTrinh:
             v = f.get("vi_du")
             if not v or la_ngay(v):
                 continue
-            hop[i] = [c for c in self.cols if (c.get("num_rows") or 0) > 0 and valid_ident(c["col"]) and
-                      (value_fit(v, c)[0] > 0 or la_chu(v) and cot_chu(c, len(v)) or cot_so(c, v))]
+            hop[i] = [c for c in self.cols if 0 < (c.get("num_rows") or 0) <= (GIOI_HAN_DONG if self.chi_meta else 10**12) and valid_ident(c["col"]) and
+                      (kieu_hop(c, v) if self.chi_meta else
+                       value_fit(v, c)[0] > 0 or la_chu(v) and cot_chu(c, len(v)) or cot_so(c, v))]
         dem = defaultdict(set)
         for i, cs in hop.items():
             for c in cs:
@@ -155,15 +181,38 @@ class QuyTrinh:
         # bảng gốc team hay dùng (bảng KH, thẻ, chi nhánh...) được ưu tiên: trường lấy từ bảng khác thường nằm ở đó
         bang = sorted(dem, key=lambda t: (-(len(dem[t]) + (2 if t in uu_tien else 0) +
                                             (1.5 if self.su_dung.get(t.split(".")[1]) and self._diem_bang(t)[0] else 0)), t))
+        # bảng chứa được nhiều trường cùng lúc lên trước; bằng nhau thì bảng ít dòng trước (rẻ, thường là bảng form)
+        bang = sorted(bang, key=lambda t: (-len(dem[t]) - (2 if t in uu_tien else 0), self._so_dong(t), t))
+        can = max(2, (len(hop) + 1) // 2)        # bảng form phải chứa ít nhất nửa số trường có giá trị
+        if self.chi_meta:   # chỉ có metadata: lọc mạnh để giữ chi phí dò thấp
+            bang = [t for t in bang if len(dem[t]) >= can or t in uu_tien]
         giu = set(bang[:toi_da_bang]) | (uu_tien & set(dem))
         giu |= {self.goc_cua(t)[0] for t in list(giu)} & set(dem)   # dò bản sao thì luôn dò kèm bảng gốc
         # bảng chỉ khớp 1 trường thì chỉ giữ khi trường đó chưa có bảng nào khác
         out = defaultdict(list)
-        for i, cs in hop.items():
-            for c in cs:
-                if f"{c['owner']}.{c['tbl']}" in giu:
-                    out[i].append(f"{c['owner']}.{c['tbl']}.{c['col']}")
+        thu_tu = {t: k for k, t in enumerate(bang)}
+        tong = da_quet = 0
+        for t in sorted(giu, key=lambda t: thu_tu.get(t, 0)):     # trần chi phí: cắt theo thứ tự ưu tiên bảng
+            them = [(i, f"{c['owner']}.{c['tbl']}.{c['col']}") for i, cs in hop.items() for c in cs
+                    if f"{c['owner']}.{c['tbl']}" == t]
+            quet = len(them) * self._so_dong(t)
+            if self.chi_meta and tong and (tong + len(them) > GIOI_HAN_COT or da_quet + quet > NGAN_SACH_QUET):
+                continue          # bảng này vượt ngân sách: bỏ qua, xét tiếp bảng sau (có thể nhỏ hơn)
+            for i, r in them:
+                out[i].append(r)
+            tong += len(them)
+            da_quet += quet
         return out
+
+    def _so_dong(self, t):
+        cs = self.by_tbl.get(t)
+        return (cs[0].get("num_rows") or 0) if cs else 0
+
+    def chi_phi(self, cot):
+        """Ước tính số dòng phải quét nếu không tìm thấy giá trị (trường hợp xấu nhất), để xin DBA duyệt."""
+        bang = {r.rsplit(".", 1)[0] for v in cot.values() for r in v}
+        return len(bang), sum(len(v) for v in cot.values()), sum(self._so_dong(t) * sum(
+            1 for v in cot.values() for r in v if r.rsplit(".", 1)[0] == t) for t in bang)
 
     def sql_do(self, fields, goi_y=None, lo=200):
         cot = self.cot_do(fields, goi_y)
@@ -214,7 +263,9 @@ class QuyTrinh:
             return None
         nhom = defaultdict(list)
         for t in bh:
-            nhom[self.goc_cua(t)[0]].append(t)
+            g = self.goc_cua(t)[0]
+            # bảng phẳng MART/RPT gộp nhiều nguồn: không phải bản sao của form, không góp điểm cho nhóm nào
+            nhom[t if t.split(".")[0] in ("MART", "RPT", "DM") and g != t else g].append(t)
         g = max(nhom, key=lambda k: (max(len(bh[t]) for t in nhom[k]), self._diem_bang(k)))
         tv = nhom[g]
         if g in bh and len(bh[g]) >= max(len(bh[t]) for t in tv) - 1:

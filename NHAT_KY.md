@@ -1,0 +1,87 @@
+# Nhật ký nghiên cứu – phần có giá trị thật
+
+Ràng buộc giữ nguyên: chỉ dữ liệu giả trên máy cá nhân; không gọi API; không cài thêm gói; không mang SQL/tên bảng thật ra ngoài;
+chưa có duyệt thì không chạy gì trên máy/DB công ty.
+
+**Phạm vi đã BỎ** (không khả thi): dò giá trị trên toàn datalake; lưu mẫu giá trị thật vào catalog; quảng cáo "tự động mapping".
+**Phạm vi GIỮ:** (1) nhóm bảng trùng + chọn bảng gốc, (2) soát JOIN theo SQL cũ, (3) tìm bảng form bằng giá trị BRD
+nhưng chỉ dò trong ít bảng nhỏ, có giới hạn chi phí.
+
+---
+
+## Vòng 1 – Nguồn dữ liệu (2026-12-18)
+- Nguồn công khai: bộ **Berka / PKDD'99** (ngân hàng Séc, 8 bảng: account, client, disp, card, trans, loan, order,
+  district; ~1 triệu giao dịch), có trên CTU Relational repository. Bộ sinh dữ liệu mở: datasynth-banking (Rust, AML),
+  banking-dummy-data-generator. **Không tải về** (tải file cần xin phép) – chỉ mượn **cấu trúc** Berka.
+- Dựng `scripts/gen_bank_b.py` = **ngân hàng B, bộ đối chứng**: lõi Berka + lớp SRC / STG (sao y) / ODS (**đổi tên cột**)
+  / BK / DWH (dim có SK, SCD) / MART + form APP cột vô nghĩa (C1, V01…) + 800 bảng, 12.852 cột.
+  Catalog **chỉ metadata, không mẫu giá trị** (đúng điều kiện bảo mật). Đáp án ở `dap_an.json`.
+- `scripts/danh_gia_b.py`: chấm tự động.
+
+## Vòng 1 – Đánh giá trên bộ đối chứng (chưa sửa gì)
+| Chức năng | Kết quả | Nhận xét |
+|---|---|---|
+| Nhóm bảng trùng | 16/23 cặp | Trượt hết 7 bảng ODS **đổi tên cột** – tool chỉ so tên cột |
+| Chọn bảng gốc | 5/8 | Chọn nhầm DWH.DIM_* (bảng con có thêm SK/EFF_*) làm gốc |
+| Soát JOIN – bắt lỗi | 9/10 | |
+| Soát JOIN – báo nhầm | **30/30 file sạch bị báo lỗi** | Hệ quả của chọn sai bảng gốc → vô dụng |
+| Tìm form (không có mẫu giá trị) | **0/2, không sinh được SQL dò** | Logic dò dựa hoàn toàn vào mẫu giá trị |
+
+**Kết luận vòng 1:** điểm 100% trước đây là học tủ. Trên dữ liệu khác, tool hỏng nặng.
+## Vòng 2 – Cải tiến (theo lỗi đo được, không đoán)
+| # | Lỗi | Sửa | Kết quả |
+|---|---|---|---|
+| 1 | Bản sao đổi tên cột không nhận ra | So **dấu vân thống kê** (số dòng ±2% + NUM_DISTINCT từng cột), bỏ giá trị thống kê phổ biến | ODS: 0/7 → 5/7 |
+| 2 | Chọn DWH.DIM_* làm gốc | Bảng gốc = không tạm > **team thật sự dùng** > không dẫn xuất (*_SK, EFF_*, ETL_*) | 5/8 → 8/8 |
+| 3 | Gom dây chuyền (MART nối thẻ + KH thành 1 nhóm) | Mỗi bản sao gắn **1** bảng gốc, không bắc cầu | báo nhầm 30/30 → 0/30 |
+| 4 | Form cột FIELD_xx (cột chung chung) không ghép được | Ghép thêm theo **gốc tên bảng** (bỏ STG_/_HIS/_BK2022) + ≥80% cột | |
+| 5 | Nối nhầm khóa (CLIENT_ID = DISP_ID) lọt | Cảnh báo khi tên cột khác nhau + ít dùng + mỗi cột thường nối với cột khác | 9/10 → 10/10 |
+| 6 | Catalog không có mẫu → không dò được | Dò theo kiểu/độ dài, chỉ bảng ≤5 triệu dòng, ≤400 cột, ngân sách 300 triệu dòng-quét | form 0/2 → 2/2 |
+
+**Hồi quy phát hiện giữa chừng** (bộ cũ tụt 42 → 27/42): do giới hạn chi phí áp cho cả catalog có mẫu, và MART góp điểm cho nhóm.
+Cô lập bằng cách thay từng file về bản cũ → sửa đúng chỗ → **42/42**, 40 BRD ngẫu nhiên **336/336**.
+
+## Vòng 2 – Đối chứng thứ ba (ngân hàng C, chấm mù)
+`gen_bank_c.py`: cùng khung B nhưng đổi toàn bộ quy ước tên (SRC→CBS, STG_X→X_STG, DIM_X(X_SK)→D_X(X_KEY),
+EFF_FROM→START_DT…), seed khác. Kết quả lần đầu, không chỉnh: **giống B**.
+⚠ C dùng chung khung cấu trúc với B → chỉ chứng minh tool không phụ thuộc quy ước tên, **không** chứng minh chạy được trên datalake thật.
+
+## Vòng 3 – Dùng tool cho các việc khác khi làm báo cáo (`colfinder/baocao.py`)
+| Việc | Kết quả trên ngân hàng B |
+|---|---|
+| **Đánh giá ảnh hưởng**: bảng X đổi/bỏ → báo cáo nào bị ảnh hưởng (kể cả qua bản sao) | SRC.CLIENT → 16 file SQL, 1 file qua bản sao |
+| **Vì sao 2 báo cáo lệch số**: so bảng nguồn, khóa, điều kiện lọc (đã quy bản sao về bảng gốc) | Chỉ đúng: "báo cáo 2 lấy từ BK.ACCOUNT_BK_2024 (~900 dòng) thay vì SRC.ACCOUNT (~1.800)" |
+| **Chọn bảng nguồn cho báo cáo mới** + đường nối team đã dùng | FULL_NAME + CARD_NUMBER → SRC.CLIENT, SRC.CARD qua DISP; cảnh báo AMOUNT có ở 3 bảng gốc |
+
+## Vòng 4 – Khả thi + phương án dự phòng (`sql_du_phong/`, kiểm bằng `scripts/kiem_sql_du_phong.py`)
+Rủi ro lớn nhất: máy công ty không được cài Python. **Dự phòng = SQL thuần chạy trong Toad**, chỉ đọc dictionary:
+| File | Việc | Kết quả (B / C) |
+|---|---|---|
+| 01_bang_trung_ten_cot.sql | bảng trùng theo tên cột | 01+02: **23/23** bản sao; nhưng **~45 cặp thừa** cần người lọc |
+| 02_ban_sao_doi_ten_cot.sql | bản sao đã đổi tên cột (thống kê) | (gộp ở trên) |
+| 03_sinh_sql_do_form.sql | SQL sinh SQL dò form, lượt 1 = 2 giá trị đặc thù | Form thẻ: đúng. **Form vay: thất bại** (không có giá trị đặc thù) |
+| 04_do_luot_2.sql | lấy đúng dòng BU nhập + đọc cột | thủ công trong Toad |
+Chi phí SQL thuần: ~1.600–2.100 câu dò, xấu nhất ~350–390 triệu dòng-quét (bản Python: ~400 cột, ~0,2–1,1 triệu).
+
+## Đánh giá khả thi (nghiêm khắc)
+| Phần | Khả thi | Điều kiện / rủi ro |
+|---|---|---|
+| Nhóm bảng trùng + bảng gốc | **Cao** | Chỉ cần SELECT trên ALL_TAB_COLUMNS/ALL_TABLES (thường user nào cũng có). Rủi ro: thống kê cũ; bảng < 1000 dòng đổi tên cột bị bỏ sót |
+| Soát JOIN theo SQL cũ | **Cao** | Offline. Cần gom SQL cũ của team vào 1 thư mục trên máy công ty. Chỉ bắt kiểu lỗi đã có quy tắc |
+| Đánh giá ảnh hưởng / lệch số / chọn nguồn | **Cao** | Offline, cùng điều kiện trên |
+| Tìm form theo giá trị BRD | **Trung bình–thấp** | Cần DBA đồng ý chạy SQL dò; ảnh BRD thường chụp ở UAT → giá trị không có trên prod; BRD không có giá trị đặc thù → thất bại |
+| Mọi kết quả 100% ở trên | — | Đều trên dữ liệu **tự sinh**. Con số thật chỉ có khi thử 3–5 BRD đã map tay trên máy công ty |
+
+## Phương án dự phòng
+1. **Không được cài Python** → dùng `sql_du_phong/01–04` trong Toad (đã kiểm chạy được logic trên dictionary giả lập).
+2. **Không được chạy SQL dò trên prod** → chỉ dùng 01/02 (dictionary) + soát JOIN; tìm form bằng 03 trên **UAT** (nơi BU chụp ảnh).
+3. **Không có quyền dictionary đầy đủ** → dùng USER_TAB_COLUMNS cho schema của mình; nhờ DBA xuất 1 lần ALL_TAB_COLUMNS ra Excel.
+4. **Không mang SQL cũ ra được** → tool chạy hoàn toàn trên máy công ty; không cần mạng, không gọi API.
+5. **Copilot Chat**: chỉ dùng để giải thích cảnh báo/viết lại SQL trong môi trường công ty; không dán dữ liệu khách hàng.
+
+## Việc cần sếp/IT duyệt trước khi thử thật
+- [ ] Cài Python + 5 gói lõi trên 1 máy công ty (hoặc dùng bản SQL thuần, không cần duyệt cài).
+- [ ] Quyền SELECT trên ALL_TAB_COLUMNS, ALL_TABLES, ALL_COL_COMMENTS.
+- [ ] DBA đồng ý cho chạy SQL dò (03) trên UAT, ngoài giờ, theo lô 200 câu.
+- [ ] Gom SQL cũ của team (đã có trên máy công ty) vào một thư mục.
+- [ ] Thử đối chứng: 3–5 BRD đã map tay → so kết quả tool → con số báo cáo sếp.

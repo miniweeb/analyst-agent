@@ -72,7 +72,9 @@ def test_nhom_trung_lap_tach_theo_schema(lake):
     _, q = lake
     nhom = dict(q.nhom())
     assert "ODS.CLIENT_MASTER" in nhom["CORE.CLIENT_MASTER"]       # cùng tên bảng khác schema vẫn là 2 bảng
-    assert all(len(v) < 20 for v in nhom.values())                 # không gom dây chuyền qua cột chung chung
+    # không gom dây chuyền qua cột chung chung: họ bảng thẻ (STG/ODS/HIS/AUD/BK + DWH + báo cáo RPT dẫn xuất) ~ 24 bảng
+    assert all(len(v) < 30 for v in nhom.values())
+    assert "CORE.CLIENT_MASTER" not in nhom.get("CARD.CRD_CARD", [])
 
 
 def test_doc_ket_qua_nhieu_dinh_dang():

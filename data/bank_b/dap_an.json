@@ -1,0 +1,144 @@
+{
+ "nhom": {
+  "SRC.DISTRICT": [
+   "STG.STG_DISTRICT",
+   "ODS.ODS_DISTRICT",
+   "DWH.DIM_DISTRICT"
+  ],
+  "SRC.CLIENT": [
+   "STG.STG_CLIENT",
+   "ODS.ODS_CLIENT",
+   "BK.CLIENT_BK_2024",
+   "DWH.DIM_CLIENT"
+  ],
+  "SRC.ACCOUNT": [
+   "STG.STG_ACCOUNT",
+   "ODS.ODS_ACCOUNT",
+   "BK.ACCOUNT_BK_2024",
+   "DWH.DIM_ACCOUNT"
+  ],
+  "SRC.DISP": [
+   "STG.STG_DISP",
+   "ODS.ODS_DISP"
+  ],
+  "SRC.CARD": [
+   "STG.STG_CARD",
+   "ODS.ODS_CARD",
+   "BK.CARD_BK_2024",
+   "DWH.DIM_CARD"
+  ],
+  "SRC.LOAN": [
+   "STG.STG_LOAN",
+   "ODS.ODS_LOAN"
+  ],
+  "SRC.TRANS": [
+   "STG.STG_TRANS",
+   "ODS.ODS_TRANS"
+  ],
+  "SRC.ORDERS": [
+   "STG.STG_ORDERS",
+   "ODS.ODS_ORDERS"
+  ]
+ },
+ "sql": {
+  "Q001_the_kh.sql": "",
+  "Q002_the_kh.sql": "",
+  "Q003_the_kh.sql": "",
+  "Q004_the_kh.sql": "",
+  "Q005_the_kh.sql": "",
+  "Q006_the_kh.sql": "",
+  "Q007_gd_tk.sql": "",
+  "Q008_gd_tk.sql": "",
+  "Q009_gd_tk.sql": "",
+  "Q010_gd_tk.sql": "",
+  "Q011_gd_tk.sql": "",
+  "Q012_gd_tk.sql": "",
+  "Q013_vay_kv.sql": "",
+  "Q014_vay_kv.sql": "",
+  "Q015_vay_kv.sql": "",
+  "Q016_vay_kv.sql": "",
+  "Q017_vay_kv.sql": "",
+  "Q018_vay_kv.sql": "",
+  "Q019_kh_tk.sql": "",
+  "Q020_kh_tk.sql": "",
+  "Q021_kh_tk.sql": "",
+  "Q022_kh_tk.sql": "",
+  "Q023_kh_tk.sql": "",
+  "Q024_kh_tk.sql": "",
+  "Q025_lenh_tt.sql": "",
+  "Q026_lenh_tt.sql": "",
+  "Q027_lenh_tt.sql": "",
+  "Q028_lenh_tt.sql": "",
+  "Q029_lenh_tt.sql": "",
+  "Q030_lenh_tt.sql": "",
+  "Q031_the_kh_x.sql": "ban_sao",
+  "Q032_gd_tk_x.sql": "ban_sao",
+  "Q033_vay_kv_x.sql": "ban_sao",
+  "Q034_gd_tk_x.sql": "ham_khoa",
+  "Q035_kh_tk_x.sql": "ham_khoa",
+  "Q036_the_kh_x.sql": "sai_khoa",
+  "Q037_lenh_tt_x.sql": "sai_khoa",
+  "Q038_lenh_tt_x.sql": "thua",
+  "Q039_gd_tk_x.sql": "thua",
+  "Q040_kh_tk_x.sql": "duong_vong"
+ },
+ "brd": [
+  {
+   "ten": "Phát hành lại thẻ",
+   "form": "APP.EF_REQ_0107",
+   "truong": [
+    [
+     "Số CMND/CCCD",
+     "094342236861",
+     "C1"
+    ],
+    [
+     "Số thẻ",
+     "4925646430304369",
+     "C2"
+    ],
+    [
+     "Lý do",
+     "HET HAN",
+     "C3"
+    ],
+    [
+     "SĐT",
+     "0993208009",
+     "C4"
+    ],
+    [
+     "Phí",
+     "140000",
+     "N1"
+    ]
+   ]
+  },
+  {
+   "ten": "Đăng ký vay",
+   "form": "APP.LOS_APP_DTL",
+   "truong": [
+    [
+     "Số tài khoản",
+     "2619",
+     "V01"
+    ],
+    [
+     "Số tiền vay",
+     "481000000",
+     "V02"
+    ],
+    [
+     "Kỳ hạn (tháng)",
+     "36",
+     "V03"
+    ],
+    [
+     "Mục đích",
+     "TIEU DUNG",
+     "V04"
+    ]
+   ]
+  }
+ ]
+}
